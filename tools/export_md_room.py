@@ -19,7 +19,7 @@ da los mismos pixeles que el port, y se guarda una vista previa con los colores 
   (Inicializa_tramas_aleatorias, Pas_Interrupcion & 3). Cada una de esas pantallas se exporta 4 veces (una por variante)
   y room_variante dice cuál es cada copia (255 = pantalla sin puzle al azar).
 
-Uso:  py -3.11 tools/export_md_room.py [pantallas...]      (por defecto: la zona 1, pantallas 1 a 13)
+Uso:  py -3.11 tools/export_md_room.py [pantallas...]      (por defecto: PANTALLAS_JUEGO)
 """
 import os, sys
 import numpy as np
@@ -33,6 +33,9 @@ SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_en.sna')
 SRC = os.path.join(RAIZ, 'md', 'src')
 PREVIA = os.path.join(RAIZ, 'ref', 'out', 'md_previa')
 MD_NIVELES = np.array([0, 36, 73, 109, 146, 182, 219, 255])
+# Pantallas de la partida: 1-54 menos la 27-29 (intro) y la 34 y 38 (supertiles a medio tile, pendientes).
+# Zonas (grupos conectados por los bordes): 1-13, 14-26, 30-41 y 42-54; se pasa de una a otra al resolver un puzle.
+PANTALLAS_JUEGO = [n for n in range(1, 55) if n not in (27, 28, 29, 34, 38)]
 
 
 def color_md(rgb):
@@ -66,7 +69,7 @@ def memoria():
 
 
 def main():
-    pantallas = [int(x) for x in sys.argv[1:]] or list(range(1, 14))    # zona 1: conectada por los bordes
+    pantallas = [int(x) for x in sys.argv[1:]] or PANTALLAS_JUEGO
     mem, sym = memoria()
     # comprobación de las variantes: lo que el arranque del original dejó en dstile_pantallaN es una de las 4
     actual = [w16(mem, sym['DSTILE_PANTALLA%d' % n]) for n in PANTALLAS_AZAR]
