@@ -84,6 +84,7 @@ typedef struct
     u8 fx;                          // último efecto pedido con Toca_FX (0 = ninguno); lo vacía quien lo toca
     u16 tablas;                     // veces que se pasa por salir2_UP (en el original marca el sprite para redibujar)
     u16 fuera_mapa;                 // lecturas de durezas fuera de MAPA_DUREZAS (no debería pasar)
+    u8 invulnerable;                // extra de la MD (modo desarrollo, god mode): las durezas que matan son pared
 } ProtaMundo;
 
 extern Prota prota;

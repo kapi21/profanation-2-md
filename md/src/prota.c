@@ -31,10 +31,11 @@ u8 protaLeeDurezas(u8 y, u8 x)
     return (mundo.durezas[off] >> (6 - 2 * par)) & 3;
 }
 
-// salir_PIADI: choque con una dureza. Devuelve NZ y C.
+// salir_PIADI: choque con una dureza. Devuelve NZ y C. Con mundo.invulnerable (god mode, no está en el original) la
+// dureza que mata no marca la muerte y frena como una pared o un suelo.
 static u8 salir_PIADI(u8 d)
 {
-    if (d == BIT_MATAN) SET(CHECK_MUERTE);
+    if (d == BIT_MATAN) { if (!mundo.invulnerable) SET(CHECK_MUERTE); }
     else if (d == BIT_OBJETO) mundo.check_objeto = d;
     return PI_C;
 }

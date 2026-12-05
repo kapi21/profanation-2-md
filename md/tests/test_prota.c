@@ -68,6 +68,25 @@ static void pruebas_sueltas(void)
     protaUpdate();                              // cae a 38, ve el suelo a 8 y se ajusta a 40
     CHECK(prota.y == 40);
     CHECK(prota.checks == (1 << CHECK_AGACHAR) && prota.dspr == DSPR_AGACHAR);
+
+    // God mode (mundo.invulnerable, extra de la MD): cayendo sobre pinchos (dureza que mata) se muere; invulnerable,
+    // aterriza encima como en un suelo.
+    for (int inv = 0; inv < 2; inv++)
+    {
+        memset(dur, 0, sizeof(dur));
+        dur[8 * 7 + 0] = 0xAA;                  // pinchos en la fila de tiles 7, tiles 0-3
+        memset(&prota, 0, sizeof(prota));
+        prota.ancho = 4; prota.alto = 16; prota.x = 0; prota.y = 32;
+        mundo.semaforo = mundo.dificultad = 2; mundo.teclado0 = 0; mundo.invulnerable = (u8)inv;
+        for (int i = 0; i < 4 && !(prota.checks & (1 << CHECK_MUERTE)); i++)
+        {
+            mundo.semaforo = mundo.dificultad;
+            protaUpdate();
+        }
+        if (inv) CHECK(prota.y == 40 && !(prota.checks & (1 << CHECK_MUERTE)) && (prota.checks & (1 << CHECK_AGACHAR)));
+        else CHECK(prota.checks & (1 << CHECK_MUERTE));
+    }
+    mundo.invulnerable = 0;
 }
 
 int main(int argc, char **argv)

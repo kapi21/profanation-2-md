@@ -18,7 +18,8 @@
 
    Mando -> TECLADO0 del original: B (y arriba en modo CPC) = JOY_UP (salto largo), A (y abajo en modo CPC) = JOY_DOWN
    (salto corto), izquierda y
-   derecha = JOY_LEFT/JOY_RIGHT. Start = pausa. C = cambia de modo CPC/MD (ver mas abajo; se recuerda al apagar). */
+   derecha = JOY_LEFT/JOY_RIGHT. Start = pausa (al soltarlo); mantenido 3 s, modo desarrollo
+   (ver devMode). C = cambia de modo CPC/MD (ver mas abajo; se recuerda al apagar). */
 
 #define ROOM_Y      2                       /* fila de tiles donde empieza la zona de juego */
 #define ABU_TILE    (TILE_USER_INDEX + ROOM_TILE_COUNT)
@@ -142,6 +143,33 @@ static void modoDraw(void)
     VDP_setTileMapDataRow(BG_A, row, MODO_Y, MODO_X, 8, CPU);
 }
 
+/* Modo desarrollo (extra de la MD, no esta en el original): START mantenido 3 segundos lo activa o lo quita.
+   - God mode: las durezas que matan son pared (mundo.invulnerable, ver prota.c).
+   - START + izquierda/derecha: pantalla anterior/siguiente de las exportadas. Abu entra por arriba en la misma X.
+   - Indicador en la fila de abajo (la del modo CPC/MD): «DEV» a la izquierda y «PANT nn» a la derecha.
+   Mientras START esta pulsado el juego se para; la pausa se hace al soltarlo, si no se ha usado para otra cosa. */
+static bool devMode;
+static u8 roomActual;                       /* indice en room_data de la pantalla actual */
+#define DEV_X       1
+#define PANT_X      24
+
+static void devDraw(void)
+{
+    static const u8 DEV[3] = {LETRA_D, LETRA_E, LETRA_V};
+    static const u8 PANT[5] = {LETRA_P, LETRA_A, LETRA_N, LETRA_T, LETRA_ESPACIO};
+    static u16 dev[3], pant[7];             /* static: la DMA del plano se hace despues */
+    u16 vacio = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[LETRA_ESPACIO]);
+    for (u16 i = 0; i < 3; i++)
+        dev[i] = devMode ? TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[DEV[i]]) : vacio;
+    for (u16 i = 0; i < 5; i++)
+        pant[i] = devMode ? TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[PANT[i]]) : vacio;
+    u8 n = room_numbers[roomActual];
+    pant[5] = devMode ? TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + n / 10) : vacio;   /* digitos: tiles 0-9 */
+    pant[6] = devMode ? TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + n % 10) : vacio;
+    VDP_setTileMapDataRow(BG_A, dev, MODO_Y, DEV_X, 3, CPU);
+    VDP_setTileMapDataRow(BG_A, pant, MODO_Y, PANT_X, 7, CPU);
+}
+
 /* El modo se guarda en la SRAM del cartucho (cabecera con "RA"): marca 'PRF1', el modo y su complemento. Se queda el
    ultimo modo elegido. En la EverDrive, volver al menu con reset antes de apagar para que se escriba en la SD. */
 #define SRAM_MARCA  0x50524631UL
@@ -244,7 +272,6 @@ static u8 teclado(u16 pad)
 enum { JUGANDO, BLANCO, SALIENDO, FUNDIDO };
 static u8 estado, fase, cuenta;
 static bool porMuerte;                      /* el fundido en curso es el de una muerte (CHECKS a 0 al acabar) */
-static u8 roomActual;                       /* indice en room_data */
 static const u8 FADE_SALE[] = {5, 4, 3, 2, PAL_NEGRO};   /* TINTAS_JUEGO1..4, negro */
 
 /* Puzle de colores de las pantallas 4, 8, 9 y 11 (Inicializa_tramas_aleatorias): una de 4 combinaciones elegida al
@@ -256,12 +283,18 @@ static bool sorteado;
 
 /* Indice en room_data de una pantalla del original (si no esta exportada, la actual). Las pantallas con puzle al azar
    estan 4 veces (room_variante): se coge la de la variante sorteada. */
-static u8 roomIndice(u8 numero)
+static u8 roomBusca(u8 numero)              /* 255 = no exportada */
 {
     for (u8 i = 0; i < ROOM_COUNT; i++)
         if (room_numbers[i] == numero && (room_variante[i] == ROOM_SIN_VARIANTE || room_variante[i] == variante))
             return i;
-    return roomActual;
+    return 255;
+}
+
+static u8 roomIndice(u8 numero)
+{
+    u8 i = roomBusca(numero);
+    return i == 255 ? roomActual : i;
 }
 
 /* Pinta_Pantalla (con la pantalla ya en negro): sala nueva, sus durezas y salidas, y posicion de reaparicion */
@@ -273,6 +306,30 @@ static void cargaSala(void)
     memcpy(mundo.nav, room_nav[roomActual], 4);
     protaBck = prota;                       /* Bck_Sprite0 */
     prota.checks &= (u8)~(1 << CHECK_CAMBIO);
+    if (devMode) devDraw();                 /* numero de pantalla */
+}
+
+/* Modo desarrollo, START + izquierda/derecha: pantalla exportada anterior (dir = -1) o siguiente (+1), dando la vuelta.
+   Sin fundido. Abu entra por arriba en la misma X, sin camino y con CHECKS a 0 (cae, como al empezar). */
+static void devSalta(s8 dir)
+{
+    u8 n = room_numbers[roomActual], i = 255;
+    for (u16 k = 0; k < 256 && i == 255; k++)
+    {
+        n = (u8)(n + dir);
+        i = roomBusca(n);
+    }
+    if (i == 255) return;
+    roomActual = i;
+    roomDraw(roomActual);
+    mundo.durezas = room_durezas[roomActual];
+    memcpy(mundo.nav, room_nav[roomActual], 4);
+    prota.antx = prota.x;
+    prota.y = prota.anty = 0;
+    prota.path = NULL;
+    prota.checks = 0;
+    protaBck = prota;                       /* reaparece aqui */
+    devDraw();
 }
 
 static void empiezaMuerte(void)
@@ -385,6 +442,12 @@ int main(bool hardReset)
     marcadorDraw();
     modoDraw();
     protaInit();
+#ifdef TEST_DEV
+    devMode = TRUE;
+#else
+    devMode = FALSE;
+#endif
+    mundo.invulnerable = devMode;
 #ifdef TEST_SALA                            /* pruebas: empezar en la pantalla TEST_SALA (numero del original) en (TEST_X, TEST_Y) */
     roomActual = roomIndice(TEST_SALA);
     roomDraw(roomActual);
@@ -395,16 +458,37 @@ int main(bool hardReset)
     protaBck = prota;
 #endif
     marcadorVidas(prota.vidas);
-    palSet(PAL_NEGRO);                      /* la partida empieza con el fadein de Pinta_Pantalla */
+    devDraw();
+    palSet(PAL_NEGRO);                     /* la partida empieza con el fadein de Pinta_Pantalla */
 
     u16 padAnt = 0;
     bool pausa = FALSE;
     u8 ciclo = 0;
+    u8 startCuenta = 0;                     /* cuadros con START pulsado */
+    bool startUsado = FALSE;                /* START se ha usado para el modo desarrollo: al soltarlo no pausa */
+    const u8 DEV_CUADROS = IS_PAL_SYSTEM ? 150 : 180;   /* 3 segundos */
     while (TRUE)
     {
         u16 pad = READ_PAD();
         if (!sorteado && pad) { variante = vtimer & 3; sorteado = TRUE; }   /* puzle de colores (ver variante) */
-        if ((pad & BUTTON_START) && !(padAnt & BUTTON_START)) pausa = !pausa;
+        if (pad & BUTTON_START)             /* START: pausa al soltar; 3 s = modo desarrollo; ver devMode */
+        {
+            if (!(padAnt & BUTTON_START)) { startCuenta = 0; startUsado = FALSE; }
+            if (startCuenta < 255) startCuenta++;
+            if (startCuenta == DEV_CUADROS)
+            {
+                devMode = !devMode;
+                mundo.invulnerable = devMode;
+                devDraw();
+                startUsado = TRUE;
+            }
+            if (devMode && estado == JUGANDO)
+            {
+                if ((pad & BUTTON_RIGHT) && !(padAnt & BUTTON_RIGHT)) { devSalta(1); startUsado = TRUE; }
+                if ((pad & BUTTON_LEFT) && !(padAnt & BUTTON_LEFT)) { devSalta(-1); startUsado = TRUE; }
+            }
+        }
+        else if ((padAnt & BUTTON_START) && !startUsado) pausa = !pausa;
         if ((pad & BUTTON_C) && !(padAnt & BUTTON_C))        /* C: modo CPC <-> modo MD */
         {
             modoMD = !modoMD;
@@ -417,7 +501,7 @@ int main(bool hardReset)
         }
         padAnt = pad;
 
-        if (!pausa)
+        if (!pausa && !(pad & BUTTON_START))  /* con START pulsado el juego se para (ver devMode) */
         {
             /* 50 pasos de logica por segundo: en NTSC se salta uno de cada 6 cuadros */
             bool toca = TRUE;

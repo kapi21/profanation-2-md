@@ -8,7 +8,8 @@ Doblado de ancho son 256x64: 32x8 tiles de MD exactos (la casilla del original, 
 - Los 10 primeros tiles exportados son los dígitos 0-9 (tile n = dígito n); el mapa lleva el de las 9 vidas en su casilla
   (main.c lo cambia con las vidas). Mismo cambio de tintas 0/15 que el fondo (ver export_md_room.py).
 - Letras de la tipografía del juego (juego de tiles 2, tile = código - 14, `CORRECTOR_TEXTO` de Imprime_Texto) para el
-  indicador de modo («MODO CPC» / «MODO MD»): M, O, D, C, P y el espacio (tile 147). `marcador_letras` da su índice.
+  indicador de modo («MODO CPC» / «MODO MD») y el del modo desarrollo («DEV», «PANT nn»): las de LETRAS y el espacio
+  (tile 147). `marcador_letras` da su índice; los LETRA_x de marcador_data.h, su posición.
 - Paleta propia (PAL2): las tintas del marcador del original (Cambia_Tintas_Marcador recibe TINTAS_JUEGO al empezar y no
   se vuelve a tocar: los fundidos y el blanco de la muerte solo afectan a la zona de juego).
 
@@ -29,7 +30,7 @@ SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_en.sna')
 SRC = os.path.join(RAIZ, 'md', 'src')
 PREVIA = os.path.join(RAIZ, 'ref', 'out', 'md_previa')
 CORRECTOR_NUMEROS, JUEGO_TILES_2, CORRECTOR_TEXTO = 86, 6, -14
-LETRAS = 'MODCP '
+LETRAS = 'MODCP EVANT'      # «MODO CPC/MD» y, en el modo desarrollo, «DEV» y «PANT nn»
 VIDAS_FILA, VIDAS_COL = 1, 5
 
 
@@ -115,9 +116,10 @@ def main():
         f.write('extern const u16 marcador_palette[16];                  // PAL2\n')
         f.write('extern const u32 marcador_tiles[MARCADOR_TILE_COUNT * 8];   // los 10 primeros son los dígitos 0-9\n')
         f.write('extern const u16 marcador_map[MARCADOR_W * MARCADOR_H];     // índice de tile; muestra las 9 vidas\n')
-        f.write('// tiles de las letras M, O, D, C, P y el espacio (tipografía del juego), en este orden\n')
-        f.write('#define LETRA_M 0\n#define LETRA_O 1\n#define LETRA_D 2\n#define LETRA_C 3\n#define LETRA_P 4\n#define LETRA_ESPACIO 5\n')
-        f.write('extern const u16 marcador_letras[6];\n')
+        f.write('// índices en marcador_letras de las letras de la tipografía del juego (el tile es marcador_letras[LETRA_x])\n')
+        for n, ch in enumerate(LETRAS):
+            f.write('#define LETRA_%s %d\n' % ('ESPACIO' if ch == ' ' else ch, n))
+        f.write('extern const u16 marcador_letras[%d];\n' % len(LETRAS))
     with open(os.path.join(SRC, 'marcador_data.c'), 'w', encoding='utf-8') as f:
         f.write('// Generado por tools/export_md_marcador.py: no editar (datos del original, fuera de git)\n')
         f.write('#include "marcador_data.h"\n\n')
@@ -128,7 +130,7 @@ def main():
         f.write('const u16 marcador_map[MARCADOR_W * MARCADOR_H] = {\n')
         for fila in range(8): f.write('    %s,\n' % ','.join(str(v) for v in mapa[fila * 32:fila * 32 + 32]))
         f.write('};\n\n')
-        f.write('const u16 marcador_letras[6] = {%s};\n' % ','.join(str(v) for v in letras))
+        f.write('const u16 marcador_letras[%d] = {%s};\n' % (len(LETRAS), ','.join(str(v) for v in letras)))
     print('%d tiles; paleta %s' % (len(tiles), ' '.join('%03X' % c for c in paleta)))
     print('escrito md/src/marcador_data.c/.h; vista previa ref/out/md_previa/marcador.png')
 
