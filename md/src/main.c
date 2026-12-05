@@ -237,28 +237,53 @@ static u8 teclado(u16 pad)
 /* Muerte (myInt2 + Pinta_Pantalla con CHECK_MUERTE): Rst_Sprite0, una vida menos, tintas blancas mientras se
    repinta la pantalla (unos 11 cuadros medidos en el emulador), fadein y el prota vuelve a la posicion de la copia
    con CHECKS a 0. Si no quedan vidas el original va al final (OUTTRO); aqui, de momento, vuelven a ser 9.
-   El cambio de pantalla (CHECK_CAMBIO sin muerte) aun no existe en el prototipo: se trata igual, sin quitar vida. */
-enum { JUGANDO, BLANCO, FUNDIDO };
-static u8 estado, fase, cuenta;
 
-static void empiezaMuerte(bool muerte)
+   Cambio de pantalla (CHECK_CAMBIO sin muerte; Update_Prota ya ha puesto la X/Y de entrada y Pantalla_Siguiente):
+   Pinta_Pantalla hace fadeout (TINTAS_JUEGO1..4 y negro), pinta la pantalla nueva, Bck_Sprite0 (la posicion de entrada
+   pasa a ser la de reaparicion), quita CHECK_CAMBIO y hace fadein. Las CHECKS restantes (caer, andar...) se quedan. */
+enum { JUGANDO, BLANCO, SALIENDO, FUNDIDO };
+static u8 estado, fase, cuenta;
+static bool porMuerte;                      /* el fundido en curso es el de una muerte (CHECKS a 0 al acabar) */
+static u8 roomActual;                       /* indice en room_data */
+static const u8 FADE_SALE[] = {5, 4, 3, 2, PAL_NEGRO};   /* TINTAS_JUEGO1..4, negro */
+
+/* Indice en room_data de una pantalla del original (si no esta exportada, la actual) */
+static u8 roomIndice(u8 numero)
+{
+    for (u8 i = 0; i < ROOM_COUNT; i++)
+        if (room_numbers[i] == numero) return i;
+    return roomActual;
+}
+
+/* Pinta_Pantalla (con la pantalla ya en negro): sala nueva, sus durezas y salidas, y posicion de reaparicion */
+static void cargaSala(void)
+{
+    roomActual = roomIndice(mundo.pantalla_siguiente);
+    roomDraw(roomActual);
+    mundo.durezas = room_durezas[roomActual];
+    memcpy(mundo.nav, room_nav[roomActual], 4);
+    protaBck = prota;                       /* Bck_Sprite0 */
+    prota.checks &= (u8)~(1 << CHECK_CAMBIO);
+}
+
+static void empiezaMuerte(void)
 {
     protaRestaura();
-    if (muerte)
-    {
-        prota.vidas--;
-        if (prota.vidas == 0) prota.vidas = 9;
-        palSet(PAL_BLANCO);
-        estado = BLANCO;
-        cuenta = 11;
-    }
-    else
-    {
-        palSet(PAL_NEGRO);
-        estado = FUNDIDO;
-        fase = 0;
-        cuenta = FADE_CUADROS[0];
-    }
+    prota.vidas--;
+    if (prota.vidas == 0) prota.vidas = 9;
+    palSet(PAL_BLANCO);
+    porMuerte = TRUE;
+    estado = BLANCO;
+    cuenta = 11;
+}
+
+static void empiezaCambio(void)
+{
+    porMuerte = FALSE;
+    estado = SALIENDO;
+    fase = 0;
+    palSet(FADE_SALE[0]);
+    cuenta = FADE_CUADROS[0];
 }
 
 static void logica(u8 tec)
@@ -268,8 +293,21 @@ static void logica(u8 tec)
     case JUGANDO:
         mundo.teclado0 = tec;
         protaUpdate();
-        if (prota.checks & (1 << CHECK_MUERTE)) empiezaMuerte(TRUE);
-        else if (prota.checks & (1 << CHECK_CAMBIO)) empiezaMuerte(FALSE);
+        if (prota.checks & (1 << CHECK_MUERTE)) empiezaMuerte();
+        else if (prota.checks & (1 << CHECK_CAMBIO)) empiezaCambio();
+        break;
+    case SALIENDO:
+        if (cuenta) { cuenta--; break; }
+        if (++fase < sizeof(FADE_SALE))
+        {
+            palSet(FADE_SALE[fase]);
+            cuenta = FADE_CUADROS[fase];
+            break;
+        }
+        cargaSala();                        /* ya en negro */
+        fase = 0;
+        cuenta = FADE_CUADROS[0];
+        estado = FUNDIDO;
         break;
     case BLANCO:
         if (--cuenta == 0)
@@ -287,7 +325,7 @@ static void logica(u8 tec)
         cuenta = FADE_CUADROS[fase];
         if (FADE_PASOS[fase] == PAL_JUEGO)
         {
-            prota.checks = 0;
+            if (porMuerte) prota.checks = 0;
             mundo.pas_interrupcion = 0;     /* fin_ppse */
             estado = JUGANDO;
         }
@@ -311,6 +349,8 @@ int main(bool hardReset)
     modoMD = modoCarga();
 #endif
     estado = FUNDIDO;
+    porMuerte = TRUE;
+    roomActual = 0;
     fase = 0;
     cuenta = FADE_CUADROS[0];
 
@@ -329,6 +369,15 @@ int main(bool hardReset)
     marcadorDraw();
     modoDraw();
     protaInit();
+#ifdef TEST_SALA                            /* pruebas: empezar en la pantalla TEST_SALA (numero del original) en (TEST_X, TEST_Y) */
+    roomActual = roomIndice(TEST_SALA);
+    roomDraw(roomActual);
+    mundo.durezas = room_durezas[roomActual];
+    memcpy(mundo.nav, room_nav[roomActual], 4);
+    prota.x = prota.antx = TEST_X;
+    prota.y = prota.anty = TEST_Y;
+    protaBck = prota;
+#endif
     marcadorVidas(prota.vidas);
     palSet(PAL_NEGRO);                      /* la partida empieza con el fadein de Pinta_Pantalla */
 

@@ -1,6 +1,7 @@
 // Modos de prueba por -D (build.bat "EXTRA_FLAGS=-DTEST_...") y limpia.bat antes y despues.
 // En el shell de SGDK los parentesis rompen la orden: combinar bits como numero (0x000A = abajo + derecha).
 //   TEST_PAD=n        mando simulado (bits BUTTON_*): BlastEm no recibe teclas si otra ventana esta delante
+//   TEST_SALA=n TEST_X=n TEST_Y=n   empezar en la pantalla n del original, en (X en bytes, Y en lineas)
 //   TEST_LOOP         ejemplo: congela el bucle tras el primer frame (para capturas con capture_blastem.ps1)
 // Ideas de Toki y OPA: TEST_SECTION=n (empezar en una seccion), TEST_X/TEST_Y (posicion), invulnerable,
 // TEST_JUMP_AT=n, LAG_METER (frames perdidos y reparto por subsistema).

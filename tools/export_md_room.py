@@ -15,7 +15,7 @@ Los datos salen del port de Pinta_Pantalla (tools/profa_pantallas.py), comprobad
 tools/check_pantallas.py (55 de 55 pantallas idénticas). Aquí se vuelve a comprobar que lo exportado, decodificado,
 da los mismos pixeles que el port, y se guarda una vista previa con los colores de MD.
 
-Uso:  py -3.11 tools/export_md_room.py [pantallas...]      (por defecto: 1)
+Uso:  py -3.11 tools/export_md_room.py [pantallas...]      (por defecto: 1, 2, 3, 5, 6, 7)
 """
 import os, sys
 import numpy as np
@@ -62,7 +62,7 @@ def memoria():
 
 
 def main():
-    pantallas = [int(x) for x in sys.argv[1:]] or [1]
+    pantallas = [int(x) for x in sys.argv[1:]] or [1, 2, 3, 5, 6, 7]    # grupo conectado sin los puzles al azar (4, 8, 9, 11)
     mem, sym = memoria()
     a = sym['TINTAS_JUEGO']
     tintas = [0x40 | (v & 31) for v in mem[a + 1:a + 17]]          # el primer byte es el borde
@@ -91,7 +91,7 @@ def main():
                 mapa.append(indice[(juego, tile)] | (0x800 if espejo else 0))
         mapas.append(mapa)
         durezas.append([dureza(p.durezas, col, fila) for fila in range(16) for col in range(32)])
-        navs.append(p.nav)
+        navs.append([v if v == 255 or v in pantallas else 255 for v in p.nav])   # sin salida a pantallas no exportadas
         crudas.append(list(p.durezas))
         # comprobación: decodificar lo exportado y comparar con el port
         dec = np.zeros((128, 256), np.uint8)
