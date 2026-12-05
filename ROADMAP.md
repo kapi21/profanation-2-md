@@ -28,15 +28,20 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 ## 3. Extracción de datos (tools/ → md/src/*_data.c, fuera de git)
 - [x] Tiles (2 juegos de 4 KB) y supertiles, pantallas con navegación y durezas (`export_md_room.py`), frames de Abu y paletas (`export_md_abu.py`), marcador y letras (`export_md_marcador.py`)
 - [x] Zona 1 completa (pantallas 1-13) con los puzles de colores al azar de las 4, 8, 9 y 11 (5-dic-2026, `8948d03`)
-- [ ] Resto de pantallas (14-54, otras zonas: llegar a ellas con el cambio de zona) y las **34 y 38** (supertiles a medio tile: desplazar 4 px o tiles mixtos)
-- [ ] Enemigos y objetos de `H Binarios.asm` / `H Bloques1KB.asm`
+- [x] Pantallas 1-54 exportadas (menos la intro 27-29) (5-dic-2026, `2912792`)
+- [ ] Pantallas **34 y 38** (supertiles a medio tile: desplazar 4 px o tiles mixtos)
+- [x] Objetos de la zona 1 (`statics_data.c`, comprobados contra el original) y la piedra que se deshace (`malos_data.c`)
+- [ ] Resto de enemigos de `H Malos.asm` y objetos de las demás zonas
 - [ ] Sprites del resto (44 binarios) y máscaras; paletas por zona (`TINTAS_JUEGO*`)
 - [ ] Fuente de texto propia (inglés y castellano) para menú e intro
 - [ ] Música y efectos: AY → FM con el método de OPA
 
 ## 4. Motor en SGDK
 - [x] H32 y 50 pasos/s (como OPA); pintado de pantallas y durezas; prota y cambio de pantalla; marcador con vidas; pausa (Start)
-- [ ] Enemigos y trampas por tipo (`H Malos.asm`), objetos, puertas y llaves (`H Statics.asm`), cambio de zona
+- [x] Objetos de la zona 1: llaves al marcador, tramas y puertas (misma pantalla y escena con otra) (5-dic-2026, `d8d59e9`, `6105241`, `d2c8d60`)
+- [x] Primer enemigo: piedras que se deshacen, con el reparto de interrupciones del original (5-dic-2026, `fbedede`)
+- [ ] **Siguiente: puzle de la pantalla 13 y cambio de zona a la 14** (paso 4 de los objetos)
+- [ ] Resto de enemigos y trampas por tipo (`H Malos.asm`), teletransportes (objetos 34/35)
 - [ ] Sin vidas → final (`OUTTRO`); intro, menú y final
 - [x] Modo desarrollo (START 3 s): god mode, número de pantalla y START+izq/der para cambiar de pantalla (5-dic-2026, `b75f087`)
 - [ ] Mapa (botón C en modo MD, hoy ocupado por el cambio de modo: decidir otro botón)

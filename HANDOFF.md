@@ -1,22 +1,22 @@
 # HANDOFF - Profanation 2 MD (port a Mega Drive)
 
-_Última sesión: 2026-12-05 (tarde). **Zona 1 completa** (pantallas 1 a 13, con los puzles de colores al azar) y **modo desarrollo** (START 3 s: god mode, número de pantalla, START+izq/der cambia de pantalla). Todo probado en consola y subido (`b75f087`). Antes, ese mismo día: prototipo 1 (Abu, cambio de pantalla, marcador, modo CPC/MD en SRAM)._
+_Última sesión: 2026-12-05 (noche). **Objetos de la zona 1** (constructores, coger llaves al marcador), **piedras que se deshacen** (primer enemigo) y **puertas** (tramas que abren puertas, en la misma pantalla o enseñando otra). Todo probado en consola con visto bueno de Jaime; commits `2912792` … `d2c8d60`, **sin push** (5 por delante de origin). Antes, ese día: prototipo 1, zona 1 de pantallas y modo desarrollo._
 
 ## Estado
 - Port de *Profanation 2: Escape from Abu Simbel* (Amstrad CPC, 2017; 4MHz y LordFred) a Mega Drive con SGDK 2.11.
-- **Solo privado** (repo https://github.com/kapi21/profa-md, `master`, al día con `b75f087`) hasta tener permiso de 4MHz. No hay versión oficial de MD (Jaime lo comprobó el 5-dic-2026). No se distribuye la ROM.
-- Plantilla del kit (`md/`, `tools/fix_rom_header.py`, `.gitignore`): `md	ests
-un.bat` pasa (prota: 996/996 pasos iguales al original) y `mduild.bat` compila. Carga por USB con el juego en marcha (`md\deploy.bat`) y SRAM funcionan en la Mega EverDrive Pro.
-- Git con identidad `kapi21` + noreply. Commits del 5-dic: `0e7a3d2` … `fef0548` (prototipo 1, 13), y por la tarde `8948d03` (zona 1) y `b75f087` (modo desarrollo). Todo probado en consola con visto bueno de Jaime.
+- **Solo privado** (repo https://github.com/kapi21/profa-md, `master`; origin en `b75f087`, local en `d2c8d60`: falta push) hasta tener permiso de 4MHz. No hay versión oficial de MD (Jaime lo comprobó el 5-dic-2026). No se distribuye la ROM.
+- Plantilla del kit (`md/`, `tools/fix_rom_header.py`, `.gitignore`): `md\tests\run.bat` pasa (prota: 996/996 pasos iguales al original) y `md\build.bat` compila. Carga por USB con el juego en marcha (`md\deploy.bat`) y SRAM funcionan en la Mega EverDrive Pro.
+- Git con identidad `kapi21` + noreply. Commits del 5-dic: `0e7a3d2` … `fef0548` (prototipo 1, 13), y por la tarde `8948d03` (zona 1) y `b75f087` (modo desarrollo); por la noche `2912792` (salas 1-54 exportadas), `d8d59e9` (objetos), `6105241` (llaves), `fbedede` (piedras) y `d2c8d60` (puertas). Todo probado en consola con visto bueno de Jaime.
 - **Diario de desarrollo:** [docs/diario.md](docs/diario.md), una entrada por sesión, en tono compartible con 4MHz (pedido por Jaime el 5-dic-2026). Añadir la entrada del día al cerrar cada sesión.
 - Análisis del código original: [docs/analisis-codigo.md](docs/analisis-codigo.md). Plan del prototipo (pasos 1-6 hechos): [docs/plan-prototipo.md](docs/plan-prototipo.md).
 
 ## Pendiente / próximos pasos
-1. **Resto de pantallas (14-54): cambio de zona.** Por los bordes, la zona 1 (1-13) no enlaza con las demás: las salas 14+ forman otros grupos (14-26, 30-41, 42-54) a los que se llega de otra forma (buscar en el original cómo se pasa de zona). Los tiles son siempre los mismos (`#5000`/`#6000` fijos): las 55 salas caben con unos 303 tiles. Las **34 y 38** tienen supertiles a medio tile (decidir: desplazar 4 px, recomendado, o tiles mixtos).
-2. **Objetos** (rollo del marcador, llaves, puertas; los `objeto_puzzle*` que sortea `Inicializa_tramas_aleatorias` con los puzles), **enemigos** (`H Malos.asm`) y trampas, y final al quedarse sin vidas (`OUTTRO`; ahora vuelven a ser 9).
-3. Sonido (AY → FM con el método de OPA) y menú/intro.
-4. Mapa con C (extra MD), cabecera de la ROM con nombre propio (`md/src/boot/` está fuera de git: «SAMPLE PROGRAM»).
-5. Pendientes menores: comparar la referencia de rasm con lo que ensambla WinAPE; que Jaime vea que WinAPE arranca con el firmware nuevo; mensaje de permiso a 4MHz (aplazado por Jaime).
+1. **Paso 4 de los objetos: puzle de la pantalla 13 y cambio de zona** (aplazado por Jaime). Indicador de color (`stile_colores13`, `obj.puzzle13`), orden de `objeto_puzzle1[variante]` (ya exportado), pieza buena (se borra y avanza el color) / mala (`muere_por_puzzle`: activa los sprites 2, 3 y 5, enemigos sin portar), y tras la cuarta: puerta `STILE_PUERTA13` (x=224, y=8, TAG 4) y paso a la pantalla 14 en (#3A, 8) con `Zonas_Liberadas |= 1`. `TRIG_TRAMAPUZZLE` está como TODO en `objetos.c`.
+2. **Resto de enemigos** (`H Malos.asm`; solo está `TIPO_PIEDRA`, los demás se cargan como `MALO_NULO`) y teletransportes de la zona 2 (objetos 34/35, TODO en `tramaTrigger`).
+3. Pantallas 34 y 38 (supertiles a medio tile; ya están exportadas las demás de 1 a 54, menos la intro 27-29).
+4. Sonido (AY → FM con el método de OPA; `mundo.fx` ya guarda el efecto pedido: SND_COGER 6, SND_ABRIR 4, SND_PLATAFORMA 5) y menú/intro; final sin vidas (`OUTTRO`).
+5. Mapa (extra MD), cabecera de la ROM con nombre propio (`md/src/boot/` fuera de git: «SAMPLE PROGRAM»).
+6. Menores: comparar rasm con WinAPE; mensaje de permiso a 4MHz (aplazado por Jaime).
 
 ## Controles en Mega Drive (decididos por Jaime el 5-dic-2026)
 | Mando MD | Acción | Original (CPC, `H Prota.asm`) |
@@ -63,8 +63,7 @@ un.bat` pasa (prota: 996/996 pasos iguales al original) y `mduild.bat` compila.
   - Falta en las trazas: cambio de pantalla (bit CAMBIO) y objetos; quedan fuera del prototipo.
 - **Prota portado (paso 4 del plan, 5-dic):** `md/src/prota.c/.h`, sin SGDK. Port de `Update_Prota`, `Haz_Camino`, `Estado_*`, `Puedo_Ir_*`, `Lee_Durezas`, `Siguiente_Sprite` y `Ajusta_Sprite` con la misma estructura: una función por etiqueta. Los saltos entre rutinas (`JP salir2_UP` desde una rutina llamada, `JP inicio_UP` desde `Siguiente_Sprite_EA`) se reproducen como llamada + return.
   - `py -3.11 tools/export_md_prota.py` → `md/src/prota_data.c/.h` (tablas `PATH_SALTO_*` leídas de la memoria del original, fuera de git) y `ref/out/trazas/trazas.txt`.
-  - `md	ests
-un.bat` → `test_prota`: **996 de 996 pasos idénticos al original** (todas las trazas), más pruebas sueltas de `Lee_Durezas`, del semáforo y de `Ajusta_Sprite`; esta última no la ejercita ninguna traza porque en la pantalla 1 todo va de 8 en 8. Comprobado que la prueba detecta errores metidos a propósito.
+  - `md\tests\run.bat` → `test_prota`: **996 de 996 pasos idénticos al original** (todas las trazas), más pruebas sueltas de `Lee_Durezas`, del semáforo y de `Ajusta_Sprite`; esta última no la ejercita ninguna traza porque en la pantalla 1 todo va de 8 en 8. Comprobado que la prueba detecta errores metidos a propósito.
   - **Ritmo:** el original llama a `Update_Prota` una vez por cuadro (`myInt0`) y `Pas_Interrupcion` sube 1 por cuadro (`myInt5`): un paso del prota cada 3 cuadros (16,7 por segundo). En las trazas los pasos van cada ~3,3 «fotogramas» del emulador porque este no va al ciclo, pero `Pas_Interrupcion` sube exactamente 3 por paso.
   - Fallo del original que se respeta: al aterrizar, `CALL NZ,Toca_FX` (SND_SUELO) no llama nunca, porque la bandera Z viene del `BIT CHECK_AGACHAR` anterior. El sonido de aterrizar no suena.
   - `ProtaMundo` lleva las variables globales del original (`TECLADO0`, `Pas_Interrupcion`, semáforo, navegación, `MAPA_DUREZAS`…). `mundo.fx` = último efecto pedido; `mundo.tablas` cuenta los `salir2_UP` (en el original marcan el sprite para redibujar).
@@ -104,6 +103,16 @@ un.bat` → `test_prota`: **996 de 996 pasos idénticos al original** (todas las
   - **Indicador** (`devDraw`) en la fila 26 (la del modo CPC/MD): «DEV» en la columna 1 y «PANT nn» en la 24, con la tipografía del juego (PAL2) y los dígitos del marcador. Se actualiza también al cambiar de pantalla jugando.
   - `export_md_marcador.py`: `LETRAS = 'MODCP EVANT'`; los `LETRA_x` de `marcador_data.h` se generan de la lista (añadir letras = cambiar esa línea).
   - Pruebas: `-DTEST_DEV` (arranca en modo desarrollo) y `-DTEST_DEVSALTOS` (mando simulado: START+derecha una vez por segundo). Con `TEST_PAD=0x0080` (START fijo) sale el indicador pero la sala queda en negro: con START pulsado el fundido no avanza (normal).
+- **Salas 1-54 (5-dic noche, `2912792`):** `export_md_room.py` exporta por defecto `PANTALLAS_JUEGO` = 1-54 menos 27-29 (intro) y 34/38 (medio tile); 334 tiles con los de los objetos. Para jugar solo se llega a la zona 1; el resto se ve con el modo desarrollo.
+- **Objetos / statics (5-dic noche, `d8d59e9`, `6105241`, `d2c8d60`):** `md/src/objetos.c/.h` (sin SGDK) y `statics_data.c/.h` (generado por `export_md_room.py`, fuera de git).
+  - Datos por sala: `ID, TIPO, X, Y, STILE (bit 15 espejo), CONS, TRIGGER, TAG`, máx. 5 (`STATIC0-4`). Estado en `obj.estado[66]` (1 = está). Durezas en RAM (`obj.durezas`, `mundo.durezas` apunta ahí). `tools/check_pantallas.py --objetos` compara las salas 1-13 con objetos contra el original (VRAM y durezas, idénticas); `ref/out/objetos_esperado.txt` es la referencia de `test_objetos`.
+  - Llaves: `Prota_Toca_Objeto` (`objTocaObjeto`, con `CHECK_OBJETO` que pone `salir_PIADI`) y `Statics_collide` (excepciones de las salas 13 y 26). Marcador: dos huecos (fila 1, columnas 14 y 17, BG_A con PAL2); el segundo objeto pisa el hueco 1 como el original.
+  - **Puertas:** `Objeto_Trama_Trigger` con `tabla_mov_objetos` (trama, llave, puerta, salaA, salaB). Misma pantalla (salaA = 0): `Scroll_Puerta` de STATIC1/2. Si no: `Pinta_Pantalla_SE(salaA)` y `(salaB)` (fundido, sala sin sprites, la puerta sube, vuelta) y `Bck_Sprite0`. Las puertas abiertas **vuelven a subir cada vez que se pinta su pantalla** (como el original).
+  - `main.c`: `animPuerta` hace el scroll con tiles propios (`PUERTA_TILE`, hasta 64) creados en RAM desde `bgMap` (copia del plano B), una línea por paso, «terremoto» (hscroll −8 px con `d` impar) y 1,6 cuadros por paso (31 pasos en ~48 cuadros, medido). Bloquea el juego como el original (`cuadro()`, `fadeinBloq`/`fadeoutBloq`). Si la sala ya está encendida al terminar `cargaSala`, se salta el fundido (`finFundido`).
+  - **Ojo:** en las primeras pruebas en BlastEm la puerta de la sala 8 subía y volvía a verse entera; no se encontró la causa y con compilación limpia no se repitió (9 de 9) ni en consola. Si reaparece, mirar ahí.
+  - Prueba: `-DTEST_LLAVES` (llaves de la zona 1 cogidas). Sala 8: `-DTEST_LLAVES -DTEST_SALA=8 -DTEST_X=56 -DTEST_Y=64 -DTEST_PAD=0x0001` (Abu salta bajo la trama). Sala 4: `-DTEST_SALA=4 -DTEST_X=12 -DTEST_Y=104 -DTEST_PAD=0x0004`. **Ejecutar `limpia.bat` al cambiar los -D**, y en PowerShell `& .\limpia.bat` (con `cmd /c` no se encuentra).
+- **Piedras que se deshacen (5-dic noche, `fbedede`):** `md/src/malos.c/.h` (SPRITE1-6, reparto de interrupciones: SPRITE1-3 con `Pas_Interrupcion` impar, 4-6 con par; `rectangles_collide`) y `tools/export_md_malos.py` → `malos_data.c/.h` (220 enemigos; piedras en las salas 1, 6, 13, 14, 22, 31; dibujos comprobados 145/145 en el emulador). `tools/trace_piedra.py` graba dos trazas del original; `test_malos` las reproduce sin diferencias.
+- PC: `md\tests\run.bat` (desde PowerShell `& .\run.bat`): test_logic, test_prota 996/996, test_objetos 68/68, test_malos 15/15.
 - **Repo privado:** https://github.com/kapi21/profa-md (creado el 5-dic, `master`, sin ROMs, discos ni datos extraídos; `.gitignore` cubre `games/`, `images/`, `*.dsk`, `*.lnk`). El código del port deriva de un original sin licencia: repo privado, sin distribuir la ROM.
 - `tools/cpc.py`: las 32 tintas hardware y el orden de bits del modo 0. Validada contra la tabla firmware→hardware de la ROM del 6128 (`#0D99`, los 27 colores coinciden).
   - **La tabla de OPA (`cpc_render.HW`) está mal en `#41`, `#48` (negro) y `#43` (magenta pastel) y no tiene `#50`-`#52`.** Lo correcto es blanco, púrpura, amarillo pastel; Profanation 2 usa `#52`. No se ha tocado OPA.
@@ -123,6 +132,6 @@ un.bat` → `test_prota`: **996 de 996 pasos idénticos al original** (todas las
 ## Archivos
 - `original/`: zip y fuente extraído (fuera de git; no modificar).
 - `ref/out/`: referencia compilada, capturas y pruebas (fuera de git; se regenera).
-- `md/`: el port en SGDK (de momento, la plantilla).
+- `md/`: el port en SGDK (`src/main.c`, `prota.c`, `objetos.c`, `malos.c`; datos `*_data.c` generados por `tools/export_md_*.py`).
 - `tools/`: herramientas propias en Python/PowerShell.
 - `ROADMAP.md`: plan por fases.

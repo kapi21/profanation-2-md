@@ -8,6 +8,22 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 ---
 
+## 2026-12-05 (noche) — Tercera sesión: objetos, piedras y puertas
+
+**Todo el templo exportado.** Las pantallas 1 a 54 ya se convierten a la Mega Drive (menos las de la intro y dos salas con piezas a medio tile, que quedan para más adelante). Jugando solo se llega a la zona 1. Al buscar cómo se pasa a la siguiente, se vio que en el original no se cambia de zona por los bordes: hay que resolver puzles, y los puzles dependen de los objetos. Por eso esta sesión se ha dedicado a los objetos.
+
+**Los objetos de la zona 1.** Cada sala guarda hasta cinco objetos (llaves, cerraduras de colores, puertas y las piezas del puzle de la sala 13), cada uno con una rutina que lo pinta y otra que actúa al tocarlo. Se han portado tal cual, y las trece salas con sus objetos salen idénticas al original, píxel a píxel y en las zonas sólidas. Al coger una llave, esta pasa a uno de los dos huecos del rollo de papiro del marcador.
+
+**El primer enemigo: las piedras que se deshacen.** En la sala 1, la llave solo se alcanza pisando unas piedras que se desmoronan. Se ha portado ese enemigo con el mismo reparto de tiempos del original: cada enemigo se actualiza un cuadro de cada dos, en dos grupos de tres. Dos piedras grabadas cuadro a cuadro en el original se reproducen sin ninguna diferencia.
+
+**Las puertas.** Al tocar una cerradura de colores con su llave en el marcador, la llave desaparece y la puerta se abre: sube línea a línea mientras la pantalla tiembla, al mismo ritmo medido en el original. Si la puerta está en otra sala, el juego la enseña con un fundido y luego vuelve. Un detalle curioso del original que se ha respetado: una puerta abierta vuelve a subir cada vez que se entra en su sala.
+
+**Estado al cerrar.** Llaves, piedras y puertas probadas en una Mega Drive real. La lógica del prota sigue dando 996 de 996 pasos idénticos al original.
+
+**Siguiente.** El puzle de la sala 13, que abre el paso a la zona 2.
+
+---
+
 ## 2026-12-05 (tarde) — Segunda sesión: la zona 1 entera y un modo para desarrollar
 
 **La zona 1 completa.** Las trece primeras salas del templo ya están en la Mega Drive, conectadas como en el original. Al repasar la navegación de las 55 pantallas se vio que estas trece forman un grupo cerrado: por los bordes no enlazan con el resto, que son otras zonas a las que se llega de otra manera. Así que el siguiente bloque natural es el cambio de zona.
