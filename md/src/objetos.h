@@ -41,6 +41,8 @@ typedef struct
     u8 durezas[128];                    // MAPA_DUREZAS (formato del original, lo lee prota.c)
     u8 asigna_durezas;                  // CHECK_ASIGNA_DUREZAS (Pinta_Pantalla_SE lo pone a 0)
     u8 puzzle13;                        // dstile_puzzle13 - STILE_85 (color del indicador del puzle 13, 0-3)
+    u8 pantalla;                        // PANTALLA_ACTUAL (Statics_collide tiene excepciones en la 13 y la 26)
+    u8 marcador[2];                     // CHECK_MARCADOR0/1: supertile + 1 del objeto en cada hueco (0 = vacío)
 } Objetos;
 
 extern Objetos obj;
@@ -49,6 +51,8 @@ extern Objetos obj;
 // valor como room_maps (índice en room_tiles | 0x800 = espejo; 0 = fondo).
 typedef void (*ObjPintaTile)(u8 col, u8 fila, u16 tile);
 extern ObjPintaTile objPintaTile;
+// Lo mismo en el marcador (con sus tintas): (col, fila) de tiles del marcador
+extern ObjPintaTile objPintaMarcador;
 
 // Al empezar la partida: TABLA_OBJETOS a 1 (H Ppal.asm) y el indicador del puzle 13 en STILE_85
 // (Inicializa_tramas_aleatorias).
@@ -61,6 +65,14 @@ void objCargaSala(u8 n, const u8 *durezas);
 // Pinta_Supertile_HL (objeto = 0), Pinta_Supertile_HL_Objeto (objeto = 1, dureza BIT_OBJETO) y
 // Pinta_Supertile_HL_Rotado (espejo = 1)
 void objPintaStile(u8 k, u8 x, u8 y, u8 espejo, u8 objeto);
+
+// Prota_Toca_Objeto (H Prota.asm), una vez por cuadro después de protaUpdate: si el prota tocó una dureza de objeto
+// (mundo.check_objeto), busca con Statics_collide el objeto que toca (STATIC0-4) y ejecuta su trigger.
+// (x, y, ancho, alto) del prota como SPRITE0: X en bytes, ancho en bytes, Y y alto en líneas.
+void objTocaObjeto(u8 x, u8 y, u8 ancho, u8 alto);
+
+// Statics_collide: true si el rectángulo del prota toca el objeto (que debe seguir ahí, estado 1)
+bool objColisiona(const Static *s, u8 x, u8 y, u8 ancho, u8 alto);
 
 // Asigna_Durezas: dureza del tile del original `tile` en (y, x); objeto = BIT_OBJETO
 void objAsignaDureza(u8 y, u8 x, u8 tile, u8 objeto);

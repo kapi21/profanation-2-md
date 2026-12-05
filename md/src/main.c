@@ -113,6 +113,13 @@ static void objTile(u8 col, u8 fila, u16 v)
                      col, ROOM_Y + fila);
 }
 
+/* Tile de un objeto en el marcador (plano A, con PAL2: las tintas del marcador, como Pinta_Supertile_Marcador_HL) */
+static void objTileMarcador(u8 col, u8 fila, u16 v)
+{
+    VDP_setTileMapXY(BG_A, TILE_ATTR_FULL(PAL2, FALSE, FALSE, (v & 0x800) != 0, TILE_USER_INDEX + (v & 0x7FF)),
+                     col, MARC_Y + fila);
+}
+
 /* Marcador: imagen fija en el plano A. La casilla de las vidas lleva el digito (marcador_map ya trae el de 9). */
 static u8 vidasPintadas;
 
@@ -373,6 +380,7 @@ static void logica(u8 tec)
     case JUGANDO:
         mundo.teclado0 = tec;
         protaUpdate();
+        objTocaObjeto(prota.x, prota.y, prota.ancho, prota.alto);   /* Prota_Toca_Objeto */
         if (prota.checks & (1 << CHECK_MUERTE)) empiezaMuerte();
         else if (prota.checks & (1 << CHECK_CAMBIO)) empiezaCambio();
         break;
@@ -453,8 +461,9 @@ int main(bool hardReset)
     VDP_loadTileData(abu_tiles, ABU_TILE, ABU_FRAMES * 2 * 4, CPU);
     VDP_loadTileData(marcador_tiles, MARC_TILE, MARCADOR_TILE_COUNT, CPU);
     objPintaTile = objTile;
-    objNuevaPartida();
+    objPintaMarcador = objTileMarcador;
     marcadorDraw();
+    objNuevaPartida();                      /* despues del marcador: pinta los huecos de los objetos */
     modoDraw();
     protaInit();
     salaPinta(0);

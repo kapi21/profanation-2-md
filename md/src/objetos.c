@@ -7,14 +7,34 @@
 #define DUREZAS_MATAN       143
 #define ANCHO_MAPA_PX       256
 #define ALTO_MAPA_PX_OBJ    128
+#define SND_COGER           6           // Toca_FX al coger un objeto
 
 Objetos obj;
 ObjPintaTile objPintaTile;
+ObjPintaTile objPintaMarcador;
+
+#define MARCADOR_COL0      14          // Imprimo_Objeto_Marcador: huecos en (fila 1, columnas 14 y 17)
+#define MARCADOR_COL1      17
+#define MARCADOR_FILA      1
+
+// Pinta_Supertile_Marcador_HL en (fila 1, col): los tiles del supertile de izquierda a derecha y de arriba abajo
+static void pintaMarcador(u8 k, u8 col)
+{
+    u8 cab = stile_cab[k];
+    const u16 *md = &stile_md[stile_off[k]];
+    if (!objPintaMarcador) return;
+    for (u8 f = 0; f < (cab & 15); f++)
+        for (u8 i = 0; i < ((cab >> 4) & 7); i++)
+            objPintaMarcador((u8)(col + i), (u8)(MARCADOR_FILA + f), *md++);
+}
 
 void objNuevaPartida(void)
 {
     for (u8 i = 0; i < NUMERO_OBJETOS; i++) obj.estado[i] = 1;
     obj.puzzle13 = 0;
+    obj.marcador[0] = obj.marcador[1] = 0;    // H Ppal.asm: CHECK_MARCADOR0/1 a 0 y los dos huecos con dstile_fp
+    pintaMarcador(STILE_FP, MARCADOR_COL0);
+    pintaMarcador(STILE_FP, MARCADOR_COL1);
 }
 
 // Asigna_Durezas (H Pantallas-Tiles.asm). El par de bits sale con SRL E / RLA dos veces: las columnas 1 y 2 de cada
@@ -86,6 +106,7 @@ void objCargaSala(u8 n, const u8 *durezas)
 {
     for (u8 i = 0; i < 128; i++) obj.durezas[i] = durezas[i];
     obj.asigna_durezas = 1;
+    obj.pantalla = n;
     for (u8 i = 0; i < MAX_STATICS; i++) obj.st[i].id = 255;
     if (n >= 56) return;
     const StaticDef *d = &statics_def[statics_ini[n]];
@@ -94,4 +115,100 @@ void objCargaSala(u8 n, const u8 *durezas)
         obj.st[i] = d[i];               // comun_otro_statics
         constructor(&obj.st[i]);
     }
+}
+
+// Quitar_Durezas_Static: dureza vacía en el rectángulo del objeto, en pasos de 4 en X (cada columna dos veces). Las
+// puertas toman el ancho de TAG.
+static void quitaDurezas(const Static *s)
+{
+    u8 cab = stile_cab[s->stile];
+    u8 ancho = (s->tipo == STA_PUERTA) ? s->tag : ((cab >> 4) & 7);
+    u8 y = s->y;
+    for (u8 f = 0; f < (cab & 15); f++)
+    {
+        u8 x = s->x;
+        for (u8 i = 0; i < (u8)(2 * ancho); i++)
+        {
+            if (obj.asigna_durezas) objAsignaDureza(y, x, 0xFF, 0);
+            x = (u8)(x + 4);
+        }
+        y = (u8)(y + 8);
+    }
+}
+
+// Borro_Objeto: tiles de fondo (TILE_FONDO, el tile 0 de la MD) en el rectángulo del supertile, objeto desactivado,
+// sin durezas y STATIC libre
+static void borraObjeto(Static *s)
+{
+    u8 cab = stile_cab[s->stile];
+    u8 y = s->y;
+    for (u8 f = 0; f < (cab & 15); f++)
+    {
+        u8 x = s->x;
+        for (u8 i = 0; i < ((cab >> 4) & 7); i++)
+        {
+            if (objPintaTile) objPintaTile(x >> 3, y >> 3, 0);
+            x = (u8)(x + 8);
+        }
+        y = (u8)(y + 8);
+    }
+    obj.estado[s->id] = 0;
+    quitaDurezas(s);
+    s->id = 255;
+}
+
+// Imprimo_Objeto_Marcador: al hueco 0 si está vacío; si no, al 1 (aunque esté ocupado: lo pisa, como el original)
+static void imprimeMarcador(const Static *s)
+{
+    u8 h = obj.marcador[0] ? 1 : 0;
+    obj.marcador[h] = (u8)(s->stile + 1);
+    pintaMarcador(s->stile, h ? MARCADOR_COL1 : MARCADOR_COL0);
+}
+
+// Statics_collide (H Colisiones.asm), con la aritmética de 8 bits del original. En la pantalla 13 el objeto no se
+// ensancha un píxel a cada lado; en la 26 la parte de abajo no se alarga 8 líneas.
+bool objColisiona(const Static *s, u8 x, u8 y, u8 ancho, u8 alto)
+{
+    if (s->id == 255 || !obj.estado[s->id]) return false;
+    u8 aRight = (u8)(x * 4 + ancho * 4);
+    u8 bLeft = (obj.pantalla == 13) ? s->x : (u8)(s->x - 1);
+    if (bLeft >= aRight) return false;
+    u8 bRight = (u8)(((obj.pantalla == 13) ? s->x : (u8)(s->x + 1)) + 16);
+    if ((u8)(x * 4) >= bRight) return false;
+    u8 aTop = (u8)(y + alto);
+    if ((u8)(s->y - 1) >= aTop) return false;
+    u8 bTop = (u8)(((obj.pantalla == 26) ? s->y : (u8)(s->y + 8)) + 9);
+    return y < bTop;
+}
+
+// Ejecuta_Triggers_Statics
+static void trigger(Static *s)
+{
+    switch (s->trig)
+    {
+    case TRIG_NORMAL:                   // Objeto_Normal_Trigger: se coge
+    {
+        Static copia = *s;              // Borro_Objeto deja el STATIC libre; el marcador usa sus datos (IY)
+        borraObjeto(s);
+        imprimeMarcador(&copia);
+        mundo.fx = SND_COGER;
+        break;
+    }
+    case TRIG_TRAMA:                    // TODO paso 3: Objeto_Trama_Trigger (TABLA_MOV_OBJETOS)
+    case TRIG_TRAMAPUZZLE:              // TODO paso 4: puzle de la pantalla 13
+    default:                            // Objeto_Nulo_Trigger / Objeto_Puzzle_Trigger / Objeto_Puerta_Trigger
+        break;
+    }
+}
+
+void objTocaObjeto(u8 x, u8 y, u8 ancho, u8 alto)
+{
+    if (!mundo.check_objeto) return;
+    mundo.check_objeto = 0;
+    for (u8 i = 0; i < MAX_STATICS; i++)
+        if (objColisiona(&obj.st[i], x, y, ancho, alto))
+        {
+            trigger(&obj.st[i]);
+            return;
+        }
 }
