@@ -39,4 +39,4 @@ _Aprobado por Jaime el 2026-12-05. Pasos 1 a 6 hechos (prototipo 1 completo) (ve
 - **Colores:** 128 → nivel de MD (146 o 109). Mirarlo en consola en el paso 2.
 
 ## Pendiente de decidir (Jaime)
-- Arriba/abajo de la cruceta: ¿mantienen salto largo/corto del original o no hacen nada?
+- (Resuelto 5-dic) Arriba/abajo: dos modos con el botón C; en modo CPC saltan, en modo MD no.

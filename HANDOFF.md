@@ -1,13 +1,20 @@
 # HANDOFF - Profanation 2 MD (port a Mega Drive)
 
-_Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git local, referencia del original compilada y **jugable en un Z80 emulado** (intro, menú y partida con teclas). ROM 1 (pantalla fija) probada en consola y lógica del prota portada con pruebas en PC._
+_Última sesión: 2026-12-05. **Prototipo 1 completo y probado en consola**: Abu andando, saltando y muriendo en 6 pantallas conectadas con cambio de pantalla, marcador con vidas, modo CPC/MD (botón C, recordado en SRAM) y repo privado en GitHub._
 
 ## Estado
 - Port de *Profanation 2: Escape from Abu Simbel* (Amstrad CPC, 2017; 4MHz y LordFred) a Mega Drive con SGDK 2.11.
-- **Solo local** (como mucho repo privado en GitHub) hasta tener permiso de 4MHz. No hay versión oficial de MD (Jaime lo comprobó el 5-dic-2026).
-- Plantilla del kit copiada (`md/`, `tools/fix_rom_header.py`, `.gitignore`): `md\tests\run.bat` pasa y `md\build.bat` compila (ROM de 128 KB con `msu_drv`). La carga por USB con el juego en marcha funciona (ROM 1).
-- Git local (identidad `kapi21` + noreply), sin remote. Primer commit `0e7a3d2`.
-- Análisis del código original: [docs/analisis-codigo.md](docs/analisis-codigo.md).
+- **Solo privado** (repo https://github.com/kapi21/profa-md, `master`, al día con `fef0548`) hasta tener permiso de 4MHz. No hay versión oficial de MD (Jaime lo comprobó el 5-dic-2026). No se distribuye la ROM.
+- Plantilla del kit (`md/`, `tools/fix_rom_header.py`, `.gitignore`): `md	estsun.bat` pasa (prota: 996/996 pasos iguales al original) y `mduild.bat` compila. Carga por USB con el juego en marcha (`md\deploy.bat`) y SRAM funcionan en la Mega EverDrive Pro.
+- Git con identidad `kapi21` + noreply. Commits de la sesión: `0e7a3d2` … `fef0548` (13). Todo probado en consola con visto bueno de Jaime.
+- Análisis del código original: [docs/analisis-codigo.md](docs/analisis-codigo.md). Plan del prototipo (pasos 1-6 hechos): [docs/plan-prototipo.md](docs/plan-prototipo.md).
+
+## Pendiente / próximos pasos
+1. **Más pantallas** (hoy 1, 2, 3, 5, 6, 7): las 4, 8, 9 y 11 llevan puzles de colores al azar (`Inicializa_tramas_aleatorias`); las **34 y 38** tienen supertiles a medio tile de la rejilla (decidir: desplazar 4 px, recomendado, o tiles mixtos). Ver tabla de conexiones en `tools/export_md_room.py`.
+2. **Objetos** (rollo del marcador, llaves, puertas), **enemigos** (`H Malos.asm`) y trampas, cambio de zona (juegos de tiles 1/2) y final al quedarse sin vidas (`OUTTRO`; ahora vuelven a ser 9).
+3. Sonido (AY → FM con el método de OPA) y menú/intro.
+4. Mapa con C (extra MD), cabecera de la ROM con nombre propio (`md/src/boot/` está fuera de git: «SAMPLE PROGRAM»).
+5. Pendientes menores: comparar la referencia de rasm con lo que ensambla WinAPE; que Jaime vea que WinAPE arranca con el firmware nuevo; mensaje de permiso a 4MHz (aplazado por Jaime).
 
 ## Controles en Mega Drive (decididos por Jaime el 5-dic-2026)
 | Mando MD | Acción | Original (CPC, `H Prota.asm`) |
@@ -16,7 +23,7 @@ _Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git l
 | A | Salto corto (con dirección, en diagonal) | abajo (`PATH_SALTO_*_CORTO`) |
 | B | Salto largo (con dirección, en diagonal) | arriba (`PATH_SALTO_*`) |
 | Arriba / abajo | **Decidido 5-dic:** dos modos, como en OPA. *Modo MD*: la cruceta arriba/abajo no hace nada y solo saltan A/B. *Modo CPC*: arriba/abajo saltan como en el original. Selector: botón C (hecho). | arriba / abajo |
-| C | Mapa (extra de la versión MD; el original no tiene) | — |
+| C | **Hoy cambia de modo CPC/MD** (el mapa queda para más adelante) | — |
 | Start | Pausa | ESC |
 
 ## Derechos (pendiente)

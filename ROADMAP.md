@@ -15,21 +15,30 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [ ] Grabar partidas de referencia: RAM por fotograma de las variables del prota, los enemigos y la pantalla actual (como los replays de MAME en Toki)
 - [ ] Explicar los fotogramas sueltos de `check_arkos.py` (byte bajo del tono) y comprobar los efectos (canales B/C en partida)
 
-## 2. Extracción de datos (tools/ → md/res, fuera de git)
-- [ ] Tiles (2 juegos de 4 KB, modo 0) y supertiles (126+1)
-- [ ] 47 pantallas (`Pant/*.txt`) + navegación, enemigos y objetos de `H Binarios.asm` / `H Bloques1KB.asm`
-- [ ] Sprites (44 binarios) y máscaras
-- [ ] Marcador y fuente de texto propia (inglés y castellano)
-- [ ] Paletas por zona (`TINTAS_JUEGO*`): presupuesto de 4 paletas de MD desde el principio
+## 2. Prototipo 1 (hecho el 5-dic-2026, ver docs/plan-prototipo.md)
+- [x] Conversor de pantallas: 55 de 55 idénticas al original (`tools/profa_pantallas.py`, `check_pantallas.py`)
+- [x] ROM 1: pantalla fija en H32, probada en consola
+- [x] Trazas de referencia del prota (13 secuencias, ~1.000 pasos) y port `md/src/prota.c` sin SGDK con pruebas en PC (996/996)
+- [x] ROM 2: Abu moviéndose (sprites 214/214 iguales), muerte con tintas blancas y fadein
+- [x] ROM 3: marcador fijo con las vidas (PAL2 propia)
+- [x] Modo CPC / modo MD (botón C): controles y paleta suavizada, indicador con la tipografía del juego, recordado en SRAM
+- [x] Cambio de pantalla entre 6 salas conectadas (1, 2, 3, 5, 6, 7)
+- [x] Repo privado https://github.com/kapi21/profa-md
+
+## 3. Extracción de datos (tools/ → md/src/*_data.c, fuera de git)
+- [x] Tiles (2 juegos de 4 KB) y supertiles, pantallas con navegación y durezas (`export_md_room.py`), frames de Abu y paletas (`export_md_abu.py`), marcador y letras (`export_md_marcador.py`)
+- [ ] Las 55 pantallas en la ROM: puzles al azar (4, 8, 9, 11) y las **34 y 38** (supertiles a medio tile: desplazar 4 px o tiles mixtos)
+- [ ] Enemigos y objetos de `H Binarios.asm` / `H Bloques1KB.asm`
+- [ ] Sprites del resto (44 binarios) y máscaras; paletas por zona (`TINTAS_JUEGO*`)
+- [ ] Fuente de texto propia (inglés y castellano) para menú e intro
 - [ ] Música y efectos: AY → FM con el método de OPA
 
-## 3. Motor en SGDK
-- [ ] Decidir resolución (H32 encaja con el área de juego de 256 px) y ritmo (50 pasos/s como OPA)
-- [ ] Pintado de pantallas por supertiles y durezas
-- [ ] Prota: física y estados (`H Prota.asm`), módulo con pruebas en PC
-- [ ] Enemigos y trampas por tipo (`H Malos.asm`), objetos, puertas y llaves (`H Statics.asm`)
-- [ ] Marcador, intro, menú, final
+## 4. Motor en SGDK
+- [x] H32 y 50 pasos/s (como OPA); pintado de pantallas y durezas; prota y cambio de pantalla; marcador con vidas; pausa (Start)
+- [ ] Enemigos y trampas por tipo (`H Malos.asm`), objetos, puertas y llaves (`H Statics.asm`), cambio de zona
+- [ ] Sin vidas → final (`OUTTRO`); intro, menú y final
+- [ ] Mapa (botón C en modo MD, hoy ocupado por el cambio de modo: decidir otro botón)
 - [ ] Sonido
 
-## 4. Cierre
+## 5. Cierre
 - [ ] Permiso de 4MHz → si llega, publicación (itch.io + GitHub); si no, repo privado y como mucho vídeo
