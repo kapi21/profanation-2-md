@@ -107,6 +107,11 @@ class CPC:
         self.paradas[a] = fn
         self.m.set_breakpoint(a)
 
+    def quita_parada(self, donde):
+        a = self.sym[donde.upper()] if isinstance(donde, str) else donde
+        self.paradas.pop(a, None)
+        self.m.clear_breakpoint(a)
+
     def _corre(self):
         m = self.m
         while True:
