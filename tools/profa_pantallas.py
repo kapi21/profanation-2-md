@@ -123,7 +123,9 @@ def pinta_pantalla(mem, sym, n, tramas=True, variante=None, objetos=False, estad
             p.supertile(mem, stiles(mem, sym, tipo), x, y & 0x7F, espejo=bool(tipo & 0x80))
             if y & 0x80: break
     a = sigue if sigue is not None else a + 1
-    while mem[a] != 255: a += 6          # enemigos (y, x, desp, velocidad, DW supersprite)
+    p.malos = []                          # enemigos (Y, X, IDESP, ICAD, DW tipo): SPRITE1.. en orden
+    while mem[a] != 255:
+        p.malos.append((mem[a], mem[a + 1], mem[a + 2], mem[a + 3], w16(mem, a + 4))); a += 6
     p.statics = lee_statics(mem, a + 1)
     if objetos:
         if estados is None: estados = [1] * NUMERO_OBJETOS

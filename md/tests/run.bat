@@ -16,3 +16,8 @@ gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_objetos.c ..\src\objetos.c 
 if errorlevel 1 exit /b 1
 out\test_objetos.exe
 if errorlevel 1 exit /b 1
+rem Enemigos: necesita md/src/malos_data.c (tools/export_md_malos.py) y ref/out/trazas/piedra2.txt y piedra3.txt (tools/trace_piedra.py)
+gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_malos.c ..\src\malos.c ..\src\malos_data.c ..\src\objetos.c ..\src\statics_data.c ..\src\prota.c ..\src\prota_data.c -o out\test_malos.exe
+if errorlevel 1 exit /b 1
+out\test_malos.exe
+if errorlevel 1 exit /b 1

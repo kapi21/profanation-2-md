@@ -5,6 +5,8 @@
 #include "marcador_data.h"
 #include "prota.h"
 #include "objetos.h"
+#include "malos.h"
+#include "malos_data.h"
 
 /* Profanation 2 MD - prototipo 1, paso 5: la primera pantalla del templo con Abu moviéndose (md/src/prota.c).
 
@@ -25,6 +27,7 @@
 #define ROOM_Y      2                       /* fila de tiles donde empieza la zona de juego */
 #define ABU_TILE    (TILE_USER_INDEX + ROOM_TILE_COUNT)
 #define MARC_TILE   (ABU_TILE + ABU_FRAMES * 2 * 4)
+#define MALO_TILE   (MARC_TILE + MARCADOR_TILE_COUNT)   /* piedra: 6 fotogramas de 3x2 tiles */
 #define MARC_Y      (ROOM_Y + ROOM_H)       /* fila de tiles donde empieza el marcador */
 
 /* Driver MSU-MD de Krikzz (src/msu_drv.s, MIT): 0 = hay MSU-MD. Se llama siempre, aunque no haya musica en CD:
@@ -254,14 +257,32 @@ static void protaDraw(bool visible)
 {
     if (!visible)
     {
-        VDP_setSpriteFull(0, -32, -32, SPRITE_SIZE(2, 2), 0, 0);
+        VDP_setSpriteFull(0, -32, -32, SPRITE_SIZE(2, 2), 0, 1);
         return;
     }
     u16 f = 0;
     if (prota.dspr < DSPR_NUM) f = abu_anim[prota.dspr][prota.spr_a];
     if (prota.mirada == IZQUIERDA) f += ABU_FRAMES;
     VDP_setSpriteFull(0, prota.x * 4, ROOM_Y * 8 + prota.y, SPRITE_SIZE(2, 2),
-                      TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, ABU_TILE + f * 4), 0);
+                      TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, ABU_TILE + f * 4), 1);
+}
+
+/* Enemigos: sprites 1-6 del VDP (SPRITE1-6), detras de Abu. Solo la piedra por ahora (24x16, PAL1 como en el original:
+   la tinta 0 transparente). Uno que ya no se actualiza se queda pintado, como en el original (la piedra al acabar de caer). */
+static void malosDraw(void)
+{
+    for (u8 i = 0; i < NUMERO_MALOS; i++)
+    {
+        const Malo *m = &malos[i];
+        u8 link = (i + 1 < NUMERO_MALOS) ? i + 2 : 0;
+        if (!m->visible)
+        {
+            VDP_setSpriteFull(i + 1, -32, -32, SPRITE_SIZE(3, 2), 0, link);
+            continue;
+        }
+        VDP_setSpriteFull(i + 1, m->x * 4, ROOM_Y * 8 + m->y, SPRITE_SIZE(3, 2),
+                          TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, MALO_TILE + maloFrame(m) * PIEDRA_TILES_FRAME), link);
+    }
 }
 
 /* Mando -> TECLADO0. En modo MD la cruceta arriba/abajo no hace nada: solo saltan A y B. */
@@ -319,6 +340,7 @@ static void salaPinta(u8 r)
     roomDraw(r);
     objCargaSala(room_numbers[r], room_durezas[r]);
     mundo.durezas = obj.durezas;
+    malosCargaSala(room_numbers[r]);        /* Coge_Supersprites */
     memcpy(mundo.nav, room_nav[r], 4);
 }
 
@@ -381,6 +403,9 @@ static void logica(u8 tec)
         mundo.teclado0 = tec;
         protaUpdate();
         objTocaObjeto(prota.x, prota.y, prota.ancho, prota.alto);   /* Prota_Toca_Objeto */
+        if (malosChoque(room_numbers[roomActual], prota.x, prota.y, prota.ancho, prota.alto))   /* myInt2 */
+            prota.checks |= 1 << CHECK_MUERTE;
+        malosUpdate(mundo.pas_interrupcion);                        /* myInt3-5 */
         if (prota.checks & (1 << CHECK_MUERTE)) empiezaMuerte();
         else if (prota.checks & (1 << CHECK_CAMBIO)) empiezaCambio();
         break;
@@ -398,8 +423,13 @@ static void logica(u8 tec)
         estado = FUNDIDO;
         break;
     case BLANCO:
+        malosUpdate(mundo.pas_interrupcion);    /* los enemigos siguen mientras las tintas estan en blanco */
         if (--cuenta == 0)
         {
+            /* muerte_myInt2: Pantalla_Siguiente = la actual y CHECK_CAMBIO: se repinta la pantalla (enemigos y objetos
+               desde el principio; los objetos cogidos siguen cogidos) */
+            mundo.pantalla_siguiente = room_numbers[roomActual];
+            cargaSala();
             fase = 0;
             cuenta = FADE_CUADROS[0];
             palSet(FADE_PASOS[0]);
@@ -460,6 +490,7 @@ int main(bool hardReset)
     VDP_loadTileData(room_tiles, TILE_USER_INDEX, ROOM_TILE_COUNT, CPU);
     VDP_loadTileData(abu_tiles, ABU_TILE, ABU_FRAMES * 2 * 4, CPU);
     VDP_loadTileData(marcador_tiles, MARC_TILE, MARCADOR_TILE_COUNT, CPU);
+    VDP_loadTileData(piedra_tiles, MALO_TILE, PIEDRA_FRAMES * PIEDRA_TILES_FRAME, CPU);
     objPintaTile = objTile;
     objPintaMarcador = objTileMarcador;
     marcadorDraw();
@@ -534,7 +565,8 @@ int main(bool hardReset)
         if (prota.vidas != vidasPintadas) marcadorVidas(prota.vidas);
         /* el original no pinta al prota mientras cambia de pantalla ni durante el repintado */
         protaDraw(estado == JUGANDO && !(prota.checks & (1 << CHECK_CAMBIO)));
-        VDP_updateSprites(1, DMA);
+        malosDraw();
+        VDP_updateSprites(1 + NUMERO_MALOS, DMA);
         frameEnd();
     }
     return 0;
