@@ -2,52 +2,57 @@
 de Profanation 2 igual que el original: compara, fotograma a fotograma, los registros del AY que escribe el juego en el
 Z80 emulado (tools/ref_emu.py) con los que calcula arkos.py para la misma canción.
 
-Uso:  py -3.11 tools/check_arkos.py [segundos]
+- Menú: los primeros 60 s desde el arranque (suena SNG_MENU).
+- Partida: se entra con espacio + 3 (ver ref_emu.py) y se escuchan 40 s desde el fotograma 4100 (suena SNG_INGAME).
+
+Uso:  py -3.11 tools/check_arkos.py
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, r'C:\@MIS PROYECTOS\OPA_SMS\tools')
 import arkos
-from ref_emu import CPC, RAIZ
+from ref_emu import CPC, RAIZ, parse_teclas
 
 OUT = os.path.join(RAIZ, 'ref', 'out')
 SRC = os.path.join(RAIZ, 'original', 'Source-English-Spanish', 'Source-English-Spanish', 'musica')
+JUGAR = '3600-3610:espacio,4000-4010:3'
 
 
-def simbolos(path):
-    d = {}
-    for l in open(path, encoding='latin-1'):
-        p = l.split()
-        if len(p) >= 2: d[p[0].upper()] = int(p[1].lstrip('#'), 16)
-    return d
+def graba(teclas, desde, hasta):
+    cpc = CPC(os.path.join(OUT, 'profa2_en.sna'), parse_teclas(teclas))
+    regs = []
+    for f in range(hasta):
+        cpc.run_frame()
+        if f >= desde: regs.append(tuple(cpc.ay[:11]))
+    return cpc, regs
+
+
+def compara(cpc, juego, nombre, fich):
+    song = arkos.Song(open(os.path.join(SRC, fich), 'rb').read(), base=cpc.sym[nombre])
+    auto = arkos.Song(song.d).base
+    pl = arkos.Player(song); pl.init_music()
+    py = [tuple(pl.frame()[:11]) for _ in range(len(juego) + 4000)]
+    sonando = [i for i, r in enumerate(juego) if any(r[8:11])]
+    a0 = sonando[0] if sonando else 0
+    mejor = (0, 0)
+    for off in range(-a0, 3000):          # la canción puede ir ya avanzada: se busca el mejor desfase
+        n = sum(1 for i in range(a0, len(juego), 7) if 0 <= i + off < len(py) and juego[i] == py[i + off])
+        if n > mejor[0]: mejor = (n, off)
+    off = mejor[1]
+    iguales = sum(1 for i in range(a0, len(juego)) if 0 <= i + off < len(py) and juego[i] == py[i + off])
+    distintos = [0] * 11
+    for i in range(a0, len(juego)):
+        if 0 <= i + off < len(py) and juego[i] != py[i + off]:
+            for r in range(11): distintos[r] += juego[i][r] != py[i + off][r]
+    print('%s: base %04X (detectada %04X), %d de %d fotogramas iguales (desfase %d); fallos por registro %s'
+          % (nombre, cpc.sym[nombre], auto, iguales, len(juego) - a0, off, distintos))
 
 
 def main():
-    secs = float(sys.argv[1]) if len(sys.argv) > 1 else 60
-    sym = simbolos(os.path.join(OUT, 'profa2_en.sym'))
-    # registros del AY tal como quedan al final de cada fotograma en el juego
-    cpc = CPC(os.path.join(OUT, 'profa2_en.sna'))
-    juego = []
-    for _ in range(int(secs * 50)):
-        cpc.run_frame()
-        juego.append(tuple(cpc.ay[:11]))
-    sonando = [i for i, r in enumerate(juego) if any(r[8:11])]
-    print('fotogramas con volumen en el juego: %d de %d (primero %s)' % (len(sonando), len(juego), sonando[:1]))
-    for nombre, fich in (('SNG_MENU', 'Pro2-Menu.bin'), ('SNG_INGAME', 'Pro2-Ingame.bin')):
-        song = arkos.Song(open(os.path.join(SRC, fich), 'rb').read(), base=sym[nombre])
-        auto = arkos.Song(song.d).base
-        pl = arkos.Player(song); pl.init_music()
-        py = [tuple(pl.frame()[:11]) for _ in range(len(juego) + 500)]
-        # mejor desfase: el que más fotogramas iguales da en el tramo con sonido
-        mejor = (0, 0)
-        if sonando:
-            a0 = sonando[0]
-            for off in range(-a0, 500):
-                n = sum(1 for i in range(a0, len(juego)) if 0 <= i + off < len(py) and juego[i] == py[i + off])
-                if n > mejor[0]: mejor = (n, off)
-        tramo = len(juego) - (sonando[0] if sonando else 0)
-        print('%s: base %04X (detectada %04X), %d de %d fotogramas iguales (desfase %d)'
-              % (nombre, sym[nombre], auto, mejor[0], tramo, mejor[1]))
+    cpc, juego = graba('', 0, 3000)
+    compara(cpc, juego, 'SNG_MENU', 'Pro2-Menu.bin')
+    cpc, juego = graba(JUGAR, 4100, 6100)
+    compara(cpc, juego, 'SNG_INGAME', 'Pro2-Ingame.bin')
 
 
 if __name__ == '__main__':

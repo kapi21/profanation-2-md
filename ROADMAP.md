@@ -2,17 +2,18 @@
 
 Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; módulos sin SGDK con pruebas en PC; un cambio cada vez; prueba en consola y visto bueno de Jaime antes de cada commit.
 
-## 0. Base (hecho el 5-dic-2026, sin commit)
+## 0. Base (hecho el 5-dic-2026)
 - [x] Plantilla SGDK, git local, `.gitignore`
 - [x] Referencia del original con rasm (`tools/build_ref.py`) y ejecución en un Z80 emulado (`tools/ref_emu.py`)
 - [x] `arkos.py` de OPA comprobado con la música del menú (86 % de fotogramas idénticos)
 - [ ] Comparar la referencia de rasm con lo que ensambla WinAPE
-- [ ] Primer commit (con visto bueno)
+- [x] Primer commit (`0e7a3d2`)
 
 ## 1. Referencia completa
-- [ ] Afinar `ref_emu.py`: pantalla partida (marcador + juego) bien compuesta; mando por teclado para entrar en partida
+- [x] Afinar `ref_emu.py`: juego + marcador compuestos (render lógico por interrupciones) y teclas para llegar al menú y jugar
+- [x] Música de la partida en `check_arkos.py` (canal A coincide; B/C con efectos)
 - [ ] Grabar partidas de referencia: RAM por fotograma de las variables del prota, los enemigos y la pantalla actual (como los replays de MAME en Toki)
-- [ ] Explicar los fotogramas sueltos de `check_arkos.py` (byte bajo del tono)
+- [ ] Explicar los fotogramas sueltos de `check_arkos.py` (byte bajo del tono) y comprobar los efectos (canales B/C en partida)
 
 ## 2. Extracción de datos (tools/ → md/res, fuera de git)
 - [ ] Tiles (2 juegos de 4 KB, modo 0) y supertiles (126+1)
