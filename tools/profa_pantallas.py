@@ -102,10 +102,12 @@ def stiles(mem, sym, tipo):
     return w16(mem, sym['MAPA_STILES'] + 2 * (tipo & 0x7F))
 
 
-def pinta_pantalla(mem, sym, n, tramas=True):
-    """Devuelve la Pantalla n tal como la deja el original al acabar los supertiles (fin_stiles_pp)."""
+def pinta_pantalla(mem, sym, n, tramas=True, variante=None):
+    """Devuelve la Pantalla n tal como la deja el original al acabar los supertiles (fin_stiles_pp).
+    variante (0-3, Pas_Interrupcion & 3 al empezar la partida) elige el puzle al azar de las pantallas 4, 8, 9 y 11 como
+    Inicializa_tramas_aleatorias; None = lo que haya en memoria (dstile_pantallaN)."""
     p = Pantalla()
-    if tramas: tramas_puzzles(mem, sym, n, p)
+    if tramas: tramas_puzzles(mem, sym, n, p, variante)
     a = w16(mem, sym['MAPA_PANTALLAS'] + 2 * n)
     p.nav = tuple(mem[a:a + 4]); a += 4
     if mem[a] == 255:
@@ -131,8 +133,21 @@ TRAMAS = [
 ]
 
 
-def tramas_puzzles(mem, sym, n, p):
+PANTALLAS_AZAR = (4, 8, 9, 11)          # dstile_pantalla4/8/9/11: los 4 primeros punteros de los datos sig*_ibm_data
+# Inicializa_tramas_aleatorias: Pas_Interrupcion & 3 = 1 -> sig_ibm_data, 2 -> sig0, 3 -> sig1, 0 -> sig2 (36 bytes
+# copiados sobre dstile_pantalla4...; aquí solo cuentan los 4 primeros punteros, el resto es de objetos).
+DATOS_AZAR = {1: 'SIG_IBM_DATA', 2: 'SIG0_IBM_DATA', 3: 'SIG1_IBM_DATA', 0: 'SIG2_IBM_DATA'}
+
+
+def puntero_azar(mem, sym, n, variante):
+    """Supertile del puzle al azar de la pantalla n (4, 8, 9 u 11) con la variante 0-3."""
+    return w16(mem, sym[DATOS_AZAR[variante]] + 2 * PANTALLAS_AZAR.index(n))
+
+
+def tramas_puzzles(mem, sym, n, p, variante=None):
     for pant, fuente, y, x in TRAMAS:
         if pant != n: continue
-        hl = w16(mem, sym[fuente]) if fuente.startswith('DSTILE_PANTALLA') else sym[fuente]
+        if not fuente.startswith('DSTILE_PANTALLA'): hl = sym[fuente]
+        elif variante is None: hl = w16(mem, sym[fuente])
+        else: hl = puntero_azar(mem, sym, n, variante)
         p.supertile(mem, hl, x, y)

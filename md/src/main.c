@@ -247,11 +247,20 @@ static bool porMuerte;                      /* el fundido en curso es el de una 
 static u8 roomActual;                       /* indice en room_data */
 static const u8 FADE_SALE[] = {5, 4, 3, 2, PAL_NEGRO};   /* TINTAS_JUEGO1..4, negro */
 
-/* Indice en room_data de una pantalla del original (si no esta exportada, la actual) */
+/* Puzle de colores de las pantallas 4, 8, 9 y 11 (Inicializa_tramas_aleatorias): una de 4 combinaciones elegida al
+   empezar la partida con Pas_Interrupcion & 3, o sea el cuadro en que se pulsa empezar en el menu. Aqui no hay menu
+   todavia: se usa el cuadro de la primera pulsacion del mando (vtimer & 3). Hasta entonces Abu esta en la pantalla 1,
+   lejos de los puzles. (Sortear al arrancar daria casi siempre lo mismo: desde el reset el codigo tarda lo mismo.) */
+static u8 variante;
+static bool sorteado;
+
+/* Indice en room_data de una pantalla del original (si no esta exportada, la actual). Las pantallas con puzle al azar
+   estan 4 veces (room_variante): se coge la de la variante sorteada. */
 static u8 roomIndice(u8 numero)
 {
     for (u8 i = 0; i < ROOM_COUNT; i++)
-        if (room_numbers[i] == numero) return i;
+        if (room_numbers[i] == numero && (room_variante[i] == ROOM_SIN_VARIANTE || room_variante[i] == variante))
+            return i;
     return roomActual;
 }
 
@@ -351,6 +360,13 @@ int main(bool hardReset)
     estado = FUNDIDO;
     porMuerte = TRUE;
     roomActual = 0;
+#ifdef TEST_VARIANTE
+    variante = TEST_VARIANTE & 3;
+    sorteado = TRUE;
+#else
+    variante = 0;
+    sorteado = FALSE;
+#endif
     fase = 0;
     cuenta = FADE_CUADROS[0];
 
@@ -387,6 +403,7 @@ int main(bool hardReset)
     while (TRUE)
     {
         u16 pad = READ_PAD();
+        if (!sorteado && pad) { variante = vtimer & 3; sorteado = TRUE; }   /* puzle de colores (ver variante) */
         if ((pad & BUTTON_START) && !(padAnt & BUTTON_START)) pausa = !pausa;
         if ((pad & BUTTON_C) && !(padAnt & BUTTON_C))        /* C: modo CPC <-> modo MD */
         {

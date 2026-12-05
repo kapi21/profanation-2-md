@@ -15,7 +15,11 @@ Los datos salen del port de Pinta_Pantalla (tools/profa_pantallas.py), comprobad
 tools/check_pantallas.py (55 de 55 pantallas idénticas). Aquí se vuelve a comprobar que lo exportado, decodificado,
 da los mismos pixeles que el port, y se guarda una vista previa con los colores de MD.
 
-Uso:  py -3.11 tools/export_md_room.py [pantallas...]      (por defecto: 1, 2, 3, 5, 6, 7)
+- Puzles al azar (pantallas 4, 8, 9 y 11): el original elige al empezar la partida una de 4 combinaciones
+  (Inicializa_tramas_aleatorias, Pas_Interrupcion & 3). Cada una de esas pantallas se exporta 4 veces (una por variante)
+  y room_variante dice cuál es cada copia (255 = pantalla sin puzle al azar).
+
+Uso:  py -3.11 tools/export_md_room.py [pantallas...]      (por defecto: la zona 1, pantallas 1 a 13)
 """
 import os, sys
 import numpy as np
@@ -23,7 +27,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ref_emu import CPC, RAIZ
 from cpc import HW
-from profa_pantallas import pinta_pantalla, tile_pens, dureza, TINTA_FONDO
+from profa_pantallas import pinta_pantalla, tile_pens, dureza, TINTA_FONDO, PANTALLAS_AZAR, puntero_azar, w16
 
 SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_en.sna')
 SRC = os.path.join(RAIZ, 'md', 'src')
@@ -62,8 +66,13 @@ def memoria():
 
 
 def main():
-    pantallas = [int(x) for x in sys.argv[1:]] or [1, 2, 3, 5, 6, 7]    # grupo conectado sin los puzles al azar (4, 8, 9, 11)
+    pantallas = [int(x) for x in sys.argv[1:]] or list(range(1, 14))    # zona 1: conectada por los bordes
     mem, sym = memoria()
+    # comprobación de las variantes: lo que el arranque del original dejó en dstile_pantallaN es una de las 4
+    actual = [w16(mem, sym['DSTILE_PANTALLA%d' % n]) for n in PANTALLAS_AZAR]
+    elegidas = [v for v in range(4) if [puntero_azar(mem, sym, n, v) for n in PANTALLAS_AZAR] == actual]
+    print('variante del puzle en la memoria del original: %s' % (elegidas or 'NINGUNA (revisar DATOS_AZAR)'))
+    entradas = [(n, v) for n in pantallas for v in (range(4) if n in PANTALLAS_AZAR else [255])]
     a = sym['TINTAS_JUEGO']
     tintas = [0x40 | (v & 31) for v in mem[a + 1:a + 17]]          # el primer byte es el borde
     paleta = [color_md(HW[tintas[TINTA_A_MD[i]]]) for i in range(16)]   # índice de MD -> tinta del original
@@ -73,8 +82,8 @@ def main():
     fondo = tile_md(np.full((8, 4), TINTA_FONDO, np.uint8))
     tiles.append(fondo)
     mapas, durezas, navs, crudas = [], [], [], []
-    for n in pantallas:
-        p = pinta_pantalla(mem, sym, n)
+    for n, var in entradas:
+        p = pinta_pantalla(mem, sym, n, variante=None if var == 255 else var)
         if p.fuera_rejilla:
             print('pantalla %d: %d tiles fuera de la rejilla de 8 (no exportables tal cual): %s'
                   % (n, len(p.fuera_rejilla), p.fuera_rejilla[:4]))
@@ -104,20 +113,22 @@ def main():
                 dec[fila * 8:fila * 8 + 8, col * 8:col * 8 + 8] = bloque
         esperado = np.array(TINTA_A_MD, np.uint8)[np.repeat(p.pens, 2, axis=1)]
         iguales = (dec == esperado).all()
-        print('pantalla %d: %s; nav %s' % (n, 'exportada = port (pixel a pixel)' if iguales else 'DISTINTA del port', p.nav))
+        nombre = '%d' % n if var == 255 else '%d (variante %d)' % (n, var)
+        print('pantalla %s: %s; nav %s' % (nombre, 'exportada = port (pixel a pixel)' if iguales else 'DISTINTA del port', p.nav))
         os.makedirs(PREVIA, exist_ok=True)
         pal_rgb = np.array([rgb_de_md(c) for c in paleta], np.uint8)
-        Image.fromarray(pal_rgb[dec]).resize((512, 256), Image.NEAREST).save(os.path.join(PREVIA, 'pantalla%02d.png' % n))
+        Image.fromarray(pal_rgb[dec]).resize((512, 256), Image.NEAREST).save(os.path.join(PREVIA, 'pantalla%02d.png' % n if var == 255 else 'pantalla%02d_v%d.png' % (n, var)))
 
     # C
     with open(os.path.join(SRC, 'room_data.h'), 'w', encoding='utf-8') as f:
         f.write('// Generado por tools/export_md_room.py: no editar (datos del original, fuera de git)\n')
         f.write('#ifndef ROOM_DATA_H\n#define ROOM_DATA_H\n\n#include <genesis.h>\n\n')
-        f.write('#define ROOM_W 32\n#define ROOM_H 16\n#define ROOM_COUNT %d\n#define ROOM_TILE_COUNT %d\n\n' % (len(pantallas), len(tiles)))
+        f.write('#define ROOM_W 32\n#define ROOM_H 16\n#define ROOM_COUNT %d\n#define ROOM_TILE_COUNT %d\n#define ROOM_SIN_VARIANTE 255\n\n' % (len(entradas), len(tiles)))
         f.write('extern const u16 room_palette[16];\n')
         f.write('extern const u32 room_tiles[ROOM_TILE_COUNT * 8];\n')
         f.write('extern const u8 room_numbers[ROOM_COUNT];          // número de pantalla del original\n')
-        f.write('extern const u8 room_nav[ROOM_COUNT][4];           // izq, der, arr, aba (255 = nada)\n')
+        f.write('extern const u8 room_variante[ROOM_COUNT];        // puzle al azar: Pas_Interrupcion & 3 (255 = no tiene)\n')
+        f.write('extern const u8 room_nav[ROOM_COUNT][4];          // izq, der, arr, aba (255 = nada)\n')
         f.write('extern const u16 room_maps[ROOM_COUNT][ROOM_W * ROOM_H];   // tile | 0x800 = espejo\n')
         f.write('extern const u8 room_hard[ROOM_COUNT][ROOM_W * ROOM_H];    // 0 vacío, 1 total, 2 matan, 3 objeto\n')
         f.write('extern const u8 room_durezas[ROOM_COUNT][128];     // MAPA_DUREZAS del original (para prota.c)\n')
@@ -129,7 +140,8 @@ def main():
         f.write('const u32 room_tiles[ROOM_TILE_COUNT * 8] = {\n')
         for t in tiles: f.write('    %s,\n' % ','.join('0x%08X' % w for w in t))
         f.write('};\n\n')
-        f.write('const u8 room_numbers[ROOM_COUNT] = {%s};\n\n' % ','.join(str(n) for n in pantallas))
+        f.write('const u8 room_numbers[ROOM_COUNT] = {%s};\n\n' % ','.join(str(n) for n, _ in entradas))
+        f.write('const u8 room_variante[ROOM_COUNT] = {%s};\n\n' % ','.join(str(v) for _, v in entradas))
         f.write('const u8 room_nav[ROOM_COUNT][4] = {%s};\n\n' % ','.join('{%s}' % ','.join(str(v) for v in nv) for nv in navs))
         f.write('const u16 room_maps[ROOM_COUNT][ROOM_W * ROOM_H] = {\n')
         for m in mapas:
