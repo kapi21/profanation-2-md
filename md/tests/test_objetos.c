@@ -29,7 +29,14 @@ static void pintaMarc(u8 col, u8 fila, u16 tile)
     marcPintados++;
 }
 
-static int indiceSala(int n)            // las pantallas con puzle al azar: la variante 1 (como objetos_esperado.txt)
+static int animN, seN, bckN, seSalas[4];
+static u8 animId[4];
+static void animStub(const Static *s) { if (animN < 4) animId[animN] = s->id; animN++; }
+static void seStub(u8 n) { if (seN < 4) seSalas[seN] = n; seN++; }
+static void bckStub(void) { bckN++; }
+static Static *buscaStatic(u8 id) { for (int i = 0; i < MAX_STATICS; i++) if (obj.st[i].id == id) return &obj.st[i]; return 0; }
+
+static int indiceSala(int n)          // las pantallas con puzle al azar: la variante 1 (como objetos_esperado.txt)
 {
     for (int i = 0; i < ROOM_COUNT; i++)
         if (room_numbers[i] == n && (room_variante[i] == ROOM_SIN_VARIANTE || room_variante[i] == 1)) return i;
@@ -141,6 +148,64 @@ int main(void)
     CHECK(objColisiona(&o, 24, 24, 4, 16), "aTop = 40 > bBottom = 39");
     obj.estado[20] = 0;
     CHECK(!objColisiona(&o, 24, 40, 4, 16), "objeto ya cogido: no toca");
+
+    // 7. Tramas (Objeto_Trama_Trigger): la 5 de la pantalla 8 abre con la llave 2 la puerta 9 (STATIC1, misma pantalla)
+    objAnimPuerta = animStub; objSalaSE = seStub; objBck = bckStub;
+    objNuevaPartida();
+    int r8 = indiceSala(8);
+    memcpy(mapa, room_maps[r8], sizeof(mapa));
+    objCargaSala(8, room_durezas[r8]);
+    CHECK(animN == 0, "puerta cerrada: no sube al pintar la pantalla");
+    Static *tr = buscaStatic(5);
+    CHECK(tr != 0 && obj.st[1].id == 9, "pantalla 8: trama 5 y la puerta 9 en STATIC1");
+    if (tr)
+    {
+        u8 tx = tr->x / 4, ty = tr->y;
+        mundo.check_objeto = BIT_OBJETO;
+        objTocaObjeto(tx, ty, 4, 16);
+        CHECK(obj.estado[5] == 1 && obj.estado[9] == 1 && animN == 0, "sin la llave 2 no pasa nada");
+        obj.estado[2] = 0;
+        obj.marcador[0] = 0; obj.marcador[1] = (u8)(tr->stile + 1);
+        mundo.check_objeto = BIT_OBJETO;
+        mundo.fx = 0;
+        objTocaObjeto(tx, ty, 4, 16);
+        CHECK(obj.estado[9] == 0 && obj.estado[5] == 0, "con la llave: puerta 9 y trama 5 a 0");
+        CHECK(animN == 1 && animId[0] == 9 && seN == 0 && bckN == 1, "Scroll_Puerta de STATIC1 y Bck_Sprite0 (%d %d %d)",
+              animN, seN, bckN);
+        CHECK(obj.marcador[1] == 0 && marc[1][17] == stile_md[stile_off[STILE_FP]], "la llave sale del hueco 1");
+        CHECK(mundo.fx == 6, "SND_COGER");
+        memcpy(mapa, room_maps[r8], sizeof(mapa));     // repintar la pantalla 8 con la puerta abierta: vuelve a subir
+        objCargaSala(8, room_durezas[r8]);
+        CHECK(animN == 2 && animId[1] == 9, "puerta abierta: sube otra vez al pintar la pantalla");
+    }
+
+    // 8. Trama 3 de la pantalla 4 (llave 0): la puerta 1 está en la pantalla 2 -> Pinta_Pantalla_SE(2) y luego (4)
+    animN = seN = bckN = 0;
+    objNuevaPartida();
+    int r4 = indiceSala(4);
+    memcpy(mapa, room_maps[r4], sizeof(mapa));
+    objCargaSala(4, room_durezas[r4]);
+    tr = buscaStatic(3);
+    CHECK(tr != 0, "pantalla 4: trama 3");
+    if (tr)
+    {
+        obj.estado[0] = 0;
+        mundo.check_objeto = BIT_OBJETO;
+        objTocaObjeto(tr->x / 4, tr->y, 4, 16);
+        CHECK(seN == 2 && seSalas[0] == 2 && seSalas[1] == 4 && animN == 0 && bckN == 1,
+              "Pinta_Pantalla_SE de la 2 y luego de la 4 (%d: %d %d)", seN, seSalas[0], seSalas[1]);
+        CHECK(obj.estado[1] == 0 && obj.estado[3] == 0, "puerta 1 y trama 3 a 0");
+        objPintaSala(2);
+        CHECK(animN == 1 && animId[0] == 1, "la pantalla 2 pintada con la puerta 1 abierta la sube");
+    }
+    objAnimPuerta = 0; objSalaSE = 0; objBck = 0;
+
+    // 9. Un paso de Scroll_Puerta: las líneas 0..d-1 suben una y la d queda vacía
+    u32 b[8];
+    for (int i = 0; i < 8; i++) b[i] = (u32)(i + 1);
+    objScrollPaso(b, 2, 2);
+    CHECK(b[0] == 3 && b[1] == 4 && b[2] == 5 && b[3] == 6 && b[4] == 0 && b[5] == 0 && b[6] == 7 && b[7] == 8,
+          "objScrollPaso(d = 2)");
 
     printf("test_objetos: %d de %d pruebas bien\n", pruebas - fallos, pruebas);
     return fallos != 0;

@@ -7,6 +7,7 @@
 #include "objetos.h"
 #include "malos.h"
 #include "malos_data.h"
+#include "statics_data.h"
 
 /* Profanation 2 MD - prototipo 1, paso 5: la primera pantalla del templo con Abu moviéndose (md/src/prota.c).
 
@@ -28,6 +29,8 @@
 #define ABU_TILE    (TILE_USER_INDEX + ROOM_TILE_COUNT)
 #define MARC_TILE   (ABU_TILE + ABU_FRAMES * 2 * 4)
 #define MALO_TILE   (MARC_TILE + MARCADOR_TILE_COUNT)   /* piedra: 6 fotogramas de 3x2 tiles */
+#define PUERTA_TILE (MALO_TILE + PIEDRA_FRAMES * PIEDRA_TILES_FRAME)   /* Scroll_Puerta: el bloque de la puerta */
+#define PUERTA_MAX  64                      /* tiles del bloque (la puerta del puzle 13: 4x14) */
 #define MARC_Y      (ROOM_Y + ROOM_H)       /* fila de tiles donde empieza el marcador */
 
 /* Driver MSU-MD de Krikzz (src/msu_drv.s, MIT): 0 = hay MSU-MD. Se llama siempre, aunque no haya musica en CD:
@@ -94,6 +97,8 @@ static const u8 FADE_CUADROS[] = {2, 1, 2, 1, 2, 0};
 
 /* ---------------------------------------------------------------- pantalla */
 
+static u16 bgMap[ROOM_W * ROOM_H];          /* copia del plano B de la zona de juego (valores de room_maps) */
+
 static void roomDraw(u16 r)
 {
     static u16 row[ROOM_W];                 /* static: la DMA del plano se hace despues */
@@ -103,6 +108,7 @@ static void roomDraw(u16 r)
         for (u16 x = 0; x < ROOM_W; x++)
         {
             u16 v = map[y * ROOM_W + x];
+            bgMap[y * ROOM_W + x] = v;
             row[x] = TILE_ATTR_FULL(PAL0, FALSE, FALSE, (v & 0x800) != 0, TILE_USER_INDEX + (v & 0x7FF));
         }
         VDP_setTileMapDataRow(BG_B, row, ROOM_Y + y, 0, ROOM_W, CPU);
@@ -112,6 +118,7 @@ static void roomDraw(u16 r)
 /* Tile de un objeto (objetos.c) en la zona de juego, sobre la pantalla (plano B) */
 static void objTile(u8 col, u8 fila, u16 v)
 {
+    if (col < ROOM_W && fila < ROOM_H) bgMap[fila * ROOM_W + col] = v;
     VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, (v & 0x800) != 0, TILE_USER_INDEX + (v & 0x7FF)),
                      col, ROOM_Y + fila);
 }
@@ -344,11 +351,118 @@ static void salaPinta(u8 r)
     memcpy(mundo.nav, room_nav[r], 4);
 }
 
+/* ---------------------------------------------------------------- puertas (Scroll_Puerta, Pinta_Pantalla_SE) */
+
+/* Mientras el original abre una puerta, el juego se para (todo pasa dentro de la rutina, con las interrupciones de los
+   sprites desactivadas: SEMAFORO_SPR_INT = #FE). Aqui igual: estas rutinas esperan cuadros ellas mismas. */
+static bool spritesOcultos;                 /* durante el repintado de una pantalla, sin prota ni enemigos */
+
+static void cuadro(void)
+{
+    protaDraw(!spritesOcultos);
+    if (spritesOcultos)
+        for (u8 i = 0; i < NUMERO_MALOS; i++)
+            VDP_setSpriteFull(i + 1, -32, -32, SPRITE_SIZE(3, 2), 0, (i + 1 < NUMERO_MALOS) ? i + 2 : 0);
+    else
+        malosDraw();
+    VDP_updateSprites(1 + NUMERO_MALOS, DMA);
+    frameEnd();
+}
+
+static void esperaCuadros(u8 n) { while (n--) cuadro(); }
+
+static void fadeinBloq(void)                /* fadein: no hace nada si ya esta con TINTAS_JUEGO */
+{
+    if (palActual == PAL_JUEGO) return;
+    for (u8 f = 0; f < sizeof(FADE_PASOS); f++) { palSet(FADE_PASOS[f]); esperaCuadros(FADE_CUADROS[f] + 1); }
+}
+
+static void fadeoutBloq(void)               /* fadeout: no hace nada si ya esta en negro */
+{
+    if (palActual == PAL_NEGRO) return;
+    for (u8 f = 0; f < sizeof(FADE_SALE); f++) { palSet(FADE_SALE[f]); esperaCuadros(FADE_CUADROS[f] + 1); }
+}
+
+/* Scroll_Puerta en pantalla: fundido de entrada si hace falta, SND_ABRIR y la puerta sube una linea por paso (alto*8-1
+   pasos) dentro de su bloque (TAG tiles de ancho). Cada paso del original copia d lineas y en cada una cambia el
+   desplazamiento del CRTC (Offset_Terremoto: la zona de juego se mueve 8 pixeles a la izquierda): al acabar el paso
+   queda movida si d es impar. Entre pasos, espera_mucho: unos 1,6 cuadros por paso (medido en el emulador: 31 pasos en
+   49 cuadros). El bloque se dibuja con tiles propios (PUERTA_TILE) hechos en RAM a partir del plano B. */
+static void animPuerta(const Static *s)
+{
+    static u32 lineas[PUERTA_MAX * 8 + 4];  /* filas de pixeles del bloque: nc palabras por linea */
+    static u32 tiles[PUERTA_MAX * 8];
+    u8 c0 = s->x >> 3, r0 = s->y >> 3;
+    u8 nc = s->tag, nr = stile_cab[s->stile] & 15;
+    if (c0 + nc > ROOM_W) nc = ROOM_W - c0;
+    if (r0 + nr > ROOM_H) nr = ROOM_H - r0;
+    if (!nc || !nr || nc * nr > PUERTA_MAX) return;
+    fadeinBloq();
+    mundo.fx = 4;                           /* SND_ABRIR (TODO: sonido) */
+    for (u8 f = 0; f < nr; f++)
+        for (u8 c = 0; c < nc; c++)
+        {
+            u16 v = bgMap[(r0 + f) * ROOM_W + c0 + c];
+            const u32 *t = &room_tiles[(v & 0x7FF) * 8];
+            for (u8 l = 0; l < 8; l++)
+            {
+                u32 w = t[l];
+                if (v & 0x800)              /* espejo: los 8 pixeles al reves */
+                {
+                    u32 r = 0;
+                    for (u8 k = 0; k < 8; k++) { r = (r << 4) | (w & 15); w >>= 4; }
+                    w = r;
+                }
+                lineas[(f * 8 + l) * nc + c] = w;
+            }
+            VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, PUERTA_TILE + f * nc + c),
+                             c0 + c, ROOM_Y + r0 + f);
+        }
+    u8 alto = nr * 8, acc = 0;
+    bool desplazada = FALSE;
+    for (u8 d = alto - 1; d > 0; d--)
+    {
+        objScrollPaso(lineas, nc, d);
+        for (u8 f = 0; f < nr; f++)
+            for (u8 c = 0; c < nc; c++)
+                for (u8 l = 0; l < 8; l++)
+                    tiles[(f * nc + c) * 8 + l] = lineas[(f * 8 + l) * nc + c];
+        VDP_loadTileData(tiles, PUERTA_TILE, nr * nc, CPU);
+        if (d & 1) desplazada = !desplazada;
+        VDP_setHorizontalScroll(BG_B, desplazada ? -8 : 0);
+        acc += 8;                           /* 1,6 cuadros por paso */
+        esperaCuadros(acc / 5);
+        acc %= 5;
+    }
+    VDP_setHorizontalScroll(BG_B, 0);       /* Offset_Terremoto a 0 */
+}
+
+/* Pinta_Pantalla_SE: fundido de salida, la pantalla n sin enemigos ni durezas (sus objetos: si tiene la puerta que se
+   acaba de abrir, sube), fundido de entrada. Pas_Interrupcion a 0 al acabar (fin_ppse). */
+static void salaSE(u8 n)
+{
+    if (n == 0xFF) return;
+    u8 r = roomBusca(n);
+    if (r == 255) return;
+    bool ocultos = spritesOcultos;
+    fadeoutBloq();
+    spritesOcultos = TRUE;
+    roomDraw(r);
+    objPintaSala(n);
+    fadeinBloq();
+    spritesOcultos = ocultos;
+    mundo.pas_interrupcion = 0;
+}
+
+static void bckProta(void) { protaBck = prota; }    /* Bck_Sprite0 */
+
 /* Pinta_Pantalla (con la pantalla ya en negro): sala nueva, sus durezas y salidas, y posicion de reaparicion */
 static void cargaSala(void)
 {
     roomActual = roomIndice(mundo.pantalla_siguiente);
+    spritesOcultos = TRUE;                  /* si hay una puerta abierta, sube con la pantalla sin sprites */
     salaPinta(roomActual);
+    spritesOcultos = FALSE;
     protaBck = prota;                       /* Bck_Sprite0 */
     prota.checks &= (u8)~(1 << CHECK_CAMBIO);
     if (devMode) devDraw();                 /* numero de pantalla */
@@ -395,6 +509,14 @@ static void empiezaCambio(void)
     cuenta = FADE_CUADROS[0];
 }
 
+/* Fin de Pinta_Pantalla (fin_ppse): Pas_Interrupcion a 0 y a jugar; tras una muerte, CHECKS a 0 */
+static void finFundido(void)
+{
+    if (porMuerte) prota.checks = 0;
+    mundo.pas_interrupcion = 0;
+    estado = JUGANDO;
+}
+
 static void logica(u8 tec)
 {
     switch (estado)
@@ -421,6 +543,7 @@ static void logica(u8 tec)
         fase = 0;
         cuenta = FADE_CUADROS[0];
         estado = FUNDIDO;
+        if (palActual == PAL_JUEGO) finFundido();   /* una puerta abierta ya ha hecho el fadein */
         break;
     case BLANCO:
         malosUpdate(mundo.pas_interrupcion);    /* los enemigos siguen mientras las tintas estan en blanco */
@@ -429,11 +552,12 @@ static void logica(u8 tec)
             /* muerte_myInt2: Pantalla_Siguiente = la actual y CHECK_CAMBIO: se repinta la pantalla (enemigos y objetos
                desde el principio; los objetos cogidos siguen cogidos) */
             mundo.pantalla_siguiente = room_numbers[roomActual];
+            palSet(FADE_PASOS[0]);
             cargaSala();
             fase = 0;
             cuenta = FADE_CUADROS[0];
-            palSet(FADE_PASOS[0]);
             estado = FUNDIDO;
+            if (palActual == PAL_JUEGO) finFundido();
         }
         break;
     case FUNDIDO:
@@ -441,12 +565,7 @@ static void logica(u8 tec)
         fase++;
         palSet(FADE_PASOS[fase]);
         cuenta = FADE_CUADROS[fase];
-        if (FADE_PASOS[fase] == PAL_JUEGO)
-        {
-            if (porMuerte) prota.checks = 0;
-            mundo.pas_interrupcion = 0;     /* fin_ppse */
-            estado = JUGANDO;
-        }
+        if (FADE_PASOS[fase] == PAL_JUEGO) finFundido();
         break;
     }
     mundo.pas_interrupcion++;               /* salir_myInt5: uno por cuadro */
@@ -493,8 +612,15 @@ int main(bool hardReset)
     VDP_loadTileData(piedra_tiles, MALO_TILE, PIEDRA_FRAMES * PIEDRA_TILES_FRAME, CPU);
     objPintaTile = objTile;
     objPintaMarcador = objTileMarcador;
+    objAnimPuerta = animPuerta;
+    objSalaSE = salaSE;
+    objBck = bckProta;
+    spritesOcultos = FALSE;
     marcadorDraw();
     objNuevaPartida();                      /* despues del marcador: pinta los huecos de los objetos */
+#ifdef TEST_LLAVES                          /* pruebas: las llaves de la zona 1 ya cogidas (las tramas abren) */
+    obj.estado[0] = obj.estado[2] = obj.estado[4] = obj.estado[8] = 0;
+#endif
     modoDraw();
     protaInit();
     salaPinta(0);

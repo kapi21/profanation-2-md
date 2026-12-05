@@ -12,6 +12,9 @@
 Objetos obj;
 ObjPintaTile objPintaTile;
 ObjPintaTile objPintaMarcador;
+ObjStaticFn objAnimPuerta;
+ObjSalaFn objSalaSE;
+ObjFn objBck;
 
 #define MARCADOR_COL0      14          // Imprimo_Objeto_Marcador: huecos en (fila 1, columnas 14 y 17)
 #define MARCADOR_COL1      17
@@ -80,6 +83,23 @@ void objPintaStile(u8 k, u8 x, u8 y, u8 espejo, u8 objeto)
     }
 }
 
+static void quitaDurezas(const Static *s);
+
+// Scroll_Puerta: la 63 anula la 64, que no lleva scroll. La animación la hace main.c; al final, Quitar_Durezas_Static.
+static void scrollPuerta(const Static *s)
+{
+    if (s->id == 63) obj.estado[64] = 0;
+    if (s->id == 64) return;
+    if (objAnimPuerta) objAnimPuerta(s);
+    quitaDurezas(s);
+}
+
+void objScrollPaso(u32 *buf, u8 palabras, u8 d)
+{
+    for (u16 i = 0; i < (u16)d * palabras; i++) buf[i] = buf[i + palabras];
+    for (u8 i = 0; i < palabras; i++) buf[(u16)d * palabras + i] = 0;
+}
+
 // Ejecuta_Constructores_Statics, con los constructores de la zona 1
 static void constructor(const Static *s)
 {
@@ -97,16 +117,14 @@ static void constructor(const Static *s)
         break;
     case CONS_PUERTA:                   // Objeto_Puerta_Cons: dureza normal, en espejo si lleva el bit 15
         objPintaStile(s->stile, s->x, s->y, s->espejo, 0);
-        // TODO paso 3: si está abierta (estado 0), Scroll_Puerta
+        if (!obj.estado[s->id]) scrollPuerta(s);    // abierta: vuelve a subir cada vez que se pinta la pantalla
         break;
     }
 }
 
-void objCargaSala(u8 n, const u8 *durezas)
+// comun_otro_statics de la pantalla n: STATIC0-4 y sus constructores
+static void construye(u8 n)
 {
-    for (u8 i = 0; i < 128; i++) obj.durezas[i] = durezas[i];
-    obj.asigna_durezas = 1;
-    obj.pantalla = n;
     for (u8 i = 0; i < MAX_STATICS; i++) obj.st[i].id = 255;
     if (n >= 56) return;
     const StaticDef *d = &statics_def[statics_ini[n]];
@@ -115,6 +133,20 @@ void objCargaSala(u8 n, const u8 *durezas)
         obj.st[i] = d[i];               // comun_otro_statics
         constructor(&obj.st[i]);
     }
+}
+
+void objCargaSala(u8 n, const u8 *durezas)
+{
+    for (u8 i = 0; i < 128; i++) obj.durezas[i] = durezas[i];
+    obj.asigna_durezas = 1;
+    obj.pantalla = n;
+    construye(n);
+}
+
+void objPintaSala(u8 n)
+{
+    obj.asigna_durezas = 0;
+    construye(n);
 }
 
 // Quitar_Durezas_Static: dureza vacía en el rectángulo del objeto, en pasos de 4 en X (cada columna dos veces). Las
@@ -157,6 +189,48 @@ static void borraObjeto(Static *s)
     s->id = 255;
 }
 
+// Borro_Objeto_Marcador: el hueco que tenga el supertile del objeto s (si no es el 0, el 1) queda vacío (dstile_fp)
+static void borraMarcador(const Static *s)
+{
+    u8 h = (obj.marcador[0] == s->stile + 1) ? 0 : 1;
+    obj.marcador[h] = 0;
+    pintaMarcador(STILE_FP, h ? MARCADOR_COL1 : MARCADOR_COL0);
+}
+
+// Objeto_Trama_Trigger con TABLA_MOV_OBJETOS (trama, llave, puerta, salaA, salaB): si la llave ya está cogida, sale
+// del marcador y la puerta se abre: en la misma pantalla (salaA = 0) con Scroll_Puerta de STATIC1 o STATIC2 (salaB),
+// o enseñando la pantalla salaA (donde la puerta sube) y volviendo con salaB. Al final, la trama queda desactivada.
+// Sin entrada en la tabla: teletransporte (objetos 34 y 35, TODO) o se coge como un objeto normal (fin_DOA).
+static void borraObjeto(Static *s);
+static void imprimeMarcador(const Static *s);
+
+static void tramaTrigger(Static *s)
+{
+    for (u8 i = 0; i < NUM_MOV; i++)
+    {
+        const u8 *m = tabla_mov_objetos[i];
+        if (m[0] != s->id) continue;
+        if (obj.estado[m[1]]) return;               // la llave aún no está cogida
+        borraMarcador(s);                           // Borro_Objeto_Marcador (con el supertile de la trama, IY)
+        mundo.fx = SND_COGER;                       // Desactiva_Objeto_A_SND
+        obj.estado[m[2]] = 0;
+        if (m[3] == 0)
+            scrollPuerta(&obj.st[m[4] == 1 ? 1 : 2]);    // misma_pantalla_OTT
+        else if (objSalaSE)
+        {
+            objSalaSE(m[3]);
+            objSalaSE(m[4]);
+        }
+        if (objBck) objBck();
+        obj.estado[s->id] = 0;                      // IY: el STATIC de la trama, repintado igual por la salaB
+        return;
+    }
+    if (s->id == 34 || s->id == 35) return;         // TODO: TeleTransporteZona (zona 2)
+    Static copia = *s;                              // fin_DOA
+    imprimeMarcador(&copia);
+    borraObjeto(s);
+}
+
 // Imprimo_Objeto_Marcador: al hueco 0 si está vacío; si no, al 1 (aunque esté ocupado: lo pisa, como el original)
 static void imprimeMarcador(const Static *s)
 {
@@ -194,7 +268,9 @@ static void trigger(Static *s)
         mundo.fx = SND_COGER;
         break;
     }
-    case TRIG_TRAMA:                    // TODO paso 3: Objeto_Trama_Trigger (TABLA_MOV_OBJETOS)
+    case TRIG_TRAMA:                    // Objeto_Trama_Trigger / Objeto_TT_Trigger
+        tramaTrigger(s);
+        break;
     case TRIG_TRAMAPUZZLE:              // TODO paso 4: puzle de la pantalla 13
     default:                            // Objeto_Nulo_Trigger / Objeto_Puzzle_Trigger / Objeto_Puerta_Trigger
         break;

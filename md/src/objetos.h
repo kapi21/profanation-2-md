@@ -54,6 +54,19 @@ extern ObjPintaTile objPintaTile;
 // Lo mismo en el marcador (con sus tintas): (col, fila) de tiles del marcador
 extern ObjPintaTile objPintaMarcador;
 
+// Lo que el original hace en pantalla y que pone main.c (en las pruebas, un registro):
+//   objAnimPuerta: Scroll_Puerta sin las durezas (fundido de entrada si está en negro, sonido, la puerta sube línea a
+//                  línea con el terremoto). Lo llama objetos.c y después quita las durezas.
+//   objSalaSE:     Pinta_Pantalla_SE (fundido de salida, pantalla n sin enemigos ni durezas, sus objetos con
+//                  objPintaSala y fundido de entrada). Se usa para enseñar la puerta que se abre en otra pantalla.
+//   objBck:        Bck_Sprite0 (la posición de reaparición del prota pasa a ser la actual).
+typedef void (*ObjStaticFn)(const Static *s);
+typedef void (*ObjSalaFn)(u8 n);
+typedef void (*ObjFn)(void);
+extern ObjStaticFn objAnimPuerta;
+extern ObjSalaFn objSalaSE;
+extern ObjFn objBck;
+
 // Al empezar la partida: TABLA_OBJETOS a 1 (H Ppal.asm) y el indicador del puzle 13 en STILE_85
 // (Inicializa_tramas_aleatorias).
 void objNuevaPartida(void);
@@ -61,6 +74,14 @@ void objNuevaPartida(void);
 // Pinta_Pantalla desde fin_stiles_pp: durezas de la pantalla a RAM y objetos de la pantalla n (número del original)
 // con sus constructores. Los supertiles de la pantalla ya están pintados.
 void objCargaSala(u8 n, const u8 *durezas);
+
+// Pinta_Pantalla_SE desde los supertiles: CHECK_ASIGNA_DUREZAS a 0 (se queda así hasta la próxima objCargaSala, como en
+// el original) y los objetos de la pantalla n con sus constructores. No cambia las durezas ni PANTALLA_ACTUAL.
+void objPintaSala(u8 n);
+
+// Un paso de Scroll_Puerta sobre un bloque de píxeles (filas de `palabras` u32 de 8 píxeles, `lineas` filas): las
+// líneas 0..d-1 pasan a ser la siguiente (la puerta sube) y la línea d queda de fondo (0).
+void objScrollPaso(u32 *buf, u8 palabras, u8 d);
 
 // Pinta_Supertile_HL (objeto = 0), Pinta_Supertile_HL_Objeto (objeto = 1, dureza BIT_OBJETO) y
 // Pinta_Supertile_HL_Rotado (espejo = 1)
