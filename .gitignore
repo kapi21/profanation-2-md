@@ -1,0 +1,30 @@
+# Material del original (ROMs, juego, videos, manuales): no se sube nunca
+original/
+*.zip
+*.pdf
+*.mp4
+*.mkv
+
+# Datos extraidos o derivados del original: se regeneran con tools/
+assets/
+analysis/
+md/res/*.bin
+md/res/*.png
+md/src/*_data.c
+md/src/*_data.h
+
+# Compilacion (SGDK) y pruebas
+md/out/
+md/src/boot/
+md/tests/out/
+*.exe
+*.log
+
+# Python
+__pycache__/
+*.pyc
+
+# Herramientas descargadas (se bajan de nuevo, ver HANDOFF)
+herramientas/bin/
+# Compilacion del original (referencia CPC)
+ref/out/
