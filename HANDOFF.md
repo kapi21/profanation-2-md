@@ -9,6 +9,16 @@ _Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git l
 - Git local (identidad `kapi21` + noreply), sin remote. Primer commit `0e7a3d2`.
 - Análisis del código original: [docs/analisis-codigo.md](docs/analisis-codigo.md).
 
+## Controles en Mega Drive (decididos por Jaime el 5-dic-2026)
+| Mando MD | Acción | Original (CPC, `H Prota.asm`) |
+|---|---|---|
+| Izquierda / derecha | Andar | cursores / joystick |
+| A | Salto corto (con dirección, en diagonal) | abajo (`PATH_SALTO_*_CORTO`) |
+| B | Salto largo (con dirección, en diagonal) | arriba (`PATH_SALTO_*`) |
+| Arriba / abajo | Por decidir: dejar el salto largo/corto del original o nada | arriba / abajo |
+| C | Mapa (extra de la versión MD; el original no tiene) | — |
+| Start | Pausa | ESC |
+
 ## Derechos (pendiente)
 - No hay licencia. Antes de publicar nada: permiso por escrito de 4MHz (Javier García Navarro) para el código, los gráficos, la música y el nombre (*Abu Simbel Profanation* es de Dinamic). El mensaje se redactará más adelante.
 - Procedencia del zip: sin anotar.
@@ -26,6 +36,14 @@ _Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git l
 - `tools/check_arkos.py`: compara el AY del juego emulado con `OPA_SMS/tools/arkos.py` (sin modificarlo).
   - Menú (`SNG_MENU`, base `#7100`, se detecta sola): **2.540 de 2.965 fotogramas iguales**. Los fallos son fotogramas sueltos, cada ~15, solo en el byte bajo del tono (R0/R2/R4).
   - Partida (`SNG_INGAME`, `#74CB`): 812 de 1.998. El canal A coincide (R8 sin fallos, R0 con el mismo fallo suelto). Los fallos se concentran en B/C, ruido y mezclador: casi seguro son los efectos (gotas, saltos), que `check_arkos` no reproduce. Comprobarlo al convertir los efectos.
+- `tools/profa_pantallas.py`: port de `Pinta_Pantalla` que lee los datos de la memoria del original ya ensamblado e inicializado (`MAPA_PANTALLAS`, `MAPA_STILES`, tiles en `#5000`/`#6000`), así no se reinterpreta el ensamblador.
+  - Formato: supertiles con cabecera (bit 7 = juego de tiles 2, ancho, alto); bit 7 del tipo = espejo; bit 7 de `y` = último par. Tile n → n−1 del juego, con las filas en orden 0,1,3,2,6,4,5,7. Fondo: tinta 15.
+  - `Tramas_PuzzlesP1`: supertiles extra en 14 pantallas. Los de la 4, 8, 9 y 11 salen de punteros que se eligen al azar al empezar la partida (puzle de colores).
+  - Peculiaridad del original: en `Asigna_Durezas`/`Lee_Durezas` los 2 bits del resto salen invertidos (columnas 1↔2 de cada grupo de 4 dentro del byte). Se compensa al leer; `dureza()` da la lógica.
+  - **Pantallas 34 y 38: supertiles en x=140 y x=172**, medio tile fuera de la rejilla de 8. En la MD no caben en tiles tal cual: decidir cuando toque (desplazar o tiles combinados).
+- `tools/check_pantallas.py`: para cada pantalla, el emulador fuerza `A` = n al entrar en `Pinta_Pantalla` y compara en `fin_stiles_pp` la VRAM `#C000` y `MAPA_DUREZAS` con el port. **55 de 55 idénticas.** (`ref_emu.py` admite paradas: `cpc.parada(símbolo, función)`.)
+- `tools/export_md_room.py [pantallas]` → `md/src/room_data.c/.h` (fuera de git): tiles de MD 8×8 (tile del CPC doblado de ancho, tinta i = índice i), mapa 32×16 con `0x800` = espejo, durezas lógicas, navegación y paleta. Comprueba que lo exportado, decodificado, es igual al port. Vista previa en `ref/out/md_previa/`. Pantalla 1: 93 tiles.
+  - Paleta: `TINTAS_JUEGO` es la única del juego (`TINTAS_JUEGO1-4` son el fundido). **La tinta 0 es verde (`#56`)** y el fondo es la tinta 15 (negro). En el plano B no importa (el fondo del VDP es el índice 0), pero el marcador (plano A) comparte el índice 0: resolverlo al hacer el marcador.
 - `tools/cpc.py`: las 32 tintas hardware y el orden de bits del modo 0. Validada contra la tabla firmware→hardware de la ROM del 6128 (`#0D99`, los 27 colores coinciden).
   - **La tabla de OPA (`cpc_render.HW`) está mal en `#41`, `#48` (negro) y `#43` (magenta pastel) y no tiene `#50`-`#52`.** Lo correcto es blanco, púrpura, amarillo pastel; Profanation 2 usa `#52`. No se ha tocado OPA.
 - `tools/capture_winape.ps1`: abre un `.sna` en WinAPE y captura su ventana (busca la ventana visible más grande: `MainWindowHandle` es la oculta de Delphi). **PrintWindow da negro** incluso con el CPC recién arrancado, y la captura de pantalla no sirve (Windows no deja traer la ventana al frente). Para comprobar en WinAPE, mirarlo a mano.

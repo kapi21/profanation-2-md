@@ -69,6 +69,7 @@ class CPC:
         self.keys = list(keys)                   # [(f0, f1, fila, bit)]
         self.sym = simbolos(sym_path or os.path.splitext(sna_path)[0] + '.sym')
         self.zona = {}                           # 'juego'/'marcador' -> (crtc, tintas, modo)
+        self.paradas = {}                        # dirección -> función(cpc) al pasar el PC por ella
         m.set_output_callback(self.outp); m.set_input_callback(self.inp)
 
     def outp(self, port, v):
@@ -100,6 +101,23 @@ class CPC:
         if (hi & 0x0B) == 0x01: return 0x1E | (1 if self.vsync else 0)
         return 0xFF
 
+    def parada(self, donde, fn):
+        """Llama a fn(cpc) cada vez que el PC pasa por donde (dirección o símbolo)."""
+        a = self.sym[donde.upper()] if isinstance(donde, str) else donde
+        self.paradas[a] = fn
+        self.m.set_breakpoint(a)
+
+    def _corre(self):
+        m = self.m
+        while True:
+            rv = m.run()
+            if rv & m._BREAKPOINT_HIT:
+                fn = self.paradas.get(m.pc)
+                if fn: fn(self)
+                m.step_over_breakpoint()
+                if m.ticks_to_stop > 0: continue
+            break
+
     def peek(self, nombre):
         return self.m.memory[self.sym[nombre.upper()]]
 
@@ -111,7 +129,7 @@ class CPC:
         for (l, e) in ev + [(312, 'fin')]:
             if l > line:
                 m.ticks_to_stop = TICKS_LINE * (l - line)
-                m.run()
+                self._corre()
                 line = l
             if e == 'vs1': self.vsync = True
             elif e == 'vs0': self.vsync = False
