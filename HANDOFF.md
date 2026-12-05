@@ -15,7 +15,7 @@ _Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git l
 | Izquierda / derecha | Andar | cursores / joystick |
 | A | Salto corto (con dirección, en diagonal) | abajo (`PATH_SALTO_*_CORTO`) |
 | B | Salto largo (con dirección, en diagonal) | arriba (`PATH_SALTO_*`) |
-| Arriba / abajo | Salto largo / corto, como el original (provisional: pendiente de que Jaime lo confirme) | arriba / abajo |
+| Arriba / abajo | **Decidido 5-dic:** habrá dos modos, como en OPA. *Modo MD*: la cruceta arriba/abajo no hace nada y solo saltan los botones A/B. *Modo CPC*: arriba/abajo saltan como en el original (salto largo/corto). Selector de modo aún sin hacer; la ROM 2 funciona hoy como modo CPC (botones y cruceta saltan). | arriba / abajo |
 | C | Mapa (extra de la versión MD; el original no tiene) | — |
 | Start | Pausa | ESC |
 
