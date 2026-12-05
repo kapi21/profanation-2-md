@@ -102,15 +102,19 @@ def stiles(mem, sym, tipo):
     return w16(mem, sym['MAPA_STILES'] + 2 * (tipo & 0x7F))
 
 
-def pinta_pantalla(mem, sym, n, tramas=True, variante=None):
+def pinta_pantalla(mem, sym, n, tramas=True, variante=None, objetos=False, estados=None):
     """Devuelve la Pantalla n tal como la deja el original al acabar los supertiles (fin_stiles_pp).
     variante (0-3, Pas_Interrupcion & 3 al empezar la partida) elige el puzle al azar de las pantallas 4, 8, 9 y 11 como
-    Inicializa_tramas_aleatorias; None = lo que haya en memoria (dstile_pantallaN)."""
+    Inicializa_tramas_aleatorias; None = lo que haya en memoria (dstile_pantallaN).
+    objetos=True: además ejecuta los constructores de los objetos (comun_otro_statics), como queda en espera_CFP_pp.
+    estados: TABLA_OBJETOS (lista de 0/1); None = todos a 1, como al empezar la partida. p.statics = lista de Static."""
     p = Pantalla()
     if tramas: tramas_puzzles(mem, sym, n, p, variante)
     a = w16(mem, sym['MAPA_PANTALLAS'] + 2 * n)
     p.nav = tuple(mem[a:a + 4]); a += 4
-    if mem[a] == 255:
+    sigue = None
+    if mem[a] == 255:                     # lista de supertiles común: se vuelve detrás del puntero
+        sigue = a + 3
         a = w16(mem, a + 1)
     while mem[a] != 255:
         tipo = mem[a]; a += 1
@@ -118,7 +122,84 @@ def pinta_pantalla(mem, sym, n, tramas=True, variante=None):
             x, y = mem[a], mem[a + 1]; a += 2
             p.supertile(mem, stiles(mem, sym, tipo), x, y & 0x7F, espejo=bool(tipo & 0x80))
             if y & 0x80: break
+    a = sigue if sigue is not None else a + 1
+    while mem[a] != 255: a += 6          # enemigos (y, x, desp, velocidad, DW supersprite)
+    p.statics = lee_statics(mem, a + 1)
+    if objetos:
+        if estados is None: estados = [1] * NUMERO_OBJETOS
+        for st in p.statics: constructor(mem, sym, p, st, estados)
     return p
+
+
+# ---- Objetos (H Statics.asm). Cada uno: ID, TIPO, X, Y, DW STILE (bit 15 = espejo), DW CONS, DW TRIGGER, TAG.
+NUMERO_OBJETOS = 66
+STA_PUERTA, STA_OBJETO, STA_LLAVE = 1, 2, 3
+
+
+class Static:
+    def __init__(self, mem, a):
+        self.id, self.tipo, self.x, self.y = mem[a:a + 4]
+        st = w16(mem, a + 4)
+        self.espejo = bool(st & 0x8000)
+        self.stile = st & 0x7FFF
+        self.cons, self.trigger = w16(mem, a + 6), w16(mem, a + 8)
+        self.tag = mem[a + 10]
+
+    def __repr__(self):
+        return 'Static(id=%d tipo=%d x=%d y=%d stile=%04X%s tag=%d)' % (
+            self.id, self.tipo, self.x, self.y, self.stile, ' espejo' if self.espejo else '', self.tag)
+
+
+def lee_statics(mem, a):
+    r = []
+    while mem[a] != 255:
+        r.append(Static(mem, a)); a += 11
+    return r
+
+
+def nombre_rutina(sym, dir_):
+    """Nombre del símbolo (constructor o trigger) con esa dirección; las etiquetas que comparten dirección van juntas."""
+    return {k for k, v in sym.items() if v == dir_ and (k.endswith('_CONS') or k.endswith('_TRIGGER'))}
+
+
+def constructor(mem, sym, p, st, estados):
+    """Ejecuta_Constructores_Statics, solo los constructores que usa la zona 1 (si sale otro, error)."""
+    c = nombre_rutina(sym, st.cons)
+    if 'OBJETO_NORMAL_CONS' in c:                     # se pinta si está (estado 1), como objeto
+        if estados[st.id]: p.supertile(mem, st.stile, st.x, st.y, objeto=True)
+    elif c & {'OBJETO_TT_CONS', 'OBJETO_TRAMA_CONS'}:   # siempre
+        p.supertile(mem, st.stile, st.x, st.y, objeto=True)
+    elif 'OBJETO_TRAMAPUZZLE_CONS' in c:
+        if estados[st.id]: p.supertile(mem, st.stile, st.x, st.y, objeto=True)
+    elif 'OBJETO_PUZZLE_CONS' in c:                   # S_STILE apunta a un puntero (dstilet_puzzle13)
+        p.supertile(mem, w16(mem, st.stile), st.x, st.y, objeto=True)
+    elif 'OBJETO_PUERTA_CONS' in c:                   # dureza normal; abierta (estado 0) = Scroll_Puerta
+        p.supertile(mem, st.stile, st.x, st.y, espejo=st.espejo)
+        if not estados[st.id]: scroll_puerta(mem, p, st)
+    else:
+        raise NotImplementedError('constructor %s (%04X) del objeto %d' % (c, st.cons, st.id))
+
+
+def scroll_puerta(mem, p, st):
+    """Resultado final de Scroll_Puerta (sin la animación): sube la puerta línea a línea dentro de su rectángulo
+    (TAG*8 de ancho en coordenadas x, alto del supertile*8 líneas) y quita sus durezas (Quitar_Durezas_Static)."""
+    if st.id == 64: return                            # esa puerta no lleva scroll (la 63 anula la 64)
+    alto = (mem[st.stile] & 15) * 8
+    x0, w = st.x // 2, st.tag * 4                     # en pixeles de modo 0
+    for d in range(alto - 1, 0, -1):
+        for i in range(d):
+            p.pens[st.y + i, x0:x0 + w] = p.pens[st.y + i + 1, x0:x0 + w]
+        p.pens[st.y + d, x0:x0 + w] = TINTA_FONDO
+    quita_durezas(mem, p, st)
+
+
+def quita_durezas(mem, p, st):
+    """Quitar_Durezas_Static: dureza vacía en el rectángulo del objeto (las puertas toman el ancho de TAG)."""
+    cab = mem[st.stile]
+    ancho = st.tag if st.tipo == STA_PUERTA else (cab >> 4) & 7
+    for f in range(cab & 15):
+        for c in range(2 * ancho):
+            p.asigna_dureza((st.x + 4 * c) & 0xFF, st.y + 8 * f, 0xFF)
 
 
 # Tramas_PuzzlesP1: (pantalla, supertile, y, x). Las 4 primeras salen de punteros (dstile_pantallaN) que

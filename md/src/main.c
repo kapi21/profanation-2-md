@@ -4,6 +4,7 @@
 #include "abu_data.h"
 #include "marcador_data.h"
 #include "prota.h"
+#include "objetos.h"
 
 /* Profanation 2 MD - prototipo 1, paso 5: la primera pantalla del templo con Abu moviéndose (md/src/prota.c).
 
@@ -103,6 +104,13 @@ static void roomDraw(u16 r)
         }
         VDP_setTileMapDataRow(BG_B, row, ROOM_Y + y, 0, ROOM_W, CPU);
     }
+}
+
+/* Tile de un objeto (objetos.c) en la zona de juego, sobre la pantalla (plano B) */
+static void objTile(u8 col, u8 fila, u16 v)
+{
+    VDP_setTileMapXY(BG_B, TILE_ATTR_FULL(PAL0, FALSE, FALSE, (v & 0x800) != 0, TILE_USER_INDEX + (v & 0x7FF)),
+                     col, ROOM_Y + fila);
 }
 
 /* Marcador: imagen fija en el plano A. La casilla de las vidas lleva el digito (marcador_map ya trae el de 9). */
@@ -297,13 +305,21 @@ static u8 roomIndice(u8 numero)
     return i == 255 ? roomActual : i;
 }
 
+/* Pinta_Pantalla hasta los objetos: pantalla r de room_data, durezas a RAM (los objetos las cambian), objetos con sus
+   constructores y salidas */
+static void salaPinta(u8 r)
+{
+    roomDraw(r);
+    objCargaSala(room_numbers[r], room_durezas[r]);
+    mundo.durezas = obj.durezas;
+    memcpy(mundo.nav, room_nav[r], 4);
+}
+
 /* Pinta_Pantalla (con la pantalla ya en negro): sala nueva, sus durezas y salidas, y posicion de reaparicion */
 static void cargaSala(void)
 {
     roomActual = roomIndice(mundo.pantalla_siguiente);
-    roomDraw(roomActual);
-    mundo.durezas = room_durezas[roomActual];
-    memcpy(mundo.nav, room_nav[roomActual], 4);
+    salaPinta(roomActual);
     protaBck = prota;                       /* Bck_Sprite0 */
     prota.checks &= (u8)~(1 << CHECK_CAMBIO);
     if (devMode) devDraw();                 /* numero de pantalla */
@@ -321,9 +337,7 @@ static void devSalta(s8 dir)
     }
     if (i == 255) return;
     roomActual = i;
-    roomDraw(roomActual);
-    mundo.durezas = room_durezas[roomActual];
-    memcpy(mundo.nav, room_nav[roomActual], 4);
+    salaPinta(roomActual);
     prota.antx = prota.x;
     prota.y = prota.anty = 0;
     prota.path = NULL;
@@ -438,10 +452,12 @@ int main(bool hardReset)
     VDP_loadTileData(room_tiles, TILE_USER_INDEX, ROOM_TILE_COUNT, CPU);
     VDP_loadTileData(abu_tiles, ABU_TILE, ABU_FRAMES * 2 * 4, CPU);
     VDP_loadTileData(marcador_tiles, MARC_TILE, MARCADOR_TILE_COUNT, CPU);
-    roomDraw(0);
+    objPintaTile = objTile;
+    objNuevaPartida();
     marcadorDraw();
     modoDraw();
     protaInit();
+    salaPinta(0);
 #ifdef TEST_DEV
     devMode = TRUE;
 #else
@@ -450,9 +466,7 @@ int main(bool hardReset)
     mundo.invulnerable = devMode;
 #ifdef TEST_SALA                            /* pruebas: empezar en la pantalla TEST_SALA (numero del original) en (TEST_X, TEST_Y) */
     roomActual = roomIndice(TEST_SALA);
-    roomDraw(roomActual);
-    mundo.durezas = room_durezas[roomActual];
-    memcpy(mundo.nav, room_nav[roomActual], 4);
+    salaPinta(roomActual);
     prota.x = prota.antx = TEST_X;
     prota.y = prota.anty = TEST_Y;
     protaBck = prota;

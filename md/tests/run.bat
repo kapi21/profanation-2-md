@@ -11,3 +11,8 @@ gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_prota.c ..\src\prota.c ..\s
 if errorlevel 1 exit /b 1
 out\test_prota.exe
 if errorlevel 1 exit /b 1
+rem Objetos: necesita md/src/room_data.c, statics_data.c y ref/out/objetos_esperado.txt (tools/export_md_room.py)
+gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_objetos.c ..\src\objetos.c ..\src\statics_data.c ..\src\room_data.c -o out\test_objetos.exe
+if errorlevel 1 exit /b 1
+out\test_objetos.exe
+if errorlevel 1 exit /b 1

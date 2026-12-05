@@ -27,7 +27,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ref_emu import CPC, RAIZ
 from cpc import HW
-from profa_pantallas import pinta_pantalla, tile_pens, dureza, TINTA_FONDO, PANTALLAS_AZAR, puntero_azar, w16
+from profa_pantallas import pinta_pantalla, tile_pens, dureza, TINTA_FONDO, PANTALLAS_AZAR, puntero_azar, w16, DATOS_AZAR
 
 SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_en.sna')
 SRC = os.path.join(RAIZ, 'md', 'src')
@@ -122,10 +122,12 @@ def main():
         pal_rgb = np.array([rgb_de_md(c) for c in paleta], np.uint8)
         Image.fromarray(pal_rgb[dec]).resize((512, 256), Image.NEAREST).save(os.path.join(PREVIA, 'pantalla%02d.png' % n if var == 255 else 'pantalla%02d_v%d.png' % (n, var)))
 
+    exporta_statics(mem, sym, tiles, indice)
+
     # C
     with open(os.path.join(SRC, 'room_data.h'), 'w', encoding='utf-8') as f:
         f.write('// Generado por tools/export_md_room.py: no editar (datos del original, fuera de git)\n')
-        f.write('#ifndef ROOM_DATA_H\n#define ROOM_DATA_H\n\n#include <genesis.h>\n\n')
+        f.write('#ifndef ROOM_DATA_H\n#define ROOM_DATA_H\n\n#include "objetos.h"                // tipos u8/u16 (con SGDK o en PC)\n\n')
         f.write('#define ROOM_W 32\n#define ROOM_H 16\n#define ROOM_COUNT %d\n#define ROOM_TILE_COUNT %d\n#define ROOM_SIN_VARIANTE 255\n\n' % (len(entradas), len(tiles)))
         f.write('extern const u16 room_palette[16];\n')
         f.write('extern const u32 room_tiles[ROOM_TILE_COUNT * 8];\n')
@@ -163,6 +165,103 @@ def main():
         f.write('};\n')
     print('%d tiles; paleta %s' % (len(tiles), ' '.join('%03X' % c for c in paleta)))
     print('escrito md/src/room_data.c/.h')
+
+
+# ---- Objetos (statics) -> md/src/statics_data.c/.h
+SALAS_OBJETOS = range(1, 14)                     # zona 1 (el resto de zonas, más adelante)
+CONS = {'OBJETO_NORMAL_CONS': 'CONS_NORMAL', 'OBJETO_TRAMA_CONS': 'CONS_TRAMA', 'OBJETO_TT_CONS': 'CONS_TRAMA',
+        'OBJETO_TRAMAPUZZLE_CONS': 'CONS_TRAMAPUZZLE', 'OBJETO_PUZZLE_CONS': 'CONS_PUZZLE',
+        'OBJETO_PUERTA_CONS': 'CONS_PUERTA'}
+TRIG = {'OBJETO_NULO_TRIGGER': 'TRIG_NULO', 'OBJETO_PUZZLE_TRIGGER': 'TRIG_NULO', 'OBJETO_PUERTA_TRIGGER': 'TRIG_NULO',
+        'OBJETO_NORMAL_TRIGGER': 'TRIG_NORMAL', 'OBJETO_TRAMA_TRIGGER': 'TRIG_TRAMA', 'OBJETO_TT_TRIGGER': 'TRIG_TRAMA',
+        'OBJETO_TRAMAPUZZLE_TRIGGER': 'TRIG_TRAMAPUZZLE'}
+
+
+def exporta_statics(mem, sym, tiles, indice):
+    from profa_pantallas import nombre_rutina, NUMERO_OBJETOS
+
+    stiles, stile_k = [], {}                     # supertiles de objetos: (cabecera, [(tile_md, tile_original)])
+
+    def stile(hl):
+        if hl not in stile_k:
+            cab = mem[hl]
+            juego = 6 if cab & 0x80 else 5
+            lista = []
+            for i in range(((cab >> 4) & 7) * (cab & 15)):
+                t = mem[hl + 1 + i]
+                if (juego, t) not in indice:
+                    indice[(juego, t)] = len(tiles)
+                    tiles.append(tile_md(tile_pens(mem, juego, t)))
+                lista.append((indice[(juego, t)], t))
+            stile_k[hl] = len(stiles)
+            stiles.append((cab & 0x7F, lista))
+        return stile_k[hl]
+
+    def una(nombres, tabla, que):
+        r = {tabla[k] for k in nombres if k in tabla}
+        if len(r) != 1: raise NotImplementedError('%s %s' % (que, nombres))
+        return r.pop()
+
+    defs, ini, num = [], [0] * 56, [0] * 56
+    for n in SALAS_OBJETOS:
+        p = pinta_pantalla(mem, sym, n)
+        ini[n], num[n] = len(defs), len(p.statics)
+        for st in p.statics:
+            cons = una(nombre_rutina(sym, st.cons), CONS, 'constructor')
+            trig = una(nombre_rutina(sym, st.trigger), TRIG, 'trigger')
+            k = stile(w16(mem, st.stile) if cons == 'CONS_PUZZLE' else st.stile)
+            defs.append((st.id, st.tipo, st.x, st.y, k, int(st.espejo), cons, trig, st.tag))
+    fp = stile(sym['DSTILE_FP'])
+    colores = [stile(sym['DSTILE_T%d' % c]) for c in (85, 86, 87, 88)]      # indicador del puzle 13 (dstile_puzzle13)
+    puerta13 = stile(sym['DSTILE_02'])                                    # puerta que abre el puzle 13
+    a, mov = sym['TABLA_MOV_OBJETOS'], []
+    while mem[a] != 255: mov.append(list(mem[a:a + 5])); a += 5
+    orden = [list(mem[sym[DATOS_AZAR[v]] + 16:sym[DATOS_AZAR[v]] + 20]) for v in range(4)]   # objeto_puzzle1
+    off, o = [], 0
+    for _, lista in stiles: off.append(o); o += len(lista)
+
+    with open(os.path.join(SRC, 'statics_data.h'), 'w', encoding='utf-8') as f:
+        f.write('// Generado por tools/export_md_room.py: no editar (datos del original, fuera de git)\n')
+        f.write('#ifndef STATICS_DATA_H\n#define STATICS_DATA_H\n\n#include "objetos.h"\n\n')
+        f.write('#define NUM_STILES_OBJ %d\n#define STILE_FP %d\n#define STILE_PUERTA13 %d\n#define NUM_MOV %d\n\n'
+                % (len(stiles), fp, puerta13, len(mov)))
+        f.write('extern const StaticDef statics_def[];\n')
+        f.write('extern const u8 statics_ini[56], statics_num[56];       // por número de pantalla del original\n')
+        f.write('extern const u8 stile_cab[NUM_STILES_OBJ];             // bits 6-4 ancho, 3-0 alto\n')
+        f.write('extern const u16 stile_off[NUM_STILES_OBJ];            // en stile_md / stile_orig\n')
+        f.write('extern const u16 stile_md[];                           // tile de room_tiles (0 = fondo)\n')
+        f.write('extern const u8 stile_orig[];                          // número de tile del original (durezas)\n')
+        f.write('extern const u8 stile_colores13[4];                    // dstile_t85..t88 (indicador del puzle 13)\n')
+        f.write('extern const u8 tabla_mov_objetos[NUM_MOV][5];         // trama, llave, puerta, salaA, salaB\n')
+        f.write('extern const u8 objeto_puzzle1[4][4];                  // por variante (Pas_Interrupcion & 3)\n')
+        f.write('\n#endif\n')
+    with open(os.path.join(SRC, 'statics_data.c'), 'w', encoding='utf-8') as f:
+        f.write('// Generado por tools/export_md_room.py: no editar (datos del original, fuera de git)\n')
+        f.write('#include "statics_data.h"\n\n')
+        f.write('const StaticDef statics_def[] = {\n')
+        for d in defs: f.write('    {%d, %d, %d, %d, %d, %d, %s, %s, %d},\n' % d)
+        f.write('    {255, 0, 0, 0, 0, 0, 0, 0, 0}\n};\n\n')
+        f.write('const u8 statics_ini[56] = {%s};\n' % ','.join(map(str, ini)))
+        f.write('const u8 statics_num[56] = {%s};\n\n' % ','.join(map(str, num)))
+        f.write('const u8 stile_cab[NUM_STILES_OBJ] = {%s};\n' % ','.join('0x%02X' % c for c, _ in stiles))
+        f.write('const u16 stile_off[NUM_STILES_OBJ] = {%s};\n' % ','.join(map(str, off)))
+        f.write('const u16 stile_md[] = {%s};\n' % ','.join(str(m) for _, l in stiles for m, _ in l))
+        f.write('const u8 stile_orig[] = {%s};\n' % ','.join(str(t) for _, l in stiles for _, t in l))
+        f.write('const u8 stile_colores13[4] = {%s};\n\n' % ','.join(map(str, colores)))
+        f.write('const u8 tabla_mov_objetos[NUM_MOV][5] = {%s};\n' % ','.join('{%s}' % ','.join(map(str, m)) for m in mov))
+        f.write('const u8 objeto_puzzle1[4][4] = {%s};\n' % ','.join('{%s}' % ','.join(map(str, o)) for o in orden))
+    # Para md/tests/test_objetos.c: durezas y mapa de cada pantalla con los objetos (port de Python, comprobado contra
+    # el original con check_pantallas.py --objetos). Las pantallas con puzle al azar, con la variante 1.
+    with open(os.path.join(RAIZ, 'ref', 'out', 'objetos_esperado.txt'), 'w') as f:
+        for n in SALAS_OBJETOS:
+            q = pinta_pantalla(mem, sym, n, variante=1 if n in PANTALLAS_AZAR else None, objetos=True)
+            mapa = []
+            for fila in range(16):
+                for col in range(32):
+                    c = q.celdas[fila][col]
+                    mapa.append(0 if c is None else indice[(c[0], c[1])] | (0x800 if c[2] else 0))
+            f.write('sala %d\n%s\n%s\n' % (n,' '.join(map(str, q.durezas)), ' '.join(map(str, mapa))))
+    print('objetos: %d en %d salas, %d supertiles; %d tiles en total' % (len(defs), sum(1 for x in num if x), len(stiles), len(tiles)))
 
 
 if __name__ == '__main__':

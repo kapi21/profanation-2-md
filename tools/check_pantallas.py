@@ -4,7 +4,8 @@ Para cada pantalla n: arranca la partida en el emulador, cambia A por n al entra
 fin_stiles_pp (supertiles pintados, aún sin objetos ni sprites), compara la VRAM #C000 (128x128 pixeles de modo 0) y los
 128 bytes de MAPA_DUREZAS con lo que calcula el port.
 
-Uso:  py -3.11 tools/check_pantallas.py [n ...]      (sin argumentos: todas las de MAPA_PANTALLAS)
+Uso:  py -3.11 tools/check_pantallas.py [--objetos] [n ...]      (sin números: todas las de MAPA_PANTALLAS)
+--objetos: compara en espera_CFP_pp, con los constructores de los objetos ejecutados (TABLA_OBJETOS de la memoria).
 Deja en ref/out/pantallas/ una imagen por pantalla con fallos (original | port | diferencias en rojo).
 """
 import os, sys
@@ -13,7 +14,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ref_emu import CPC, RAIZ, parse_teclas
 from cpc import LUT, HW
-from profa_pantallas import pinta_pantalla
+from profa_pantallas import pinta_pantalla, NUMERO_OBJETOS
 
 SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_en.sna')
 OUT = os.path.join(RAIZ, 'ref', 'out', 'pantallas')
@@ -28,7 +29,7 @@ def vram_pens(mem):
     return img
 
 
-def captura(n):
+def captura(n, parada='fin_stiles_pp'):
     """(memoria en fin_stiles_pp, vram en pens, durezas, tintas) del original para la pantalla n."""
     cpc = CPC(SNA, parse_teclas(JUGAR))
     res = {}
@@ -44,7 +45,7 @@ def captura(n):
             res['vram'] = vram_pens(mem)
             res['dur'] = mem[c.sym['MAPA_DUREZAS']:c.sym['MAPA_DUREZAS'] + 128]
     cpc.parada('pinta_pantalla', entra)
-    cpc.parada('fin_stiles_pp', fin)
+    cpc.parada(parada, fin)
     for _ in range(4100):
         cpc.run_frame()
         if 'vram' in res: break
@@ -57,18 +58,25 @@ def main():
     base = CPC(SNA)
     for _ in range(50): base.run_frame()                  # tablas generadas por el arranque
     sym = base.sym
-    if len(sys.argv) > 1:
-        lista = [int(x) for x in sys.argv[1:]]
+    args = sys.argv[1:]
+    objetos = '--objetos' in args
+    args = [x for x in args if x != '--objetos']
+    if args:
+        lista = [int(x) for x in args]
     else:
         lista = [n for n in range(1, 56)]
     pal = np.array([HW[0x40 | i] for i in range(32)], np.uint8)
     ok = 0
     for n in lista:
-        r = captura(n)
+        r = captura(n, 'espera_cfp_pp' if objetos else 'fin_stiles_pp')
         if 'vram' not in r:
             print('%2d: no se llegó a pintar' % n); continue
         try:
-            p = pinta_pantalla(r['mem'], sym, n)
+            if objetos:
+                t = sym['TABLA_OBJETOS']
+                p = pinta_pantalla(r['mem'], sym, n, objetos=True, estados=list(r['mem'][t:t + NUMERO_OBJETOS]))
+            else:
+                p = pinta_pantalla(r['mem'], sym, n)
         except Exception as e:
             print('%2d: el port falla: %s' % (n, e)); continue
         dif = (p.pens != r['vram'])
