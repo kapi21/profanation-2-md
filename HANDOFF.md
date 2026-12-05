@@ -1,19 +1,19 @@
 # HANDOFF - Profanation 2 MD (port a Mega Drive)
 
-_Última sesión: 2026-12-05. **Prototipo 1 completo y probado en consola**: Abu andando, saltando y muriendo en 6 pantallas conectadas con cambio de pantalla, marcador con vidas, modo CPC/MD (botón C, recordado en SRAM) y repo privado en GitHub._
+_Última sesión: 2026-12-05 (tarde). **Zona 1 completa** (pantallas 1 a 13, con los puzles de colores al azar) y **modo desarrollo** (START 3 s: god mode, número de pantalla, START+izq/der cambia de pantalla). Todo probado en consola y subido (`b75f087`). Antes, ese mismo día: prototipo 1 (Abu, cambio de pantalla, marcador, modo CPC/MD en SRAM)._
 
 ## Estado
 - Port de *Profanation 2: Escape from Abu Simbel* (Amstrad CPC, 2017; 4MHz y LordFred) a Mega Drive con SGDK 2.11.
-- **Solo privado** (repo https://github.com/kapi21/profa-md, `master`, al día con `fef0548`) hasta tener permiso de 4MHz. No hay versión oficial de MD (Jaime lo comprobó el 5-dic-2026). No se distribuye la ROM.
+- **Solo privado** (repo https://github.com/kapi21/profa-md, `master`, al día con `b75f087`) hasta tener permiso de 4MHz. No hay versión oficial de MD (Jaime lo comprobó el 5-dic-2026). No se distribuye la ROM.
 - Plantilla del kit (`md/`, `tools/fix_rom_header.py`, `.gitignore`): `md	ests
 un.bat` pasa (prota: 996/996 pasos iguales al original) y `mduild.bat` compila. Carga por USB con el juego en marcha (`md\deploy.bat`) y SRAM funcionan en la Mega EverDrive Pro.
-- Git con identidad `kapi21` + noreply. Commits de la sesión: `0e7a3d2` … `fef0548` (13). Todo probado en consola con visto bueno de Jaime.
+- Git con identidad `kapi21` + noreply. Commits del 5-dic: `0e7a3d2` … `fef0548` (prototipo 1, 13), y por la tarde `8948d03` (zona 1) y `b75f087` (modo desarrollo). Todo probado en consola con visto bueno de Jaime.
 - **Diario de desarrollo:** [docs/diario.md](docs/diario.md), una entrada por sesión, en tono compartible con 4MHz (pedido por Jaime el 5-dic-2026). Añadir la entrada del día al cerrar cada sesión.
 - Análisis del código original: [docs/analisis-codigo.md](docs/analisis-codigo.md). Plan del prototipo (pasos 1-6 hechos): [docs/plan-prototipo.md](docs/plan-prototipo.md).
 
 ## Pendiente / próximos pasos
-1. **Más pantallas** (hoy 1, 2, 3, 5, 6, 7): las 4, 8, 9 y 11 llevan puzles de colores al azar (`Inicializa_tramas_aleatorias`); las **34 y 38** tienen supertiles a medio tile de la rejilla (decidir: desplazar 4 px, recomendado, o tiles mixtos). Ver tabla de conexiones en `tools/export_md_room.py`.
-2. **Objetos** (rollo del marcador, llaves, puertas), **enemigos** (`H Malos.asm`) y trampas, cambio de zona (juegos de tiles 1/2) y final al quedarse sin vidas (`OUTTRO`; ahora vuelven a ser 9).
+1. **Resto de pantallas (14-54): cambio de zona.** Por los bordes, la zona 1 (1-13) no enlaza con las demás: las salas 14+ forman otros grupos (14-26, 30-41, 42-54) a los que se llega de otra forma (buscar en el original cómo se pasa de zona). Los tiles son siempre los mismos (`#5000`/`#6000` fijos): las 55 salas caben con unos 303 tiles. Las **34 y 38** tienen supertiles a medio tile (decidir: desplazar 4 px, recomendado, o tiles mixtos).
+2. **Objetos** (rollo del marcador, llaves, puertas; los `objeto_puzzle*` que sortea `Inicializa_tramas_aleatorias` con los puzles), **enemigos** (`H Malos.asm`) y trampas, y final al quedarse sin vidas (`OUTTRO`; ahora vuelven a ser 9).
 3. Sonido (AY → FM con el método de OPA) y menú/intro.
 4. Mapa con C (extra MD), cabecera de la ROM con nombre propio (`md/src/boot/` está fuera de git: «SAMPLE PROGRAM»).
 5. Pendientes menores: comparar la referencia de rasm con lo que ensambla WinAPE; que Jaime vea que WinAPE arranca con el firmware nuevo; mensaje de permiso a 4MHz (aplazado por Jaime).
@@ -26,7 +26,8 @@ un.bat` pasa (prota: 996/996 pasos iguales al original) y `mduild.bat` compila.
 | B | Salto largo (con dirección, en diagonal) | arriba (`PATH_SALTO_*`) |
 | Arriba / abajo | **Decidido 5-dic:** dos modos, como en OPA. *Modo MD*: la cruceta arriba/abajo no hace nada y solo saltan A/B. *Modo CPC*: arriba/abajo saltan como en el original. Selector: botón C (hecho). | arriba / abajo |
 | C | **Hoy cambia de modo CPC/MD** (el mapa queda para más adelante) | — |
-| Start | Pausa | ESC |
+| Start | Pausa (al soltarlo; mientras está pulsado el juego se para). **Mantenido 3 s: modo desarrollo** (decidido por Jaime el 5-dic, ver abajo) | ESC |
+| Start + izq/der | Solo en modo desarrollo: pantalla anterior/siguiente | — |
 
 ## Derechos (pendiente)
 - No hay licencia. Antes de publicar nada: permiso por escrito de 4MHz (Javier García Navarro) para el código, los gráficos, la música y el nombre (*Abu Simbel Profanation* es de Dinamic). El mensaje se redactará más adelante.
@@ -92,6 +93,17 @@ un.bat` → `test_prota`: **996 de 996 pasos idénticos al original** (todas las
   - **Ruta de 1 a 2 desde el inicio** (búsqueda en anchura sobre `prota.c`; un paso = 3 cuadros): andar a la derecha unos 5 pasos, **B+derecha** (salto largo hasta la plataforma de arriba), soltar y caer, **derecha** 4 pasos y **A+derecha** (salto corto), unos 5 pasos más y otro **A+derecha**, y dejarse caer por la derecha: sale por abajo a la pantalla 2.
   - Opciones de prueba nuevas: `-DTEST_SALA=n -DTEST_X=n -DTEST_Y=n` (empezar en la pantalla n del original, X en bytes, Y en líneas; ver `test.h`).
   - **Probado en consola: visto bueno de Jaime el 5-dic.** Falta: más pantallas (con los puzles al azar y las 34/38), objetos, enemigos y el cambio de zona.
+- **Zona 1 completa (5-dic tarde, `8948d03`):** `export_md_room.py` exporta por defecto las pantallas **1 a 13** (la zona 1, conectada por los bordes), 141 tiles. Probado en consola con visto bueno de Jaime.
+  - **Puzles al azar** (pantallas 4, 8, 9, 11): `Inicializa_tramas_aleatorias` (llamada al empezar la partida, `H Ppal.asm`) elige con `Pas_Interrupcion & 3` uno de 4 bloques de datos (`sig_ibm_data`, `sig0_`, `sig1_`, `sig2_`: 1→sig, 2→sig0, 3→sig1, 0→sig2) y copia 36 bytes sobre `dstile_pantalla4`…: los 4 primeros punteros son los supertiles de color (`dstile_t1..t4`) de las pantallas 4, 8, 9 y 11; el resto son objetos y statics de otras salas (para más adelante). `profa_pantallas.py` (`DATOS_AZAR`, `puntero_azar`, `pinta_pantalla(..., variante=)`) los lee de la memoria del original.
+  - Cada pantalla de puzle se exporta 4 veces (`room_variante`; 255 = sin puzle). El exportador comprueba que la variante que dejó el arranque del original en memoria es una de las 4 (sale la 1). Vistas previas `pantallaNN_vV.png`.
+  - `main.c`: `variante` se fija en el cuadro de la **primera pulsación del mando** (`vtimer & 3`), como el original con la pulsación de empezar en el menú; sortear al arrancar daría casi siempre lo mismo (desde el reset el código tarda lo mismo). `roomBusca`/`roomIndice` cogen la copia de la variante. `-DTEST_VARIANTE=n` la fija.
+- **Modo desarrollo (5-dic tarde, `b75f087`, pedido por Jaime):** probado en consola con visto bueno.
+  - **START mantenido 3 s** (150 cuadros PAL / 180 NTSC) lo activa o lo quita. Con START pulsado el juego se para; la pausa se hace **al soltar** START, salvo si se ha usado para el modo desarrollo o para cambiar de pantalla.
+  - **God mode:** `mundo.invulnerable` (extra de la MD en `prota.h`): en `salir_PIADI` la dureza que mata no pone `CHECK_MUERTE` y frena como pared/suelo. Apagado, el port sigue igual que el original (996/996); `test_prota` tiene una prueba nueva (pinchos con y sin god mode). No hay más muertes que esa: la «muerte por caída» de las trazas eran pinchos.
+  - **START + izquierda/derecha** (`devSalta`): pantalla exportada anterior/siguiente, dando la vuelta, sin fundido; Abu entra por arriba en la misma X, con CHECKS a 0 (cae). Puede quedar metido en una pared si arriba hay muro en esa X: saltar a otra pantalla.
+  - **Indicador** (`devDraw`) en la fila 26 (la del modo CPC/MD): «DEV» en la columna 1 y «PANT nn» en la 24, con la tipografía del juego (PAL2) y los dígitos del marcador. Se actualiza también al cambiar de pantalla jugando.
+  - `export_md_marcador.py`: `LETRAS = 'MODCP EVANT'`; los `LETRA_x` de `marcador_data.h` se generan de la lista (añadir letras = cambiar esa línea).
+  - Pruebas: `-DTEST_DEV` (arranca en modo desarrollo) y `-DTEST_DEVSALTOS` (mando simulado: START+derecha una vez por segundo). Con `TEST_PAD=0x0080` (START fijo) sale el indicador pero la sala queda en negro: con START pulsado el fundido no avanza (normal).
 - **Repo privado:** https://github.com/kapi21/profa-md (creado el 5-dic, `master`, sin ROMs, discos ni datos extraídos; `.gitignore` cubre `games/`, `images/`, `*.dsk`, `*.lnk`). El código del port deriva de un original sin licencia: repo privado, sin distribuir la ROM.
 - `tools/cpc.py`: las 32 tintas hardware y el orden de bits del modo 0. Validada contra la tabla firmware→hardware de la ROM del 6128 (`#0D99`, los 27 colores coinciden).
   - **La tabla de OPA (`cpc_render.HW`) está mal en `#41`, `#48` (negro) y `#43` (magenta pastel) y no tiene `#50`-`#52`.** Lo correcto es blanco, púrpura, amarillo pastel; Profanation 2 usa `#52`. No se ha tocado OPA.

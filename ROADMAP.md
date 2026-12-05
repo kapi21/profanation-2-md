@@ -27,7 +27,8 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 
 ## 3. Extracción de datos (tools/ → md/src/*_data.c, fuera de git)
 - [x] Tiles (2 juegos de 4 KB) y supertiles, pantallas con navegación y durezas (`export_md_room.py`), frames de Abu y paletas (`export_md_abu.py`), marcador y letras (`export_md_marcador.py`)
-- [ ] Las 55 pantallas en la ROM: puzles al azar (4, 8, 9, 11) y las **34 y 38** (supertiles a medio tile: desplazar 4 px o tiles mixtos)
+- [x] Zona 1 completa (pantallas 1-13) con los puzles de colores al azar de las 4, 8, 9 y 11 (5-dic-2026, `8948d03`)
+- [ ] Resto de pantallas (14-54, otras zonas: llegar a ellas con el cambio de zona) y las **34 y 38** (supertiles a medio tile: desplazar 4 px o tiles mixtos)
 - [ ] Enemigos y objetos de `H Binarios.asm` / `H Bloques1KB.asm`
 - [ ] Sprites del resto (44 binarios) y máscaras; paletas por zona (`TINTAS_JUEGO*`)
 - [ ] Fuente de texto propia (inglés y castellano) para menú e intro
@@ -37,6 +38,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] H32 y 50 pasos/s (como OPA); pintado de pantallas y durezas; prota y cambio de pantalla; marcador con vidas; pausa (Start)
 - [ ] Enemigos y trampas por tipo (`H Malos.asm`), objetos, puertas y llaves (`H Statics.asm`), cambio de zona
 - [ ] Sin vidas → final (`OUTTRO`); intro, menú y final
+- [x] Modo desarrollo (START 3 s): god mode, número de pantalla y START+izq/der para cambiar de pantalla (5-dic-2026, `b75f087`)
 - [ ] Mapa (botón C en modo MD, hoy ocupado por el cambio de modo: decidir otro botón)
 - [ ] Sonido
 

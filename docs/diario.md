@@ -8,6 +8,27 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 ---
 
+## 2026-12-05 (tarde) — Segunda sesión: la zona 1 entera y un modo para desarrollar
+
+**La zona 1 completa.** Las trece primeras salas del templo ya están en la Mega Drive, conectadas como en el original. Al repasar la navegación de las 55 pantallas se vio que estas trece forman un grupo cerrado: por los bordes no enlazan con el resto, que son otras zonas a las que se llega de otra manera. Así que el siguiente bloque natural es el cambio de zona.
+
+**Los puzles de colores al azar.** Cuatro de esas salas llevan una pieza de color que cambia de una partida a otra. Leyendo el código se vio cómo lo hace el original: al empezar la partida mira el contador de interrupciones (que depende del momento exacto en que el jugador pulsa en el menú) y, con sus dos bits bajos, elige una de cuatro combinaciones fijas guardadas en los datos del juego. Las cuatro se han sacado tal cual de esos datos, y cada sala con puzle se ha preparado en sus cuatro versiones. Comprobación: la combinación que el original deja en memoria al arrancar es una de las cuatro.
+
+Como en la Mega Drive aún no hay menú, la elección se hace en el momento de la primera pulsación del mando, que es lo más parecido a lo que hace el original. Sortearlo nada más encender daría casi siempre el mismo resultado, porque desde el encendido el programa tarda siempre lo mismo.
+
+**Modo desarrollo.** Para recorrer y revisar el mapa sin tener que jugarlo entero, se ha añadido un modo de pruebas que no existe en el original y que no cambia nada mientras está apagado:
+- Se activa manteniendo START tres segundos, y en pantalla aparece «DEV» y el número de la sala, con la tipografía del propio juego.
+- Abu no muere: lo que normalmente mata (los pinchos) se comporta como suelo o pared.
+- START con izquierda o derecha salta a la sala anterior o siguiente.
+
+Al prepararlo se vio un detalle del original: todas las muertes del prota pasan por un único punto (tocar una dureza que mata). La muerte «por caída» que se había visto en las pruebas de la primera sesión eran, en realidad, pinchos al final de la caída.
+
+**Estado al cerrar.** Zona 1 completa y modo desarrollo, los dos probados en una Mega Drive real. La lógica del prota sigue dando 996 de 996 pasos idénticos al original.
+
+**Siguiente.** El cambio de zona para llegar al resto del templo (y las dos salas con piezas a medio tile), luego objetos y enemigos.
+
+---
+
 ## 2026-12-05 — Primera sesión: del código original a Abu andando en una Mega Drive real
 
 **Punto de partida.** Un zip con el código fuente del juego (ensamblador Z80, sintaxis de WinAPE/Maxam). No había versión de Mega Drive anunciada. Se decidió empezar solo en local, con repositorio privado, y dejar para más adelante el mensaje de petición de permiso a 4MHz.
