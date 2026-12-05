@@ -18,7 +18,7 @@
 
    Mando -> TECLADO0 del original: B (y arriba en modo CPC) = JOY_UP (salto largo), A (y abajo en modo CPC) = JOY_DOWN
    (salto corto), izquierda y
-   derecha = JOY_LEFT/JOY_RIGHT. Start = pausa. C = cambia de modo CPC/MD (ver mas abajo). */
+   derecha = JOY_LEFT/JOY_RIGHT. Start = pausa. C = cambia de modo CPC/MD (ver mas abajo; se recuerda al apagar). */
 
 #define ROOM_Y      2                       /* fila de tiles donde empieza la zona de juego */
 #define ABU_TILE    (TILE_USER_INDEX + ROOM_TILE_COUNT)
@@ -124,6 +124,45 @@ static void marcadorDraw(void)
         VDP_setTileMapDataRow(BG_A, row, MARC_Y + y, 0, MARCADOR_W, CPU);
     }
     pal2Pending = TRUE;
+}
+
+/* Indicador de modo («MODO CPC» / «MODO MD») con la tipografia del juego, en la fila 26: justo debajo del marcador, en el
+   borde de abajo, donde no tapa nada. PAL2, como el marcador, asi que sigue la paleta del modo. */
+#define MODO_Y      (MARC_Y + MARCADOR_H)
+#define MODO_X      12
+
+static void modoDraw(void)
+{
+    static const u8 CPC[8] = {LETRA_M, LETRA_O, LETRA_D, LETRA_O, LETRA_ESPACIO, LETRA_C, LETRA_P, LETRA_C};
+    static const u8 MD[8] = {LETRA_M, LETRA_O, LETRA_D, LETRA_O, LETRA_ESPACIO, LETRA_M, LETRA_D, LETRA_ESPACIO};
+    static u16 row[8];                      /* static: la DMA del plano se hace despues */
+    const u8 *t = modoMD ? MD : CPC;
+    for (u16 i = 0; i < 8; i++)
+        row[i] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[t[i]]);
+    VDP_setTileMapDataRow(BG_A, row, MODO_Y, MODO_X, 8, CPU);
+}
+
+/* El modo se guarda en la SRAM del cartucho (cabecera con "RA"): marca 'PRF1', el modo y su complemento. Se queda el
+   ultimo modo elegido. En la EverDrive, volver al menu con reset antes de apagar para que se escriba en la SD. */
+#define SRAM_MARCA  0x50524631UL
+
+static bool modoCarga(void)
+{
+    bool md = FALSE;
+    SRAM_enableRO();
+    if (SRAM_readLong(0) == SRAM_MARCA && (u8)(SRAM_readByte(4) ^ SRAM_readByte(5)) == 0xFF && SRAM_readByte(4) <= 1)
+        md = SRAM_readByte(4);
+    SRAM_disable();
+    return md;
+}
+
+static void modoGuarda(void)
+{
+    SRAM_enable();
+    SRAM_writeLong(0, SRAM_MARCA);
+    SRAM_writeByte(4, modoMD);
+    SRAM_writeByte(5, (u8)~modoMD);
+    SRAM_disable();
 }
 
 /* ---------------------------------------------------------------- prota */
@@ -269,7 +308,7 @@ int main(bool hardReset)
 #ifdef TEST_MODO_MD
     modoMD = TRUE;
 #else
-    modoMD = FALSE;
+    modoMD = modoCarga();
 #endif
     estado = FUNDIDO;
     fase = 0;
@@ -288,6 +327,7 @@ int main(bool hardReset)
     VDP_loadTileData(marcador_tiles, MARC_TILE, MARCADOR_TILE_COUNT, CPU);
     roomDraw(0);
     marcadorDraw();
+    modoDraw();
     protaInit();
     marcadorVidas(prota.vidas);
     palSet(PAL_NEGRO);                      /* la partida empieza con el fadein de Pinta_Pantalla */
@@ -302,6 +342,10 @@ int main(bool hardReset)
         if ((pad & BUTTON_C) && !(padAnt & BUTTON_C))        /* C: modo CPC <-> modo MD */
         {
             modoMD = !modoMD;
+            modoDraw();
+#ifndef TEST_MODO_MD
+            modoGuarda();
+#endif
             palPending = palActual;
             pal2Pending = TRUE;
         }

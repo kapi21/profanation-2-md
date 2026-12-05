@@ -7,6 +7,8 @@ Doblado de ancho son 256x64: 32x8 tiles de MD exactos (la casilla del original, 
 
 - Los 10 primeros tiles exportados son los dígitos 0-9 (tile n = dígito n); el mapa lleva el de las 9 vidas en su casilla
   (main.c lo cambia con las vidas). Mismo cambio de tintas 0/15 que el fondo (ver export_md_room.py).
+- Letras de la tipografía del juego (juego de tiles 2, tile = código - 14, `CORRECTOR_TEXTO` de Imprime_Texto) para el
+  indicador de modo («MODO CPC» / «MODO MD»): M, O, D, C, P y el espacio (tile 147). `marcador_letras` da su índice.
 - Paleta propia (PAL2): las tintas del marcador del original (Cambia_Tintas_Marcador recibe TINTAS_JUEGO al empezar y no
   se vuelve a tocar: los fundidos y el blanco de la muerte solo afectan a la zona de juego).
 
@@ -26,7 +28,8 @@ from profa_pantallas import tile_pens
 SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_en.sna')
 SRC = os.path.join(RAIZ, 'md', 'src')
 PREVIA = os.path.join(RAIZ, 'ref', 'out', 'md_previa')
-CORRECTOR_NUMEROS, JUEGO_TILES_2 = 86, 6
+CORRECTOR_NUMEROS, JUEGO_TILES_2, CORRECTOR_TEXTO = 86, 6, -14
+LETRAS = 'MODCP '
 VIDAS_FILA, VIDAS_COL = 1, 5
 
 
@@ -75,6 +78,14 @@ def main():
                 indice[k] = len(tiles)
                 tiles.append(tile_md(t))
             mapa.append(indice[k])
+    letras = []
+    for ch in LETRAS:
+        t = tile_pens(mem, JUEGO_TILES_2, 147 if ch == ' ' else ord(ch) + CORRECTOR_TEXTO)
+        k = t.tobytes()
+        if k not in indice:
+            indice[k] = len(tiles)
+            tiles.append(tile_md(t))
+        letras.append(indice[k])
     paleta = [color_md(HW[0x40 | (ink[TINTA_A_MD[i]] & 31)]) for i in range(16)]
 
     # comprobación: decodificar y comparar
@@ -89,6 +100,10 @@ def main():
     assert (dec == esperado).all()
     pal_rgb = np.array([rgb_de_md(c) for c in paleta], np.uint8)
     os.makedirs(PREVIA, exist_ok=True)
+    tira = np.zeros((8, 8 * len(LETRAS)), np.uint8)       # vista previa de las letras
+    for n, i in enumerate(letras):
+        tira[:, n * 8:n * 8 + 8] = np.array([[(w >> (28 - 4 * j)) & 15 for j in range(8)] for w in tiles[i]], np.uint8)
+    Image.fromarray(pal_rgb[tira]).resize((tira.shape[1] * 8, 64), Image.NEAREST).save(os.path.join(PREVIA, 'letras.png'))
     Image.fromarray(pal_rgb[dec]).resize((512, 128), Image.NEAREST).save(os.path.join(PREVIA, 'marcador.png'))
 
     with open(os.path.join(SRC, 'marcador_data.h'), 'w', encoding='utf-8') as f:
@@ -100,6 +115,9 @@ def main():
         f.write('extern const u16 marcador_palette[16];                  // PAL2\n')
         f.write('extern const u32 marcador_tiles[MARCADOR_TILE_COUNT * 8];   // los 10 primeros son los dígitos 0-9\n')
         f.write('extern const u16 marcador_map[MARCADOR_W * MARCADOR_H];     // índice de tile; muestra las 9 vidas\n')
+        f.write('// tiles de las letras M, O, D, C, P y el espacio (tipografía del juego), en este orden\n')
+        f.write('#define LETRA_M 0\n#define LETRA_O 1\n#define LETRA_D 2\n#define LETRA_C 3\n#define LETRA_P 4\n#define LETRA_ESPACIO 5\n')
+        f.write('extern const u16 marcador_letras[6];\n')
     with open(os.path.join(SRC, 'marcador_data.c'), 'w', encoding='utf-8') as f:
         f.write('// Generado por tools/export_md_marcador.py: no editar (datos del original, fuera de git)\n')
         f.write('#include "marcador_data.h"\n\n')
@@ -109,7 +127,8 @@ def main():
         f.write('};\n\n')
         f.write('const u16 marcador_map[MARCADOR_W * MARCADOR_H] = {\n')
         for fila in range(8): f.write('    %s,\n' % ','.join(str(v) for v in mapa[fila * 32:fila * 32 + 32]))
-        f.write('};\n')
+        f.write('};\n\n')
+        f.write('const u16 marcador_letras[6] = {%s};\n' % ','.join(str(v) for v in letras))
     print('%d tiles; paleta %s' % (len(tiles), ' '.join('%03X' % c for c in paleta)))
     print('escrito md/src/marcador_data.c/.h; vista previa ref/out/md_previa/marcador.png')
 
