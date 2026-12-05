@@ -1,7 +1,10 @@
 """Exporta pantallas de Profanation 2 a datos de Mega Drive (md/src/room_data.c/.h, fuera de git).
 
-- Tiles: cada tile del CPC (4x8 pixeles de modo 0) doblado de ancho es un tile de MD de 8x8 exacto. Las tintas pasan tal
-  cual a índices de color (tinta i -> índice i de PAL0). Se añade un tile de fondo (tinta 15, BYTE_FONDO_PANTALLA = #FF).
+- Tiles: cada tile del CPC (4x8 pixeles de modo 0) doblado de ancho es un tile de MD de 8x8 exacto. Tinta i -> índice i
+  de PAL0, salvo las tintas 0 y 15, que se intercambian: en la MD el índice 0 es transparente y deja ver el color de
+  fondo del VDP, y en el original la tinta 15 es el negro del fondo y del borde (#54) y la 0 es verde (#56). Así el
+  fondo del VDP (PAL0[0]) es negro y el verde no se pierde. El tile de fondo (BYTE_FONDO_PANTALLA = #FF, tinta 15) es
+  el índice 0 de la MD: el tile 0 vacío del VDP sirve de fondo.
 - Mapa: 32x16 celdas por pantalla, u16 = índice de tile (desde 0) | bit 11 si va en espejo (hflip del VDP).
   En la ROM se suma TILE_USER_INDEX y la paleta.
 - Durezas: 32x16 bytes con la dureza lógica (0 vacío, 1 total, 2 matan, 3 objeto), leída como Lee_Durezas.
@@ -37,13 +40,16 @@ def rgb_de_md(c):
     return tuple(int(MD_NIVELES[(c >> s) & 7]) for s in (1, 5, 9))
 
 
+TINTA_A_MD = list(range(16)); TINTA_A_MD[0], TINTA_A_MD[15] = 15, 0     # intercambio de 0 y 15 (ver arriba)
+
+
 def tile_md(pens8x4):
     """8x4 tintas -> 8 palabras de 32 bits (8 pixeles de 4 bits por fila, cada tinta doble de ancho)."""
     filas = []
     for fila in pens8x4:
         v = 0
         for p in np.repeat(fila, 2):
-            v = (v << 4) | int(p)
+            v = (v << 4) | TINTA_A_MD[int(p)]
         filas.append(v)
     return filas
 
@@ -59,7 +65,7 @@ def main():
     mem, sym = memoria()
     a = sym['TINTAS_JUEGO']
     tintas = [0x40 | (v & 31) for v in mem[a + 1:a + 17]]          # el primer byte es el borde
-    paleta = [color_md(HW[t]) for t in tintas]
+    paleta = [color_md(HW[tintas[TINTA_A_MD[i]]]) for i in range(16)]   # índice de MD -> tinta del original
 
     tiles = []                                     # lista de 8 palabras por tile
     indice = {}                                    # (juego, tile) -> índice
@@ -94,7 +100,7 @@ def main():
                 bloque = np.array([[(w >> (28 - 4 * i)) & 15 for i in range(8)] for w in t], np.uint8)
                 if v & 0x800: bloque = bloque[:, ::-1]
                 dec[fila * 8:fila * 8 + 8, col * 8:col * 8 + 8] = bloque
-        esperado = np.repeat(p.pens, 2, axis=1)
+        esperado = np.array(TINTA_A_MD, np.uint8)[np.repeat(p.pens, 2, axis=1)]
         iguales = (dec == esperado).all()
         print('pantalla %d: %s; nav %s' % (n, 'exportada = port (pixel a pixel)' if iguales else 'DISTINTA del port', p.nav))
         os.makedirs(PREVIA, exist_ok=True)

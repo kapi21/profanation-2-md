@@ -5,7 +5,7 @@ _Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git l
 ## Estado
 - Port de *Profanation 2: Escape from Abu Simbel* (Amstrad CPC, 2017; 4MHz y LordFred) a Mega Drive con SGDK 2.11.
 - **Solo local** (como mucho repo privado en GitHub) hasta tener permiso de 4MHz. No hay versión oficial de MD (Jaime lo comprobó el 5-dic-2026).
-- Plantilla del kit copiada (`md/`, `tools/fix_rom_header.py`, `.gitignore`): `md\tests\run.bat` pasa y `md\build.bat` compila (ROM de 128 KB con `msu_drv`). Aún no se ha probado en consola.
+- Plantilla del kit copiada (`md/`, `tools/fix_rom_header.py`, `.gitignore`): `md\tests\run.bat` pasa y `md\build.bat` compila (ROM de 128 KB con `msu_drv`). La carga por USB con el juego en marcha funciona (ROM 1).
 - Git local (identidad `kapi21` + noreply), sin remote. Primer commit `0e7a3d2`.
 - Análisis del código original: [docs/analisis-codigo.md](docs/analisis-codigo.md).
 
@@ -43,7 +43,8 @@ _Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git l
   - **Pantallas 34 y 38: supertiles en x=140 y x=172**, medio tile fuera de la rejilla de 8. En la MD no caben en tiles tal cual: decidir cuando toque (desplazar o tiles combinados).
 - `tools/check_pantallas.py`: para cada pantalla, el emulador fuerza `A` = n al entrar en `Pinta_Pantalla` y compara en `fin_stiles_pp` la VRAM `#C000` y `MAPA_DUREZAS` con el port. **55 de 55 idénticas.** (`ref_emu.py` admite paradas: `cpc.parada(símbolo, función)`.)
 - `tools/export_md_room.py [pantallas]` → `md/src/room_data.c/.h` (fuera de git): tiles de MD 8×8 (tile del CPC doblado de ancho, tinta i = índice i), mapa 32×16 con `0x800` = espejo, durezas lógicas, navegación y paleta. Comprueba que lo exportado, decodificado, es igual al port. Vista previa en `ref/out/md_previa/`. Pantalla 1: 93 tiles.
-  - Paleta: `TINTAS_JUEGO` es la única del juego (`TINTAS_JUEGO1-4` son el fundido). **La tinta 0 es verde (`#56`)** y el fondo es la tinta 15 (negro). En el plano B no importa (el fondo del VDP es el índice 0), pero el marcador (plano A) comparte el índice 0: resolverlo al hacer el marcador.
+  - Paleta: `TINTAS_JUEGO` es la única del juego (`TINTAS_JUEGO1-4` son el fundido). **La tinta 0 es verde (`#56`)** y el fondo y el borde son la tinta 15 (negro). En los tiles se **intercambian las tintas 0 y 15**: índice 0 de la MD = negro (transparente; el fondo del VDP es PAL0[0]) e índice 15 = verde. Los sprites tendrán su propio reparto.
+- **ROM 1 (paso 2 del plan, 5-dic):** `md/src/main.c` pinta la pantalla 1 en H32, plano B desde la fila 2, con PAL0. Captura en BlastEm correcta. **Probada en consola (Mega EverDrive Pro): visto bueno de Jaime el 5-dic, colores correctos.** La cabecera sigue siendo la de SGDK («SAMPLE PROGRAM») porque `md/src/boot/` está fuera de git.
 - `tools/cpc.py`: las 32 tintas hardware y el orden de bits del modo 0. Validada contra la tabla firmware→hardware de la ROM del 6128 (`#0D99`, los 27 colores coinciden).
   - **La tabla de OPA (`cpc_render.HW`) está mal en `#41`, `#48` (negro) y `#43` (magenta pastel) y no tiene `#50`-`#52`.** Lo correcto es blanco, púrpura, amarillo pastel; Profanation 2 usa `#52`. No se ha tocado OPA.
 - `tools/capture_winape.ps1`: abre un `.sna` en WinAPE y captura su ventana (busca la ventana visible más grande: `MainWindowHandle` es la oculta de Delphi). **PrintWindow da negro** incluso con el CPC recién arrancado, y la captura de pantalla no sirve (Windows no deja traer la ventana al frente). Para comprobar en WinAPE, mirarlo a mano.
