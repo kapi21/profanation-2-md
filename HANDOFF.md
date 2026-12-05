@@ -15,7 +15,7 @@ _Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git l
 | Izquierda / derecha | Andar | cursores / joystick |
 | A | Salto corto (con dirección, en diagonal) | abajo (`PATH_SALTO_*_CORTO`) |
 | B | Salto largo (con dirección, en diagonal) | arriba (`PATH_SALTO_*`) |
-| Arriba / abajo | **Decidido 5-dic:** habrá dos modos, como en OPA. *Modo MD*: la cruceta arriba/abajo no hace nada y solo saltan los botones A/B. *Modo CPC*: arriba/abajo saltan como en el original (salto largo/corto). Selector de modo aún sin hacer; la ROM 2 funciona hoy como modo CPC (botones y cruceta saltan). | arriba / abajo |
+| Arriba / abajo | **Decidido 5-dic:** dos modos, como en OPA. *Modo MD*: la cruceta arriba/abajo no hace nada y solo saltan A/B. *Modo CPC*: arriba/abajo saltan como en el original. Selector: botón C (hecho). | arriba / abajo |
 | C | Mapa (extra de la versión MD; el original no tiene) | — |
 | Start | Pausa | ESC |
 
@@ -71,6 +71,12 @@ un.bat` → `test_prota`: **996 de 996 pasos idénticos al original** (todas las
   - `main.c`: plano A desde la fila de tiles 18 (la zona de juego ocupa 2-17); las vidas son un tile en la casilla (fila 1, columna 5), con el dígito `vidas` (`imprime_vidas`: tile `vidas + CORRECTOR_NUMEROS` del juego 2). Se reescribe solo si cambian.
   - BlastEm: marcador igual que el del original y las vidas bajan (9 → 5 tras varias muertes). **Probada en consola: visto bueno de Jaime el 5-dic («perfecto»).**
   - Sin hacer: objetos en el rollo (rollo vacío) y el parpadeo/sonido de la muerte.
+- **Modo CPC / modo MD (5-dic, decidido por Jaime tras comparar colores en consola):** en `main.c`, **botón C** alterna (`-DTEST_MODO_MD` arranca en MD; por defecto, CPC). **Enviada a la consola; sin commit hasta el visto bueno.**
+  - **Modo CPC (modo 1):** colores del CPC tal cual y la cruceta arriba/abajo también salta (largo/corto), como el original.
+  - **Modo MD (modo 2):** paleta suavizada (cada color 75 % propio y 25 % gris, también sprites y marcador; `suaviza`/`palEstilo`, calculado en ejecución sobre las paletas exportadas) y solo saltan los botones (B largo, A corto).
+  - **Descartado por Jaime:** el sombreado de la mitad baja de la sala (escalón visible). Quitado del código.
+  - Comprobado en BlastEm: arriba pulsado, en MD Abu no salta y en CPC sí; colores distintos en cada modo.
+  - Pendiente: indicar el modo en pantalla y recordarlo (SRAM).
 - `tools/cpc.py`: las 32 tintas hardware y el orden de bits del modo 0. Validada contra la tabla firmware→hardware de la ROM del 6128 (`#0D99`, los 27 colores coinciden).
   - **La tabla de OPA (`cpc_render.HW`) está mal en `#41`, `#48` (negro) y `#43` (magenta pastel) y no tiene `#50`-`#52`.** Lo correcto es blanco, púrpura, amarillo pastel; Profanation 2 usa `#52`. No se ha tocado OPA.
 - `tools/capture_winape.ps1`: abre un `.sna` en WinAPE y captura su ventana (busca la ventana visible más grande: `MainWindowHandle` es la oculta de Delphi). **PrintWindow da negro** incluso con el CPC recién arrancado, y la captura de pantalla no sirve (Windows no deja traer la ventana al frente). Para comprobar en WinAPE, mirarlo a mano.

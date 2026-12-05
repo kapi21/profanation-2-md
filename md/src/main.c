@@ -16,8 +16,9 @@
    Ritmo: la logica va a 50 cuadros por segundo como el original (protaUpdate una vez por cuadro; el prota da un paso
    cada 3). En NTSC (60 Hz) se salta un cuadro de cada 6.
 
-   Mando -> TECLADO0 del original: B y arriba = JOY_UP (salto largo), A y abajo = JOY_DOWN (salto corto), izquierda y
-   derecha = JOY_LEFT/JOY_RIGHT. Start = pausa. */
+   Mando -> TECLADO0 del original: B (y arriba en modo CPC) = JOY_UP (salto largo), A (y abajo en modo CPC) = JOY_DOWN
+   (salto corto), izquierda y
+   derecha = JOY_LEFT/JOY_RIGHT. Start = pausa. C = cambia de modo CPC/MD (ver mas abajo). */
 
 #define ROOM_Y      2                       /* fila de tiles donde empieza la zona de juego */
 #define ABU_TILE    (TILE_USER_INDEX + ROOM_TILE_COUNT)
@@ -35,20 +36,48 @@ extern u16 msu_drv(void);
 static u8 palPending;                       /* paleta (PAL_*) por poner; 255 = ninguna */
 static bool pal2Pending;                    /* PAL2 (marcador): una vez, no se toca en los fundidos */
 
-static void palSet(u8 n) { palPending = n; }
+static u8 palActual;                        /* ultima paleta (PAL_*) pedida: para repintarla al cambiar de modo */
+
+/* Modo de juego (boton C): CPC o MD. Cambia los controles y los colores:
+   - Modo CPC: la cruceta arriba/abajo tambien salta (salto largo/corto, como el original) y los colores del CPC tal cual.
+   - Modo MD: solo saltan los botones (B largo, A corto) y paleta suavizada (cada color 75% propio y 25% gris). */
+static bool modoMD;
+
+/* Color de MD 0BGR (niveles 0-7 por canal en los bits 1-3, 5-7 y 9-11) -> mezcla 75% propio, 25% gris */
+static u16 suaviza(u16 c)
+{
+    u16 r = (c >> 1) & 7, g = (c >> 5) & 7, b = (c >> 9) & 7;
+    u16 l = (r * 3 + g * 6 + b + 5) / 10;
+    r = (r * 3 + l + 2) / 4;
+    g = (g * 3 + l + 2) / 4;
+    b = (b * 3 + l + 2) / 4;
+    return (b << 9) | (g << 5) | (r << 1);
+}
+
+static void palEstilo(u16 *dst, const u16 *src)   /* modo MD: suavizada; modo CPC: tal cual */
+{
+    for (u16 i = 0; i < 16; i++) dst[i] = modoMD ? suaviza(src[i]) : src[i];
+}
+
+static void palSet(u8 n) { palPending = n; palActual = n; }
 
 static void frameEnd(void)
 {
     SYS_doVBlankProcess();
     if (palPending != 255)
     {
-        PAL_setPalette(PAL0, pal_fondo[palPending], CPU);
-        PAL_setPalette(PAL1, pal_sprites[palPending], CPU);
+        u16 p[16];
+        palEstilo(p, pal_fondo[palPending]);
+        PAL_setPalette(PAL0, p, CPU);
+        palEstilo(p, pal_sprites[palPending]);
+        PAL_setPalette(PAL1, p, CPU);
         palPending = 255;
     }
     if (pal2Pending)
     {
-        PAL_setPalette(PAL2, marcador_palette, CPU);
+        u16 p[16];
+        palEstilo(p, marcador_palette);
+        PAL_setPalette(PAL2, p, CPU);
         pal2Pending = FALSE;
     }
 }
@@ -153,12 +182,12 @@ static void protaDraw(bool visible)
                       TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, ABU_TILE + f * 4), 0);
 }
 
-/* Mando -> TECLADO0 */
+/* Mando -> TECLADO0. En modo MD la cruceta arriba/abajo no hace nada: solo saltan A y B. */
 static u8 teclado(u16 pad)
 {
     u8 t = 0;
-    if (pad & (BUTTON_UP | BUTTON_B)) t |= 1 << JOY_UP;
-    if (pad & (BUTTON_DOWN | BUTTON_A)) t |= 1 << JOY_DOWN;
+    if (pad & (modoMD ? BUTTON_B : (BUTTON_UP | BUTTON_B))) t |= 1 << JOY_UP;
+    if (pad & (modoMD ? BUTTON_A : (BUTTON_DOWN | BUTTON_A))) t |= 1 << JOY_DOWN;
     if (pad & BUTTON_LEFT) t |= 1 << JOY_LEFT;
     if (pad & BUTTON_RIGHT) t |= 1 << JOY_RIGHT;
     return t;
@@ -237,6 +266,11 @@ int main(bool hardReset)
     /* SYS_reset() no pone a cero las estaticas: reiniciar aqui todo el estado */
     palPending = 255;
     pal2Pending = FALSE;
+#ifdef TEST_MODO_MD
+    modoMD = TRUE;
+#else
+    modoMD = FALSE;
+#endif
     estado = FUNDIDO;
     fase = 0;
     cuenta = FADE_CUADROS[0];
@@ -265,6 +299,12 @@ int main(bool hardReset)
     {
         u16 pad = READ_PAD();
         if ((pad & BUTTON_START) && !(padAnt & BUTTON_START)) pausa = !pausa;
+        if ((pad & BUTTON_C) && !(padAnt & BUTTON_C))        /* C: modo CPC <-> modo MD */
+        {
+            modoMD = !modoMD;
+            palPending = palActual;
+            pal2Pending = TRUE;
+        }
         padAnt = pad;
 
         if (!pausa)
