@@ -28,3 +28,9 @@ __pycache__/
 herramientas/bin/
 # Compilacion del original (referencia CPC)
 ref/out/
+
+# Material del original y accesos directos sueltos (sin licencia: no se sube)
+games/
+images/
+*.dsk
+*.lnk
