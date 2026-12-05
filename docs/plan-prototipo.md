@@ -1,6 +1,6 @@
 # Plan: prototipo 1 (primera pantalla del templo en Mega Drive)
 
-_Aprobado por Jaime el 2026-12-05. Pasos 1 a 5 hechos (ver HANDOFF)._
+_Aprobado por Jaime el 2026-12-05. Pasos 1 a 6 hechos (prototipo 1 completo) (ver HANDOFF)._
 
 **Objetivo:** una ROM que se carga en la EverDrive y muestra la primera pantalla del templo (`pantalla1_zona1`) con sus colores, con Abu andando, cayendo y saltando (corto y largo) como en el original, con los controles decididos (HANDOFF).
 
@@ -31,7 +31,7 @@ _Aprobado por Jaime el 2026-12-05. Pasos 1 a 5 hechos (ver HANDOFF)._
 3. ✅ **Trazas de referencia del prota.** 13 secuencias, ~950 pasos de `Update_Prota` (entrada/salida). `tools/trace_prota.py`: secuencias de teclas en el emulador (andar, caer, salto corto y largo, a los dos lados, contra paredes) → X, Y, estado y frame de animación en cada paso. Se guardan fuera de git.
 4. ✅ **Módulo `md/src/prota.c` sin SGDK** (996/996 pasos iguales al original). (`HOST_TEST`): port de `Update_Prota`, `Puedo_Ir_*`, `Estado_*` y las tablas de salto. **Prueba en PC:** reproduce las trazas del paso 3 paso a paso.
 5. ✅ **ROM 2: Abu se mueve.** Visto bueno en consola el 5-dic. Sprite exportado (`tools/export_md_abu.py`), mando → `TECLADO0`, prueba con `TEST_PAD` en BlastEm y luego en consola. Start = pausa.
-6. (Opcional) Marcador fijo en el plano A con PAL2.
+6. ✅ Marcador fijo en el plano A con PAL2 (vidas incluidas). Visto bueno en consola el 5-dic.
 
 ## Riesgos
 - **El emulador de Python no va al ciclo** (sin esperas de memoria del CPC). El ritmo «un paso cada ~3 fotogramas» lo marcan las interrupciones, así que debería valer, pero hay que confirmarlo con WinAPE o con un vídeo del original. Por eso las pruebas comparan **por pasos del prota**, no por fotogramas.

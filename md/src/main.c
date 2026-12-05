@@ -2,13 +2,16 @@
 #include "test.h"
 #include "room_data.h"
 #include "abu_data.h"
+#include "marcador_data.h"
 #include "prota.h"
 
 /* Profanation 2 MD - prototipo 1, paso 5: la primera pantalla del templo con Abu moviéndose (md/src/prota.c).
 
    Pantalla H32 (256x224). La zona de juego del original son 128x128 pixeles de modo 0 (doble de ancho): 256x128 en la
-   MD, 32x16 tiles, en el plano B a partir de la fila de tiles 2 (debajo ira el marcador). Abu es el sprite 0 del VDP
-   (16x16, PAL1). Datos: room_data.c (tools/export_md_room.py) y abu_data.c (tools/export_md_abu.py), fuera de git.
+   MD, 32x16 tiles, en el plano B a partir de la fila de tiles 2 (debajo, el marcador). Abu es el sprite 0 del VDP
+   (16x16, PAL1). El marcador (imagen de 32x8 tiles con el logo, el icono de Abu y el rollo de los objetos, sin objetos
+   todavia) va en el plano A debajo, con PAL2 y las vidas en su casilla. Datos: room_data.c, abu_data.c y marcador_data.c
+   (tools/export_md_*.py), fuera de git.
 
    Ritmo: la logica va a 50 cuadros por segundo como el original (protaUpdate una vez por cuadro; el prota da un paso
    cada 3). En NTSC (60 Hz) se salta un cuadro de cada 6.
@@ -18,6 +21,8 @@
 
 #define ROOM_Y      2                       /* fila de tiles donde empieza la zona de juego */
 #define ABU_TILE    (TILE_USER_INDEX + ROOM_TILE_COUNT)
+#define MARC_TILE   (ABU_TILE + ABU_FRAMES * 2 * 4)
+#define MARC_Y      (ROOM_Y + ROOM_H)       /* fila de tiles donde empieza el marcador */
 
 /* Driver MSU-MD de Krikzz (src/msu_drv.s, MIT): 0 = hay MSU-MD. Se llama siempre, aunque no haya musica en CD:
    con el driver arrancado, la Mega EverDrive Pro sigue atendiendo el USB y megalink carga una ROM nueva
@@ -28,6 +33,7 @@ extern u16 msu_drv(void);
 
 /* Escribir la CRAM solo justo despues del vblank (con el haz dibujando salen puntos en consola real) */
 static u8 palPending;                       /* paleta (PAL_*) por poner; 255 = ninguna */
+static bool pal2Pending;                    /* PAL2 (marcador): una vez, no se toca en los fundidos */
 
 static void palSet(u8 n) { palPending = n; }
 
@@ -39,6 +45,11 @@ static void frameEnd(void)
         PAL_setPalette(PAL0, pal_fondo[palPending], CPU);
         PAL_setPalette(PAL1, pal_sprites[palPending], CPU);
         palPending = 255;
+    }
+    if (pal2Pending)
+    {
+        PAL_setPalette(PAL2, marcador_palette, CPU);
+        pal2Pending = FALSE;
     }
 }
 
@@ -62,6 +73,28 @@ static void roomDraw(u16 r)
         }
         VDP_setTileMapDataRow(BG_B, row, ROOM_Y + y, 0, ROOM_W, CPU);
     }
+}
+
+/* Marcador: imagen fija en el plano A. La casilla de las vidas lleva el digito (marcador_map ya trae el de 9). */
+static u8 vidasPintadas;
+
+static void marcadorVidas(u8 vidas)
+{
+    vidasPintadas = vidas;
+    VDP_setTileMapXY(BG_A, TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + vidas),
+                     MARCADOR_VIDAS_COL, MARC_Y + MARCADOR_VIDAS_FILA);
+}
+
+static void marcadorDraw(void)
+{
+    static u16 row[MARCADOR_W];
+    for (u16 y = 0; y < MARCADOR_H; y++)
+    {
+        for (u16 x = 0; x < MARCADOR_W; x++)
+            row[x] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_map[y * MARCADOR_W + x]);
+        VDP_setTileMapDataRow(BG_A, row, MARC_Y + y, 0, MARCADOR_W, CPU);
+    }
+    pal2Pending = TRUE;
 }
 
 /* ---------------------------------------------------------------- prota */
@@ -203,6 +236,7 @@ int main(bool hardReset)
 
     /* SYS_reset() no pone a cero las estaticas: reiniciar aqui todo el estado */
     palPending = 255;
+    pal2Pending = FALSE;
     estado = FUNDIDO;
     fase = 0;
     cuenta = FADE_CUADROS[0];
@@ -217,8 +251,11 @@ int main(bool hardReset)
 
     VDP_loadTileData(room_tiles, TILE_USER_INDEX, ROOM_TILE_COUNT, CPU);
     VDP_loadTileData(abu_tiles, ABU_TILE, ABU_FRAMES * 2 * 4, CPU);
+    VDP_loadTileData(marcador_tiles, MARC_TILE, MARCADOR_TILE_COUNT, CPU);
     roomDraw(0);
+    marcadorDraw();
     protaInit();
+    marcadorVidas(prota.vidas);
     palSet(PAL_NEGRO);                      /* la partida empieza con el fadein de Pinta_Pantalla */
 
     u16 padAnt = 0;
@@ -237,6 +274,7 @@ int main(bool hardReset)
             if (!IS_PAL_SYSTEM && ++ciclo == 6) { ciclo = 0; toca = FALSE; }
             if (toca) logica(teclado(pad));
         }
+        if (prota.vidas != vidasPintadas) marcadorVidas(prota.vidas);
         /* el original no pinta al prota mientras cambia de pantalla ni durante el repintado */
         protaDraw(estado == JUGANDO && !(prota.checks & (1 << CHECK_CAMBIO)));
         VDP_updateSprites(1, DMA);
