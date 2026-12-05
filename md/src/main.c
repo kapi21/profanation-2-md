@@ -1,44 +1,57 @@
 #include <genesis.h>
 #include "test.h"
 #include "room_data.h"
+#include "abu_data.h"
+#include "prota.h"
 
-/* Profanation 2 MD - prototipo 1, paso 2: la primera pantalla del templo, fija.
+/* Profanation 2 MD - prototipo 1, paso 5: la primera pantalla del templo con Abu moviéndose (md/src/prota.c).
 
    Pantalla H32 (256x224). La zona de juego del original son 128x128 pixeles de modo 0 (doble de ancho): 256x128 en la
-   MD, 32x16 tiles. Va en el plano B a partir de la fila de tiles 2 (16 lineas de borde arriba); debajo ira el marcador
-   (8 filas). Datos: md/src/room_data.c, generado por tools/export_md_room.py (fuera de git). */
+   MD, 32x16 tiles, en el plano B a partir de la fila de tiles 2 (debajo ira el marcador). Abu es el sprite 0 del VDP
+   (16x16, PAL1). Datos: room_data.c (tools/export_md_room.py) y abu_data.c (tools/export_md_abu.py), fuera de git.
 
-#define ROOM_Y      2       /* fila de tiles donde empieza la zona de juego */
+   Ritmo: la logica va a 50 cuadros por segundo como el original (protaUpdate una vez por cuadro; el prota da un paso
+   cada 3). En NTSC (60 Hz) se salta un cuadro de cada 6.
+
+   Mando -> TECLADO0 del original: B y arriba = JOY_UP (salto largo), A y abajo = JOY_DOWN (salto corto), izquierda y
+   derecha = JOY_LEFT/JOY_RIGHT. Start = pausa. */
+
+#define ROOM_Y      2                       /* fila de tiles donde empieza la zona de juego */
+#define ABU_TILE    (TILE_USER_INDEX + ROOM_TILE_COUNT)
 
 /* Driver MSU-MD de Krikzz (src/msu_drv.s, MIT): 0 = hay MSU-MD. Se llama siempre, aunque no haya musica en CD:
    con el driver arrancado, la Mega EverDrive Pro sigue atendiendo el USB y megalink carga una ROM nueva
    con el juego en marcha. Comprobar que msu_drv aparece en out/symbol.txt. */
 extern u16 msu_drv(void);
 
-/* Paletas: escribir la CRAM solo justo despues del vblank (con el haz dibujando salen puntos en consola real) */
-static u16 palPending[16];
-static bool palDirty;
+/* ---------------------------------------------------------------- paletas */
 
-static void palSet(const u16 *pal)
-{
-    memcpy(palPending, pal, sizeof(palPending));
-    palDirty = TRUE;
-}
+/* Escribir la CRAM solo justo despues del vblank (con el haz dibujando salen puntos en consola real) */
+static u8 palPending;                       /* paleta (PAL_*) por poner; 255 = ninguna */
+
+static void palSet(u8 n) { palPending = n; }
 
 static void frameEnd(void)
 {
     SYS_doVBlankProcess();
-    if (palDirty)
+    if (palPending != 255)
     {
-        PAL_setPalette(PAL0, palPending, CPU);
-        palDirty = FALSE;
+        PAL_setPalette(PAL0, pal_fondo[palPending], CPU);
+        PAL_setPalette(PAL1, pal_sprites[palPending], CPU);
+        palPending = 255;
     }
 }
 
-/* Pinta la pantalla r (indice en room_data) en el plano B */
+/* Fundido de entrada (fadein, H Pantallas-Tiles.asm): TINTAS_NEGRO, TINTAS_JUEGO4..1, TINTAS_JUEGO, con una espera
+   corta entre pasos (espera_mucho, unos 27 ms). Cuadros por paso medidos en el emulador, aproximados. */
+static const u8 FADE_PASOS[] = {PAL_NEGRO, 2, 3, 4, 5, PAL_JUEGO};
+static const u8 FADE_CUADROS[] = {2, 1, 2, 1, 2, 0};
+
+/* ---------------------------------------------------------------- pantalla */
+
 static void roomDraw(u16 r)
 {
-    static u16 row[ROOM_W];             /* static: la DMA del plano se hace despues */
+    static u16 row[ROOM_W];                 /* static: la DMA del plano se hace despues */
     const u16 *map = room_maps[r];
     for (u16 y = 0; y < ROOM_H; y++)
     {
@@ -51,6 +64,137 @@ static void roomDraw(u16 r)
     }
 }
 
+/* ---------------------------------------------------------------- prota */
+
+static Prota protaBck;                      /* Bck_Sprite0 / Rst_Sprite0 */
+
+/* Inicializa_Sprite del prota (H Ppal.asm): (y,x) = (0,8), DSPR_PROTA_ANDAR con 7 frames, 4x16, mirando a la
+   derecha, sin camino y CHECKS a 0. Luego Bck_Sprite0 y 9 vidas. */
+static void protaInit(void)
+{
+    memset(&prota, 0, sizeof(prota));
+    prota.id = 0;
+    prota.x = prota.antx = 8;
+    prota.y = prota.anty = 0;
+    prota.dspr = DSPR_ANDAR;
+    prota.spr = 7;
+    prota.spr_a = 0;
+    prota.ancho = 4;
+    prota.alto = 16;
+    prota.mirada = DERECHA;
+    prota.path = NULL;
+    prota.checks = 0;
+    protaBck = prota;
+    prota.vidas = 9;
+
+    memset(&mundo, 0, sizeof(mundo));
+    mundo.dificultad = 2;
+    mundo.durezas = room_durezas[0];
+    memcpy(mundo.nav, room_nav[0], 4);
+}
+
+/* Rst_Sprite0: vuelve la posicion y la animacion de la copia (las CHECKS y la mirada se quedan) */
+static void protaRestaura(void)
+{
+    prota.id = protaBck.id;
+    prota.ancho = protaBck.ancho;
+    prota.alto = protaBck.alto;
+    prota.x = protaBck.x;
+    prota.y = protaBck.y;
+    prota.dspr = protaBck.dspr;
+    prota.spr = protaBck.spr;
+    prota.spr_a = protaBck.spr_a;
+}
+
+static void protaDraw(bool visible)
+{
+    if (!visible)
+    {
+        VDP_setSpriteFull(0, -32, -32, SPRITE_SIZE(2, 2), 0, 0);
+        return;
+    }
+    u16 f = 0;
+    if (prota.dspr < DSPR_NUM) f = abu_anim[prota.dspr][prota.spr_a];
+    if (prota.mirada == IZQUIERDA) f += ABU_FRAMES;
+    VDP_setSpriteFull(0, prota.x * 4, ROOM_Y * 8 + prota.y, SPRITE_SIZE(2, 2),
+                      TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, ABU_TILE + f * 4), 0);
+}
+
+/* Mando -> TECLADO0 */
+static u8 teclado(u16 pad)
+{
+    u8 t = 0;
+    if (pad & (BUTTON_UP | BUTTON_B)) t |= 1 << JOY_UP;
+    if (pad & (BUTTON_DOWN | BUTTON_A)) t |= 1 << JOY_DOWN;
+    if (pad & BUTTON_LEFT) t |= 1 << JOY_LEFT;
+    if (pad & BUTTON_RIGHT) t |= 1 << JOY_RIGHT;
+    return t;
+}
+
+/* ---------------------------------------------------------------- juego */
+
+/* Muerte (myInt2 + Pinta_Pantalla con CHECK_MUERTE): Rst_Sprite0, una vida menos, tintas blancas mientras se
+   repinta la pantalla (unos 11 cuadros medidos en el emulador), fadein y el prota vuelve a la posicion de la copia
+   con CHECKS a 0. Si no quedan vidas el original va al final (OUTTRO); aqui, de momento, vuelven a ser 9.
+   El cambio de pantalla (CHECK_CAMBIO sin muerte) aun no existe en el prototipo: se trata igual, sin quitar vida. */
+enum { JUGANDO, BLANCO, FUNDIDO };
+static u8 estado, fase, cuenta;
+
+static void empiezaMuerte(bool muerte)
+{
+    protaRestaura();
+    if (muerte)
+    {
+        prota.vidas--;
+        if (prota.vidas == 0) prota.vidas = 9;
+        palSet(PAL_BLANCO);
+        estado = BLANCO;
+        cuenta = 11;
+    }
+    else
+    {
+        palSet(PAL_NEGRO);
+        estado = FUNDIDO;
+        fase = 0;
+        cuenta = FADE_CUADROS[0];
+    }
+}
+
+static void logica(u8 tec)
+{
+    switch (estado)
+    {
+    case JUGANDO:
+        mundo.teclado0 = tec;
+        protaUpdate();
+        if (prota.checks & (1 << CHECK_MUERTE)) empiezaMuerte(TRUE);
+        else if (prota.checks & (1 << CHECK_CAMBIO)) empiezaMuerte(FALSE);
+        break;
+    case BLANCO:
+        if (--cuenta == 0)
+        {
+            fase = 0;
+            cuenta = FADE_CUADROS[0];
+            palSet(FADE_PASOS[0]);
+            estado = FUNDIDO;
+        }
+        break;
+    case FUNDIDO:
+        if (cuenta) { cuenta--; break; }
+        fase++;
+        palSet(FADE_PASOS[fase]);
+        cuenta = FADE_CUADROS[fase];
+        if (FADE_PASOS[fase] == PAL_JUEGO)
+        {
+            prota.checks = 0;
+            mundo.pas_interrupcion = 0;     /* fin_ppse */
+            estado = JUGANDO;
+        }
+        break;
+    }
+    mundo.pas_interrupcion++;               /* salir_myInt5: uno por cuadro */
+}
+
 int main(bool hardReset)
 {
     (void)hardReset;
@@ -58,22 +202,44 @@ int main(bool hardReset)
     msu_drv();
 
     /* SYS_reset() no pone a cero las estaticas: reiniciar aqui todo el estado */
-    palDirty = FALSE;
+    palPending = 255;
+    estado = FUNDIDO;
+    fase = 0;
+    cuenta = FADE_CUADROS[0];
 
     VDP_setScreenWidth256();
     VDP_setWindowHPos(FALSE, 0);
     VDP_clearPlane(WINDOW, TRUE);
     VDP_clearPlane(BG_A, TRUE);
     VDP_clearPlane(BG_B, TRUE);
-    VDP_setBackgroundColor(0);          /* PAL0[0] = negro (tinta 15 del original, ver export_md_room.py) */
+    VDP_setBackgroundColor(0);              /* PAL0[0] = negro (tinta 15 del original, ver export_md_room.py) */
+    VDP_resetSprites();
 
     VDP_loadTileData(room_tiles, TILE_USER_INDEX, ROOM_TILE_COUNT, CPU);
+    VDP_loadTileData(abu_tiles, ABU_TILE, ABU_FRAMES * 2 * 4, CPU);
     roomDraw(0);
-    palSet(room_palette);
+    protaInit();
+    palSet(PAL_NEGRO);                      /* la partida empieza con el fadein de Pinta_Pantalla */
 
+    u16 padAnt = 0;
+    bool pausa = FALSE;
+    u8 ciclo = 0;
     while (TRUE)
     {
-        (void)READ_PAD();
+        u16 pad = READ_PAD();
+        if ((pad & BUTTON_START) && !(padAnt & BUTTON_START)) pausa = !pausa;
+        padAnt = pad;
+
+        if (!pausa)
+        {
+            /* 50 pasos de logica por segundo: en NTSC se salta uno de cada 6 cuadros */
+            bool toca = TRUE;
+            if (!IS_PAL_SYSTEM && ++ciclo == 6) { ciclo = 0; toca = FALSE; }
+            if (toca) logica(teclado(pad));
+        }
+        /* el original no pinta al prota mientras cambia de pantalla ni durante el repintado */
+        protaDraw(estado == JUGANDO && !(prota.checks & (1 << CHECK_CAMBIO)));
+        VDP_updateSprites(1, DMA);
         frameEnd();
     }
     return 0;

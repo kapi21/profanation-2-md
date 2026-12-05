@@ -7,7 +7,8 @@
   el índice 0 de la MD: el tile 0 vacío del VDP sirve de fondo.
 - Mapa: 32x16 celdas por pantalla, u16 = índice de tile (desde 0) | bit 11 si va en espejo (hflip del VDP).
   En la ROM se suma TILE_USER_INDEX y la paleta.
-- Durezas: 32x16 bytes con la dureza lógica (0 vacío, 1 total, 2 matan, 3 objeto), leída como Lee_Durezas.
+- Durezas: 32x16 bytes con la dureza lógica (0 vacío, 1 total, 2 matan, 3 objeto), leída como Lee_Durezas, y
+  MAPA_DUREZAS tal cual (128 bytes, el formato que lee md/src/prota.c).
 - Paleta: TINTAS_JUEGO (la única del juego; TINTAS_JUEGO1-4 son los pasos del fundido) al nivel de MD más cercano.
 
 Los datos salen del port de Pinta_Pantalla (tools/profa_pantallas.py), comprobado contra el original con
@@ -71,7 +72,7 @@ def main():
     indice = {}                                    # (juego, tile) -> índice
     fondo = tile_md(np.full((8, 4), TINTA_FONDO, np.uint8))
     tiles.append(fondo)
-    mapas, durezas, navs = [], [], []
+    mapas, durezas, navs, crudas = [], [], [], []
     for n in pantallas:
         p = pinta_pantalla(mem, sym, n)
         if p.fuera_rejilla:
@@ -91,6 +92,7 @@ def main():
         mapas.append(mapa)
         durezas.append([dureza(p.durezas, col, fila) for fila in range(16) for col in range(32)])
         navs.append(p.nav)
+        crudas.append(list(p.durezas))
         # comprobación: decodificar lo exportado y comparar con el port
         dec = np.zeros((128, 256), np.uint8)
         for fila in range(16):
@@ -118,6 +120,7 @@ def main():
         f.write('extern const u8 room_nav[ROOM_COUNT][4];           // izq, der, arr, aba (255 = nada)\n')
         f.write('extern const u16 room_maps[ROOM_COUNT][ROOM_W * ROOM_H];   // tile | 0x800 = espejo\n')
         f.write('extern const u8 room_hard[ROOM_COUNT][ROOM_W * ROOM_H];    // 0 vacío, 1 total, 2 matan, 3 objeto\n')
+        f.write('extern const u8 room_durezas[ROOM_COUNT][128];     // MAPA_DUREZAS del original (para prota.c)\n')
         f.write('\n#endif\n')
     with open(os.path.join(SRC, 'room_data.c'), 'w', encoding='utf-8') as f:
         f.write('// Generado por tools/export_md_room.py: no editar (datos del original, fuera de git)\n')
@@ -139,6 +142,9 @@ def main():
             f.write('  {\n')
             for fila in range(16): f.write('    %s,\n' % ','.join(str(v) for v in d[fila * 32:fila * 32 + 32]))
             f.write('  },\n')
+        f.write('};\n\n')
+        f.write('const u8 room_durezas[ROOM_COUNT][128] = {\n')
+        for d in crudas: f.write('  {%s},\n' % ','.join(str(v) for v in d))
         f.write('};\n')
     print('%d tiles; paleta %s' % (len(tiles), ' '.join('%03X' % c for c in paleta)))
     print('escrito md/src/room_data.c/.h')

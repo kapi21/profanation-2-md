@@ -15,7 +15,7 @@ _Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git l
 | Izquierda / derecha | Andar | cursores / joystick |
 | A | Salto corto (con dirección, en diagonal) | abajo (`PATH_SALTO_*_CORTO`) |
 | B | Salto largo (con dirección, en diagonal) | arriba (`PATH_SALTO_*`) |
-| Arriba / abajo | Por decidir: dejar el salto largo/corto del original o nada | arriba / abajo |
+| Arriba / abajo | Salto largo / corto, como el original (provisional: pendiente de que Jaime lo confirme) | arriba / abajo |
 | C | Mapa (extra de la versión MD; el original no tiene) | — |
 | Start | Pausa | ESC |
 
@@ -53,10 +53,20 @@ _Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git l
   - Falta en las trazas: cambio de pantalla (bit CAMBIO) y objetos; quedan fuera del prototipo.
 - **Prota portado (paso 4 del plan, 5-dic):** `md/src/prota.c/.h`, sin SGDK. Port de `Update_Prota`, `Haz_Camino`, `Estado_*`, `Puedo_Ir_*`, `Lee_Durezas`, `Siguiente_Sprite` y `Ajusta_Sprite` con la misma estructura: una función por etiqueta. Los saltos entre rutinas (`JP salir2_UP` desde una rutina llamada, `JP inicio_UP` desde `Siguiente_Sprite_EA`) se reproducen como llamada + return.
   - `py -3.11 tools/export_md_prota.py` → `md/src/prota_data.c/.h` (tablas `PATH_SALTO_*` leídas de la memoria del original, fuera de git) y `ref/out/trazas/trazas.txt`.
-  - `md	estsun.bat` → `test_prota`: **996 de 996 pasos idénticos al original** (todas las trazas), más pruebas sueltas de `Lee_Durezas`, del semáforo y de `Ajusta_Sprite`; esta última no la ejercita ninguna traza porque en la pantalla 1 todo va de 8 en 8. Comprobado que la prueba detecta errores metidos a propósito.
+  - `md	ests
+un.bat` → `test_prota`: **996 de 996 pasos idénticos al original** (todas las trazas), más pruebas sueltas de `Lee_Durezas`, del semáforo y de `Ajusta_Sprite`; esta última no la ejercita ninguna traza porque en la pantalla 1 todo va de 8 en 8. Comprobado que la prueba detecta errores metidos a propósito.
   - **Ritmo:** el original llama a `Update_Prota` una vez por cuadro (`myInt0`) y `Pas_Interrupcion` sube 1 por cuadro (`myInt5`): un paso del prota cada 3 cuadros (16,7 por segundo). En las trazas los pasos van cada ~3,3 «fotogramas» del emulador porque este no va al ciclo, pero `Pas_Interrupcion` sube exactamente 3 por paso.
   - Fallo del original que se respeta: al aterrizar, `CALL NZ,Toca_FX` (SND_SUELO) no llama nunca, porque la bandera Z viene del `BIT CHECK_AGACHAR` anterior. El sonido de aterrizar no suena.
   - `ProtaMundo` lleva las variables globales del original (`TECLADO0`, `Pas_Interrupcion`, semáforo, navegación, `MAPA_DUREZAS`…). `mundo.fx` = último efecto pedido; `mundo.tablas` cuenta los `salir2_UP` (en el original marcan el sprite para redibujar).
+- **ROM 2 (paso 5 del plan, 5-dic):** `md/src/main.c` con Abu moviéndose sobre la pantalla 1 (`prota.c`). **Probada en consola: visto bueno de Jaime el 5-dic («se ve perfecto»).**
+  - `py -3.11 tools/export_md_abu.py` → `md/src/abu_data.c/.h` (fuera de git): 23 frames por lado (16×16, 4 tiles en orden de columnas, PAL1 con tinta i = índice i y la 0 transparente), las 8 animaciones (frame por `_SPR_A`) y las paletas de `TINTAS_BLANCO`, `TINTAS_NEGRO` y `TINTAS_JUEGO4..0` para PAL0 (con el cambio 0/15) y PAL1. Vista previa en `ref/out/md_previa/abu.png`.
+  - Filas de los frames intercaladas: `Imprime_Sprite_Pantalla` pinta la fila 2k en la línea k y la 2k+1 en la k+8. Los de la izquierda están en `+OFFSET_SPRITES`. **Comprobado en el emulador: 214 de 214 dibujos de Abu iguales** (VRAM al volver de `Imprime_Sprite_Pantalla` contra el frame pintado con máscara sobre el fondo).
+  - **Fallo del original que se respeta:** la tabla de `DSPR_PROTA_SALTAR_CVL` tiene 19 entradas pero el salto llega al frame 19. Ese frame lee la entrada siguiente, el primer frame del pájaro (`DSPR_PAJARO`). Solo se vería si el salto corto en diagonal dura 20 pasos sin aterrizar; en las trazas nunca pasa (máximo 14).
+  - `export_md_room.py` escribe además `room_durezas` (`MAPA_DUREZAS` tal cual, lo que lee `prota.c`).
+  - Mando → `TECLADO0`: B y arriba = salto largo, A y abajo = salto corto (se mantienen los del original mientras Jaime no diga otra cosa), izquierda/derecha. Start = pausa. Lógica a 50 Hz; en NTSC se salta un cuadro de cada 6.
+  - Inicio como `Inicializa_Sprite` + `Bck_Sprite0`: (8,0), `DSPR_ANDAR`, cae hasta el suelo, 9 vidas, con el fadein del principio.
+  - **Muerte** (`myInt2` + `Pinta_Pantalla`): `Rst_Sprite0`, una vida menos, tintas blancas unos 11 cuadros y fadein (negro, `JUEGO4..1`, `JUEGO`). Los cuadros por paso salen del emulador y son aproximados. Abu vuelve con `CHECKS` = 0. Sin vidas, de momento vuelven a ser 9 (el original va al final). Un cambio de pantalla sin muerte (caer por abajo a la pantalla 2) se trata igual, pero sin quitar vida, hasta que haya cambio de pantalla.
+  - BlastEm: Abu quieto en la cornisa en el mismo sitio y con el mismo frame que el original. Con `TEST_PAD` se ve andar, saltar, morir y el fundido.
 - `tools/cpc.py`: las 32 tintas hardware y el orden de bits del modo 0. Validada contra la tabla firmware→hardware de la ROM del 6128 (`#0D99`, los 27 colores coinciden).
   - **La tabla de OPA (`cpc_render.HW`) está mal en `#41`, `#48` (negro) y `#43` (magenta pastel) y no tiene `#50`-`#52`.** Lo correcto es blanco, púrpura, amarillo pastel; Profanation 2 usa `#52`. No se ha tocado OPA.
 - `tools/capture_winape.ps1`: abre un `.sna` en WinAPE y captura su ventana (busca la ventana visible más grande: `MainWindowHandle` es la oculta de Delphi). **PrintWindow da negro** incluso con el CPC recién arrancado, y la captura de pantalla no sirve (Windows no deja traer la ventana al frente). Para comprobar en WinAPE, mirarlo a mano.
