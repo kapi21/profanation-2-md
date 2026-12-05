@@ -1,6 +1,6 @@
 # HANDOFF - Profanation 2 MD (port a Mega Drive)
 
-_Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git local, referencia del original compilada y **jugable en un Z80 emulado** (intro, menú y partida con teclas). **Sin código del port todavía.**_
+_Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git local, referencia del original compilada y **jugable en un Z80 emulado** (intro, menú y partida con teclas). ROM 1 (pantalla fija) probada en consola y lógica del prota portada con pruebas en PC._
 
 ## Estado
 - Port de *Profanation 2: Escape from Abu Simbel* (Amstrad CPC, 2017; 4MHz y LordFred) a Mega Drive con SGDK 2.11.
@@ -51,6 +51,12 @@ _Última sesión: 2026-12-05. Proyecto arrancado en local: plantilla SGDK, git l
   - Pantalla 1: Abu empieza en X=8, Y=40 con pared a la izquierda (andando hacia ella se gira, `MIRADA`=1, y pasa a reposo sin avanzar; saltando contra ella sigue el camino sin moverse en X). Andando a la derecha cae del borde en X=14 y **muere de la caída** al llegar a Y=96 (`CHECKS` `#30`); reaparece en (8,0) cayendo con una vida menos. La reaparición y la animación de muerte no pasan por `Update_Prota`: no están en las trazas.
   - `TECLADO0` no cambia nunca dentro de una llamada. Al acabar un salto `_PATH` se queda con el último camino (hay que copiarlo igual).
   - Falta en las trazas: cambio de pantalla (bit CAMBIO) y objetos; quedan fuera del prototipo.
+- **Prota portado (paso 4 del plan, 5-dic):** `md/src/prota.c/.h`, sin SGDK. Port de `Update_Prota`, `Haz_Camino`, `Estado_*`, `Puedo_Ir_*`, `Lee_Durezas`, `Siguiente_Sprite` y `Ajusta_Sprite` con la misma estructura: una función por etiqueta. Los saltos entre rutinas (`JP salir2_UP` desde una rutina llamada, `JP inicio_UP` desde `Siguiente_Sprite_EA`) se reproducen como llamada + return.
+  - `py -3.11 tools/export_md_prota.py` → `md/src/prota_data.c/.h` (tablas `PATH_SALTO_*` leídas de la memoria del original, fuera de git) y `ref/out/trazas/trazas.txt`.
+  - `md	estsun.bat` → `test_prota`: **996 de 996 pasos idénticos al original** (todas las trazas), más pruebas sueltas de `Lee_Durezas`, del semáforo y de `Ajusta_Sprite`; esta última no la ejercita ninguna traza porque en la pantalla 1 todo va de 8 en 8. Comprobado que la prueba detecta errores metidos a propósito.
+  - **Ritmo:** el original llama a `Update_Prota` una vez por cuadro (`myInt0`) y `Pas_Interrupcion` sube 1 por cuadro (`myInt5`): un paso del prota cada 3 cuadros (16,7 por segundo). En las trazas los pasos van cada ~3,3 «fotogramas» del emulador porque este no va al ciclo, pero `Pas_Interrupcion` sube exactamente 3 por paso.
+  - Fallo del original que se respeta: al aterrizar, `CALL NZ,Toca_FX` (SND_SUELO) no llama nunca, porque la bandera Z viene del `BIT CHECK_AGACHAR` anterior. El sonido de aterrizar no suena.
+  - `ProtaMundo` lleva las variables globales del original (`TECLADO0`, `Pas_Interrupcion`, semáforo, navegación, `MAPA_DUREZAS`…). `mundo.fx` = último efecto pedido; `mundo.tablas` cuenta los `salir2_UP` (en el original marcan el sprite para redibujar).
 - `tools/cpc.py`: las 32 tintas hardware y el orden de bits del modo 0. Validada contra la tabla firmware→hardware de la ROM del 6128 (`#0D99`, los 27 colores coinciden).
   - **La tabla de OPA (`cpc_render.HW`) está mal en `#41`, `#48` (negro) y `#43` (magenta pastel) y no tiene `#50`-`#52`.** Lo correcto es blanco, púrpura, amarillo pastel; Profanation 2 usa `#52`. No se ha tocado OPA.
 - `tools/capture_winape.ps1`: abre un `.sna` en WinAPE y captura su ventana (busca la ventana visible más grande: `MainWindowHandle` es la oculta de Delphi). **PrintWindow da negro** incluso con el CPC recién arrancado, y la captura de pantalla no sirve (Windows no deja traer la ventana al frente). Para comprobar en WinAPE, mirarlo a mano.
