@@ -43,7 +43,7 @@ void malosCargaSala(u8 n)
         m->anim = d->anim;
         m->upd = d->upd;
         m->activo = 1;                  // Actualiza_Tabla_INT_cfp / _UPD / _isp
-        m->visible = 1;
+        m->visible = d->upd != UPD_PINCHOS_INI;    // los pinchos no se ven hasta que salen (ver pinchosIni)
     }
 }
 
@@ -181,6 +181,27 @@ static void gotaFin(Malo *m)
     m->desp = 0;
 }
 
+// Update_Pinchos_Ini: espera ICAD llamadas con los pinchos escondidos (no pinta nada: el original solo los dibuja en
+// Update_Pinchos, incluido el ultimo paso, y la siguiente vez borra el fondo sin volver a pintarlos) y empieza a salir (CHECK_MATA)
+static void pinchosIni(Malo *m)
+{
+    m->visible = 0;                     // sin Actualiza_Tabla_INT_*: se restaura el fondo y no se vuelve a pintar
+    if (m->cad) { m->cad--; return; }
+    m->cad = m->icad;
+    m->upd = UPD_PINCHOS;
+    m->checks |= 1 << CHECK_MATA;
+}
+
+// Update_Pinchos: anima SPR + 1 pasos; al volver al principio dejan de matar y vuelven a esperar
+static void pinchos(Malo *m)
+{
+    m->visible = 1;
+    siguienteSprite(m);
+    if (m->spr_a != 0) return;
+    m->checks &= (u8)~(1 << CHECK_MATA);
+    m->upd = UPD_PINCHOS_INI;
+}
+
 void malosUpdateUno(Malo *m)
 {
     switch (m->upd)
@@ -190,6 +211,8 @@ void malosUpdateUno(Malo *m)
     case UPD_GOTA_INI: gotaIni(m); break;
     case UPD_GOTA: gotaCae(m); break;
     case UPD_GOTA_FIN: gotaFin(m); break;
+    case UPD_PINCHOS_INI: pinchosIni(m); break;
+    case UPD_PINCHOS: pinchos(m); break;
     case UPD_PIEDRA: updatePiedra(m); break;
     case UPD_PIEDRA_CAYENDO: updatePiedraCayendo(m); break;
     default: break;

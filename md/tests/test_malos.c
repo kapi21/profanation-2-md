@@ -80,7 +80,7 @@ static int igualesS(const Malo *m, const unsigned *v)
            m->mirada == v[6] && m->checks == v[7] && m->idesp == v[8];
 }
 
-static void sincroniza(const LineaS *l, const int *vivo)
+static void sincroniza(const LineaS *l, const int *vivo, int alt)
 {
     for (int i = 0; i < 6; i++)
         if (vivo[i])
@@ -89,7 +89,9 @@ static void sincroniza(const LineaS *l, const int *vivo)
             malos[i].x = (u8)v[0]; malos[i].y = (u8)v[1]; malos[i].spr = (u8)v[2]; malos[i].spr_a = (u8)v[3];
             malos[i].desp = (u8)v[4]; malos[i].cad = (u8)v[5]; malos[i].mirada = (u8)v[6]; malos[i].checks = (u8)v[7];
             malos[i].idesp = (u8)v[8];
-            if (malos[i].upd >= UPD_GOTA_INI)       // la rutina activa de la gota se deduce de SPR (2, 0 o 10)
+            if (malos[i].upd >= UPD_PINCHOS_INI)    // pinchos: SPR_A != 0 -> saliendo; sin CHECK_MATA -> esperando; con MATA y SPR_A 0 no se distingue (alt)
+                malos[i].upd = v[3] != 0 ? UPD_PINCHOS : !(v[7] & (1 << CHECK_MATA)) ? UPD_PINCHOS_INI : (alt >> i) & 1 ? UPD_PINCHOS : UPD_PINCHOS_INI;
+            else if (malos[i].upd >= UPD_GOTA_INI)  // la rutina activa de la gota se deduce de SPR (2, 0 o 10)
             {
                 malos[i].upd = v[2] == 2 ? UPD_GOTA_INI : v[2] == 0 ? UPD_GOTA : UPD_GOTA_FIN;
                 malos[i].anim = v[2] == 2 ? ANIM_GOTA_INI : v[2] == 0 ? ANIM_GOTA : ANIM_GOTA_FIN;
@@ -110,11 +112,12 @@ static int fase(int n, int s, int nl, const LineaS *ls, const int *vivo)
         // un fotograma con interrupciones perdidas (Pas_Interrupcion no sube 1) y el siguiente no se cuentan
         if ((u8)(l->pas - a->pas) != 1 || (k >= 2 && (u8)(a->pas - ls[k - 2].pas) != 1)) continue;
         int bien = 0;
+        for (int alt = 0; alt < 64 && !bien; alt++)     // alt: bit i = SPRITEi+1 ambiguo es Update_Pinchos
         for (int cuenta = 6; cuenta >= 1 && !bien; cuenta--)         // normalmente 6; con interrupciones perdidas, menos
             for (int off = 0; off < 6 && !bien; off++)
             {
                 malosCargaSala((u8)n);
-                sincroniza(a, vivo);
+                sincroniza(a, vivo, alt);
                 u8 pas = (u8)a->pas;
                 for (int j = 0; j < cuenta; j++)
                 {

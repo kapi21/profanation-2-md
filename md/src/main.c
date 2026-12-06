@@ -169,7 +169,7 @@ static void modoDraw(void)
 }
 
 /* Modo desarrollo (extra de la MD, no esta en el original): START mantenido 3 segundos lo activa o lo quita.
-   - God mode: las durezas que matan son pared (mundo.invulnerable, ver prota.c).
+   - God mode: las durezas que matan son pared (mundo.invulnerable, ver prota.c) y los enemigos no matan.
    - START + izquierda/derecha: pantalla anterior/siguiente de las exportadas. Abu entra por arriba en la misma X.
    - Indicador en la fila de abajo (la del modo CPC/MD): «DEV» a la izquierda y «PANT nn» a la derecha.
    Mientras START esta pulsado el juego se para; la pausa se hace al soltarlo, si no se ha usado para otra cosa. */
@@ -526,8 +526,8 @@ static void logica(u8 tec)
         mundo.teclado0 = tec;
         protaUpdate();
         objTocaObjeto(prota.x, prota.y, prota.ancho, prota.alto);   /* Prota_Toca_Objeto */
-        if (malosChoque(room_numbers[roomActual], prota.x, prota.y, prota.ancho, prota.alto))   /* myInt2 */
-            prota.checks |= 1 << CHECK_MUERTE;
+        if (malosChoque(room_numbers[roomActual], prota.x, prota.y, prota.ancho, prota.alto) && !mundo.invulnerable)   /* myInt2 */
+            prota.checks |= 1 << CHECK_MUERTE;      /* en modo desarrollo (god mode) los enemigos no matan, pero siguen activando las piedras */
         malosUpdate(mundo.pas_interrupcion);                        /* myInt3-5 */
         if (prota.checks & (1 << CHECK_MUERTE)) empiezaMuerte();
         else if (prota.checks & (1 << CHECK_CAMBIO)) empiezaCambio();

@@ -1,6 +1,6 @@
 """Exporta los enemigos de las pantallas y sus gráficos a datos de Mega Drive (md/src/malos_data.c/.h, fuera de git).
 
-Tipos portados (TIPOS): la piedra que se deshace (Update_Piedra), la gota (Update_Gota_*) y la familia de patrulla (Update_Malo_Px y
+Tipos portados (TIPOS): la piedra que se deshace (Update_Piedra), la gota (Update_Gota_*), los pinchos (Update_Pinchos*) y la familia de patrulla (Update_Malo_Px y
 Update_Malo_Px_Wait); el resto se exporta con upd = UPD_NADA (sin actualizar, dibujar ni chocar) hasta que se porten.
 
 - Enemigos por pantalla (Coge_Supersprites): hasta 6 (SPRITE1-6) en el orden de los datos, con Y, X, IDESP, ICAD y el tipo.
@@ -35,7 +35,8 @@ UPD_PX = ['PAJARO_DERECHA', 'HACHA_DERECHA', 'LAPIDA_DERECHA', 'LAPIDA_ABAJO', '
           'RAYO_VERTICAL', 'SERPIENTE_DERECHA', 'SERPIENTE_IZQUIERDA', 'MOMIA_DERECHA', 'MOMIA_IZQUIERDA',
           'ESCORPION_DERECHA', 'ESCORPION_IZQUIERDA']
 UPD_PXWAIT = ['ARANA', 'PIRANA']
-TIPOS = {'TIPO_PIEDRA': 'UPD_PIEDRA', 'TIPO_GOTA': 'UPD_GOTA_INI'}                          # tipo -> rutina _UPD portada (el resto: UPD_NADA)
+TIPOS = {'TIPO_PIEDRA': 'UPD_PIEDRA', 'TIPO_GOTA': 'UPD_GOTA_INI',
+         'TIPO_PINCHOS': 'UPD_PINCHOS_INI'}                          # tipo -> rutina _UPD portada (el resto: UPD_NADA)
 TIPOS.update({'TIPO_' + n: 'UPD_PX' for n in UPD_PX})
 TIPOS.update({'TIPO_' + n: 'UPD_PXWAIT' for n in UPD_PXWAIT})
 CHECK_SIM = 0x80                                               # CHECK_SIMETRIA en CHECKS

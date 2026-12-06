@@ -18,6 +18,8 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **Las gotas.** Se forman, caen, salpican y vuelven a empezar, con el mismo ritmo que el original; el sonido de la gota se pide pero aún no suena. Un detalle del original: los sprites de 8 líneas se pintan seguidos, no intercalados como los de 16. Con ellas van 176 de los 220 enemigos de las salas 1-54; faltan pinchos y flechas.
 
+**Los pinchos.** Salen, matan mientras dura la animación, bajan y se esconden. Un detalle que se vio en el original: en reposo no se ven en absoluto; el juego solo los dibuja mientras salen y bajan, y en el turno siguiente borra el fondo sin volver a pintarlos. El modo desarrollo ahora también hace invulnerable a Abu frente a los enemigos. Quedan las flechas.
+
 **Estado al cerrar.** Probado en consola. Pruebas en PC: prota 996/996, objetos 78/78, enemigos 15/15.
 
 **Siguiente.** El resto de enemigos y jugar la zona 2.
