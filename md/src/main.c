@@ -10,6 +10,8 @@
 #include "statics_data.h"
 #include "sound.h"
 #include "opciones.h"
+#include "textos.h"
+#include "fuente_data.h"
 
 /* Profanation 2 MD - prototipo 1, paso 5: la primera pantalla del templo con Abu moviéndose (md/src/prota.c).
 
@@ -33,6 +35,7 @@
 #define MALO_TILE   (MARC_TILE + MARCADOR_TILE_COUNT)   /* fotogramas de los enemigos (malos_data) */
 #define PUERTA_TILE (MALO_TILE + MALOS_TILE_COUNT)   /* Scroll_Puerta: el bloque de la puerta */
 #define PUERTA_MAX  64                      /* tiles del bloque (la puerta del puzle 13: 4x14) */
+#define FUENTE_TILE (PUERTA_TILE + PUERTA_MAX)  /* tipografia del juego (fuente_data, textos.c) */
 #define MARC_Y      (ROOM_Y + ROOM_H)       /* fila de tiles donde empieza el marcador */
 
 /* Driver MSU-MD de Krikzz (src/msu_drv.s, MIT): 0 = hay MSU-MD. Se llama siempre, aunque no haya musica en CD:
@@ -155,15 +158,23 @@ static void marcadorDraw(void)
 #define MODO_Y      (MARC_Y + MARCADOR_H)
 #define MODO_X      12
 
+/* Texto con la tipografia del juego en el plano A (PAL2, como el marcador); los caracteres que no tiene, en blanco */
+static void textoA(u8 col, u8 fila, const char *s)
+{
+    static u16 row[32];                     /* static: la DMA del plano se hace despues */
+    u8 n = 0;
+    for (; s[n] && col + n < 32; n++)
+    {
+        u16 t = textoTile(s[n]);
+        if (t == TEXTO_NO_HAY) t = textoTile(' ');
+        row[n] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, FUENTE_TILE + t);
+    }
+    if (n) VDP_setTileMapDataRow(BG_A, row, fila, col, n, CPU);
+}
+
 static void modoDraw(void)
 {
-    static const u8 CPC[8] = {LETRA_M, LETRA_O, LETRA_D, LETRA_O, LETRA_ESPACIO, LETRA_C, LETRA_P, LETRA_C};
-    static const u8 MD[8] = {LETRA_M, LETRA_O, LETRA_D, LETRA_O, LETRA_ESPACIO, LETRA_M, LETRA_D, LETRA_ESPACIO};
-    static u16 row[8];                      /* static: la DMA del plano se hace despues */
-    const u8 *t = opt.colores ? MD : CPC;
-    for (u16 i = 0; i < 8; i++)
-        row[i] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[t[i]]);
-    VDP_setTileMapDataRow(BG_A, row, MODO_Y, MODO_X, 8, CPU);
+    textoA(MODO_X, MODO_Y, opt.colores ? "modo md " : "modo cpc");
 }
 
 /* Modo desarrollo (extra de la MD, no esta en el original): START mantenido 3 segundos lo activa o lo quita.
@@ -178,19 +189,12 @@ static u8 roomActual;                       /* indice en room_data de la pantall
 
 static void devDraw(void)
 {
-    static const u8 DEV[3] = {LETRA_D, LETRA_E, LETRA_V};
-    static const u8 PANT[5] = {LETRA_P, LETRA_A, LETRA_N, LETRA_T, LETRA_ESPACIO};
-    static u16 dev[3], pant[7];             /* static: la DMA del plano se hace despues */
-    u16 vacio = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[LETRA_ESPACIO]);
-    for (u16 i = 0; i < 3; i++)
-        dev[i] = devMode ? TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[DEV[i]]) : vacio;
-    for (u16 i = 0; i < 5; i++)
-        pant[i] = devMode ? TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[PANT[i]]) : vacio;
+    char pant[8] = "pant 00";
     u8 n = room_numbers[roomActual];
-    pant[5] = devMode ? TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + n / 10) : vacio;   /* digitos: tiles 0-9 */
-    pant[6] = devMode ? TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + n % 10) : vacio;
-    VDP_setTileMapDataRow(BG_A, dev, MODO_Y, DEV_X, 3, CPU);
-    VDP_setTileMapDataRow(BG_A, pant, MODO_Y, PANT_X, 7, CPU);
+    pant[5] = '0' + n / 10;
+    pant[6] = '0' + n % 10;
+    textoA(DEV_X, MODO_Y, devMode ? "dev" : "   ");
+    textoA(PANT_X, MODO_Y, devMode ? pant : "       ");
 }
 
 #ifdef TEST_PUZ2
@@ -200,7 +204,7 @@ static void puz2Debug(void)
     static u16 d[10];
     u8 v = obj.variante & 3;
     d[0] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + v);
-    d[1] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[LETRA_ESPACIO]);
+    d[1] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, FUENTE_TILE + textoTile(' '));
     for (u8 i = 0; i < 4; i++)
     {
         bool p3 = room_numbers[roomActual] == 39;
@@ -532,13 +536,10 @@ static void finFundido(void)
    menu y los textos. */
 static void finalProvisional(u8 tec)
 {
-    static const u8 END[3] = {LETRA_E, LETRA_N, LETRA_D};
-    static u16 row[3];
     static u8 suelta;
     if (!suelta)
     {
-        for (u8 i = 0; i < 3; i++) row[i] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[END[i]]);
-        VDP_setTileMapDataRow(BG_A, row, MODO_Y, 14, 3, CPU);
+        textoA(14, MODO_Y, "end");
         suelta = 1;
     }
     else if (suelta == 1 && !tec) suelta = 2;                   /* hay que soltar y volver a pulsar */
@@ -642,6 +643,7 @@ opCarga();
     VDP_loadTileData(abu_tiles, ABU_TILE, ABU_FRAMES * 2 * 4, CPU);
     VDP_loadTileData(marcador_tiles, MARC_TILE, MARCADOR_TILE_COUNT, CPU);
     VDP_loadTileData(malos_tiles, MALO_TILE, MALOS_TILE_COUNT, CPU);
+    VDP_loadTileData(fuente_tiles, FUENTE_TILE, FUENTE_TILE_COUNT, CPU);
     objPintaTile = objTile;
     objPintaMarcador = objTileMarcador;
     objAnimPuerta = animPuerta;
