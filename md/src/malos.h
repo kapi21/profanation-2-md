@@ -6,8 +6,9 @@
 //   myInt0: el prota.  myInt2: choque del prota con SPRITE1-6 (rectangles_collide).
 //   myInt3/4/5: un enemigo cada una: SPRITE1-3 si Pas_Interrupcion es impar, SPRITE4-6 si es par. Al final de myInt5,
 //   Pas_Interrupcion + 1. Cada enemigo se actualiza, pues, un fotograma de cada dos.
-// De momento solo está la piedra que se deshace (TIPO_PIEDRA); los demás tipos se cargan como MALO_NULO (sin actualizar,
-// dibujar ni chocar) hasta portarlos.
+// Portados: la piedra que se deshace (Update_Piedra) y la patrulla (Update_Malo_Px y Update_Malo_Px_Wait: pájaro, hacha,
+// bola, lápida, anillo, rayo, serpiente, momia, escorpión, cuca, araña y pirana). Los demás tipos se cargan con
+// UPD_NADA (sin actualizar, dibujar ni chocar) hasta portarlos.
 #pragma once
 #ifdef HOST_TEST
 #include <stdint.h>
@@ -21,23 +22,25 @@ typedef int16_t s16; typedef uint16_t u16; typedef uint8_t u8; typedef int32_t s
 #define CHECK_ACTIVAR       5           // bits de _CHECKS de los enemigos (H Constantes.asm)
 #define CHECK_MATA          6
 #define CHECK_SIMETRIA      7
-#define ABAJO_MALO          3           // _MIRADA: DERECHA 0, IZQUIERDA 1, ARRIBA 2, ABAJO 3
+#define DERECHA_MALO        0           // _MIRADA: DERECHA 0, IZQUIERDA 1, ARRIBA 2, ABAJO 3
+#define IZQUIERDA_MALO      1
+#define ARRIBA_MALO         2
+#define ABAJO_MALO          3
 
-enum { MALO_NULO = 0, MALO_PIEDRA };    // tipo portado (la rutina _UPD de su TIPO_*)
-enum { UPD_NADA = 0, UPD_PIEDRA, UPD_PIEDRA_CAYENDO };
-enum { ANIM_PIEDRA = 0, ANIM_PIEDRA_FIN };
+enum { UPD_NADA = 0, UPD_PIEDRA, UPD_PIEDRA_CAYENDO, UPD_PX, UPD_PXWAIT };   // la rutina _UPD (los ANIM_*, en malos_data.h)
 
 typedef struct                          // un enemigo en los datos de la pantalla (6 bytes + cabecera de su TIPO_*)
 {
     u8 y, x, idesp, icad;
     u8 ancho, alto, spr, mirada, checks;
-    u8 tipo;
+    u8 upd;                             // rutina _UPD inicial (UPD_NADA = tipo sin portar)
+    u8 anim;                            // animación inicial (_DSPR)
 } MaloDef;
 
 typedef struct                          // SPRITE1-6 (LONG_SPRITES = 22 bytes en el original)
 {
     u8 id, ancho, alto, x, antx, y, anty;
-    u8 anim;                            // _DSPR (ANIM_*)
+    u8 anim;                            // _DSPR (animación de malos_data)
     u8 spr, spr_a;
     u8 upd;                             // _UPD (UPD_*)
     u8 mirada, idesp, desp, checks, adesp, icad, cad;
@@ -57,10 +60,11 @@ bool malosChoque(u8 pantalla, u8 x, u8 y, u8 ancho, u8 alto);
 
 // myInt3-5: actualiza SPRITE1-3 o SPRITE4-6 según la paridad de Pas_Interrupcion (antes de sumarle 1)
 void malosUpdate(u8 pas_interrupcion);
+void malosUpdateInt(u8 nint, u8 pas_interrupcion);   // una sola de myInt3-5 (nint 0-2), para las pruebas
 
 // Rutinas sueltas, para las pruebas
 void malosUpdateUno(Malo *m);
 
 // muere_por_puzzle: activa los enemigos SPRITE2, 3 y 5 (pieza mala del puzle de la pantalla 13)
 void malosActivaPuzzle13(void);
-u8 maloFrame(const Malo *m);            // fotograma del gráfico (0-5) que toca pintar
+u8 maloFrame(const Malo *m);            // fotograma del gráfico (malos_data) que toca pintar (mirando a la izquierda o no)

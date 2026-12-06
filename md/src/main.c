@@ -28,8 +28,8 @@
 #define ROOM_Y      2                       /* fila de tiles donde empieza la zona de juego */
 #define ABU_TILE    (TILE_USER_INDEX + ROOM_TILE_COUNT)
 #define MARC_TILE   (ABU_TILE + ABU_FRAMES * 2 * 4)
-#define MALO_TILE   (MARC_TILE + MARCADOR_TILE_COUNT)   /* piedra: 6 fotogramas de 3x2 tiles */
-#define PUERTA_TILE (MALO_TILE + PIEDRA_FRAMES * PIEDRA_TILES_FRAME)   /* Scroll_Puerta: el bloque de la puerta */
+#define MALO_TILE   (MARC_TILE + MARCADOR_TILE_COUNT)   /* fotogramas de los enemigos (malos_data) */
+#define PUERTA_TILE (MALO_TILE + MALOS_TILE_COUNT)   /* Scroll_Puerta: el bloque de la puerta */
 #define PUERTA_MAX  64                      /* tiles del bloque (la puerta del puzle 13: 4x14) */
 #define MARC_Y      (ROOM_Y + ROOM_H)       /* fila de tiles donde empieza el marcador */
 
@@ -274,8 +274,8 @@ static void protaDraw(bool visible)
                       TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, ABU_TILE + f * 4), 1);
 }
 
-/* Enemigos: sprites 1-6 del VDP (SPRITE1-6), detras de Abu. Solo la piedra por ahora (24x16, PAL1 como en el original:
-   la tinta 0 transparente). La piedra desaparece al acabar de caer. */
+/* Enemigos: sprites 1-6 del VDP (SPRITE1-6), detras de Abu. Piedra y patrulla (PAL1 como en el original: la tinta
+   0 transparente; el tamano depende del fotograma). La piedra desaparece al acabar de caer. */
 static void malosDraw(void)
 {
     for (u8 i = 0; i < NUMERO_MALOS; i++)
@@ -287,8 +287,9 @@ static void malosDraw(void)
             VDP_setSpriteFull(i + 1, -32, -32, SPRITE_SIZE(3, 2), 0, link);
             continue;
         }
-        VDP_setSpriteFull(i + 1, m->x * 4, ROOM_Y * 8 + m->y, SPRITE_SIZE(3, 2),
-                          TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, MALO_TILE + maloFrame(m) * PIEDRA_TILES_FRAME), link);
+        u8 f = maloFrame(m);
+        VDP_setSpriteFull(i + 1, m->x * 4, ROOM_Y * 8 + m->y, SPRITE_SIZE(malo_frame_w[f], malo_frame_h[f]),
+                          TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, MALO_TILE + malo_frame_tile[f]), link);
     }
 }
 
@@ -610,7 +611,7 @@ int main(bool hardReset)
     VDP_loadTileData(room_tiles, TILE_USER_INDEX, ROOM_TILE_COUNT, CPU);
     VDP_loadTileData(abu_tiles, ABU_TILE, ABU_FRAMES * 2 * 4, CPU);
     VDP_loadTileData(marcador_tiles, MARC_TILE, MARCADOR_TILE_COUNT, CPU);
-    VDP_loadTileData(piedra_tiles, MALO_TILE, PIEDRA_FRAMES * PIEDRA_TILES_FRAME, CPU);
+    VDP_loadTileData(malos_tiles, MALO_TILE, MALOS_TILE_COUNT, CPU);
     objPintaTile = objTile;
     objPintaMarcador = objTileMarcador;
     objAnimPuerta = animPuerta;

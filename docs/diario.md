@@ -14,6 +14,8 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **Las piedras.** Observando el original se vio que la piedra desmoronada, al acabar de caer, desaparece; el port la dejaba parada en pantalla. Corregido.
 
+**Enemigos de patrulla.** Se han portado los enemigos que van y vienen (pájaro, hacha, bola, lápida, anillo, rayo, serpiente, momia, escorpión, cuca, araña y pirana): una sola rutina del original, con movimiento horizontal o vertical y, en la araña y la pirana, una pausa en cada giro. Los gráficos se sacan de la memoria del original, incluida la versión espejada para mirar a la izquierda, y los 4456 dibujos comprobados en el emulador salen iguales. El movimiento se ha comparado fotograma a fotograma con el original en las trece salas de la zona 1. Quedan gotas, pinchos y flechas.
+
 **Estado al cerrar.** Probado en consola. Pruebas en PC: prota 996/996, objetos 78/78, enemigos 15/15.
 
 **Siguiente.** El resto de enemigos y jugar la zona 2.

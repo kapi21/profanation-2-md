@@ -6,7 +6,6 @@
 
 #define DUREZAS_TOTAL       136
 #define SND_PLATAFORMA      5
-#define IZQUIERDA_MALO      1
 
 Malo malos[NUMERO_MALOS];
 
@@ -39,12 +38,9 @@ void malosCargaSala(u8 n)
             m->x = (u8)(m->x + m->idesp);
         }
         m->checks = d->checks;
-        if (m->ancho == 0) continue;    // TIPO_NULO: sin banderas
-        switch (d->tipo)
-        {
-        case MALO_PIEDRA: m->anim = ANIM_PIEDRA; m->upd = UPD_PIEDRA; break;
-        default: continue;              // TODO: tipos aún sin portar
-        }
+        if (m->ancho == 0 || d->upd == UPD_NADA) continue;    // TIPO_NULO o tipo aún sin portar: sin banderas
+        m->anim = d->anim;
+        m->upd = d->upd;
         m->activo = 1;                  // Actualiza_Tabla_INT_cfp / _UPD / _isp
         m->visible = 1;
     }
@@ -112,34 +108,80 @@ static void updatePiedraCayendo(Malo *m)
     objAsignaDureza((u8)(m->y - 3), (u8)((m->x + 4) * 4), 0xFF, 0);
 }
 
+// Update_Malo_Px_Wait: sin ICAD entre pasos (se mueve en cada llamada) pero en cada giro espera ICAD llamadas; el
+// fotograma cambia siempre. Update_Malo_Px: un paso (y fotograma) cada ICAD+1 llamadas, sin espera en los giros.
+// Horizontal 1 línea de X por paso, vertical 2 de Y. La dirección es MIRADA; DESP va de 0 a IDESP.
+static void patrulla(Malo *m, bool espera)
+{
+    if (m->cad)
+    {
+        m->cad--;
+        if (espera) siguienteSprite(m);
+        return;
+    }
+    if (!espera)
+    {
+        siguienteSprite(m);
+        m->cad = m->icad;
+    }
+    switch (m->mirada)
+    {
+    default:
+    case DERECHA_MALO:
+        if (m->idesp == m->desp) { m->mirada = IZQUIERDA_MALO; if (espera) m->cad = m->icad; }
+        else { m->desp++; m->x++; }
+        break;
+    case IZQUIERDA_MALO:
+        if (m->desp == 0) { m->mirada = DERECHA_MALO; if (espera) m->cad = m->icad; }
+        else { m->desp--; m->x--; }
+        break;
+    case ARRIBA_MALO:
+        if (m->desp == 0) { m->mirada = ABAJO_MALO; if (espera) m->cad = m->icad; }
+        else { m->desp = (u8)(m->desp - 2); m->y = (u8)(m->y - 2); }
+        break;
+    case ABAJO_MALO:
+        if (m->idesp == m->desp) { m->mirada = ARRIBA_MALO; if (espera) m->cad = m->icad; }
+        else { m->desp = (u8)(m->desp + 2); m->y = (u8)(m->y + 2); }
+        break;
+    }
+    if (espera) siguienteSprite(m);
+}
+
 void malosUpdateUno(Malo *m)
 {
     switch (m->upd)
     {
+    case UPD_PX: patrulla(m, false); break;
+    case UPD_PXWAIT: patrulla(m, true); break;
     case UPD_PIEDRA: updatePiedra(m); break;
     case UPD_PIEDRA_CAYENDO: updatePiedraCayendo(m); break;
     default: break;
     }
 }
 
-void malosUpdate(u8 pas_interrupcion)
+// myInt3, myInt4 o myInt5 (nint 0, 1 o 2): un enemigo, SPRITE1-3 con Pas_Interrupcion impar y SPRITE4-6 con par
+void malosUpdateInt(u8 nint, u8 pas_interrupcion)
 {
-    u8 i0 = (pas_interrupcion & 1) ? 0 : 3;
-    for (u8 i = i0; i < i0 + 3; i++)
-    {
-        Malo *m = &malos[i];
-        if (!m->activo) continue;
-        malosUpdateUno(m);
-        m->antx = m->x;
-        m->anty = m->y;
-        m->adesp = m->desp;
-    }
+    Malo *m = &malos[nint + ((pas_interrupcion & 1) ? 0 : 3)];
+    if (!m->activo) return;
+    malosUpdateUno(m);
+    m->antx = m->x;
+    m->anty = m->y;
+    m->adesp = m->desp;
 }
 
+void malosUpdate(u8 pas_interrupcion)
+{
+    for (u8 n = 0; n < 3; n++) malosUpdateInt(n, pas_interrupcion);
+}
+
+// Imprime_Sprite_Pantalla: sin CHECK_SIMETRIA, mirando a la izquierda o arriba se usa el fotograma de +OFFSET_SPRITES
 u8 maloFrame(const Malo *m)
 {
-    if (m->anim == ANIM_PIEDRA_FIN) return dspr_piedra_fin[m->spr_a < 26 ? m->spr_a : 25];
-    return dspr_piedra[0];
+    u16 n = (u16)(anim_ini[m->anim + 1] - anim_ini[m->anim]);
+    u16 i = anim_ini[m->anim] + (m->spr_a < n ? m->spr_a : n - 1);
+    bool izq = !(m->checks & (1 << CHECK_SIMETRIA)) && (m->mirada == IZQUIERDA_MALO || m->mirada == ARRIBA_MALO);
+    return izq ? anim_izq[i] : anim_der[i];
 }
 
 // muere_por_puzzle (pieza mala del puzle 13): SPRITE2, SPRITE3 y SPRITE5 reciben CHECK_ACTIVAR

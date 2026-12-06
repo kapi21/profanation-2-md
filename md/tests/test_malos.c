@@ -3,6 +3,7 @@
 // original, grabada fotograma a fotograma (Pas_Interrupcion, campos del sprite y MAPA_DUREZAS).
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 #include "malos.h"
 #include "malos_data.h"
 #include "objetos.h"
@@ -60,12 +61,130 @@ static void traza(int n)
     CHECK(total > 100 && mal == 0 && durMal == 0, "traza piedra%d", n);
 }
 
+
+// Trazas de las salas (tools/trace_malos.py): la línea -1 es el estado de SPRITE1-6 al salir de Pinta_Pantalla (tal como
+// lo deja Coge_Supersprites) y cada línea siguiente, el de después de un fotograma, con Abu parado. Se compara cada
+// enemigo portado: primero la carga (malosCargaSala) y luego malosUpdate con el Pas_Interrupcion de antes de cada fotograma.
+typedef struct { int k; unsigned pas; unsigned v[6][9]; } LineaS;   // x y spr spr_a desp cad mirada checks idesp
+
+static int leeLineaS(FILE *f, LineaS *l)
+{
+    if (fscanf(f, "%d %u", &l->k, &l->pas) != 2) return 0;
+    for (int i = 0; i < 6; i++) for (int j = 0; j < 9; j++) if (fscanf(f, "%u", &l->v[i][j]) != 1) return 0;
+    return 1;
+}
+
+static int igualesS(const Malo *m, const unsigned *v)
+{
+    return m->x == v[0] && m->y == v[1] && m->spr == v[2] && m->spr_a == v[3] && m->desp == v[4] && m->cad == v[5] &&
+           m->mirada == v[6] && m->checks == v[7] && m->idesp == v[8];
+}
+
+static void sincroniza(const LineaS *l, const int *vivo)
+{
+    for (int i = 0; i < 6; i++)
+        if (vivo[i])
+        {
+            const unsigned *v = l->v[i];
+            malos[i].x = (u8)v[0]; malos[i].y = (u8)v[1]; malos[i].spr = (u8)v[2]; malos[i].spr_a = (u8)v[3];
+            malos[i].desp = (u8)v[4]; malos[i].cad = (u8)v[5]; malos[i].mirada = (u8)v[6]; malos[i].checks = (u8)v[7];
+            malos[i].idesp = (u8)v[8];
+        }
+}
+
+// Cada fotograma se prueba por separado, partiendo del estado de la traza en la linea anterior: el emulador no cuenta
+// los estados de espera del CPC, pierde interrupciones cuando un manejador tarda de mas y la fase de las seis
+// interrupciones respecto al fotograma cambia. Se acepta el fotograma si alguna de las 6 fases (interrupcion con la que
+// empieza; Pas_Interrupcion sube al final de myInt5) da el estado de la traza. Devuelve los fotogramas sin ninguna.
+static int fase(int n, int s, int nl, const LineaS *ls, const int *vivo)
+{
+    int malF = 0;
+    for (int k = s; k < nl; k++)
+    {
+        const LineaS *a = &ls[k - 1], *l = &ls[k];
+        // un fotograma con interrupciones perdidas (Pas_Interrupcion no sube 1) y el siguiente no se cuentan
+        if ((u8)(l->pas - a->pas) != 1 || (k >= 2 && (u8)(a->pas - ls[k - 2].pas) != 1)) continue;
+        int bien = 0;
+        for (int cuenta = 6; cuenta >= 1 && !bien; cuenta--)         // normalmente 6; con interrupciones perdidas, menos
+            for (int off = 0; off < 6 && !bien; off++)
+            {
+                malosCargaSala((u8)n);
+                sincroniza(a, vivo);
+                u8 pas = (u8)a->pas;
+                for (int j = 0; j < cuenta; j++)
+                {
+                    int in = (off + j) % 6;
+                    if (in >= 3) malosUpdateInt((u8)(in - 3), pas);
+                    if (in == 5) pas = (u8)(pas + 1);
+                }
+                if (pas != (u8)l->pas) continue;
+                bien = 1;
+                for (int i = 0; i < 6; i++) if (vivo[i] && !igualesS(&malos[i], l->v[i])) bien = 0;
+            }
+        if (!bien)
+        {
+            if (malF < 4) printf("  sala %d fotograma %d: sin ninguna fase que reproduzca el estado (Pas %u -> %u)\n", n, l->k, a->pas, l->pas);
+            malF++;
+        }
+    }
+    return malF;
+}
+
+static void trazaSala(int n)
+{
+    char ruta[64], cab[256];
+    sprintf(ruta, "../../ref/out/trazas/malos_sala%d.txt", n);
+    FILE *f = fopen(ruta, "r");
+    if (!f) { printf("falta %s (tools/trace_malos.py)\n", ruta); fallos++; return; }
+    if (!fgets(cab, sizeof(cab), f)) { fclose(f); return; }
+    static LineaS ls[1024];
+    int nl = 0;
+    while (nl < 1024 && leeLineaS(f, &ls[nl])) nl++;
+    fclose(f);
+    if (nl < 2) { printf("traza vacia %d\n", n); fallos++; return; }
+    for (int i = 0; i < 128; i++) obj.durezas[i] = 0;
+    mundo.durezas = obj.durezas;
+    malosCargaSala((u8)n);
+    int portados = 0, malCarga = 0, mal = 0, total = 0;
+    int vivo[6];
+    const LineaS *ini = &ls[0];
+    for (int i = 0; i < 6; i++)
+    {
+        vivo[i] = malos[i].upd != UPD_NADA;
+        if (!vivo[i]) continue;
+        portados++;
+        if (!igualesS(&malos[i], ini->v[i]))
+        {
+            if (malCarga < 3) printf("  sala %d SPRITE%d carga: port x=%d y=%d spr=%d desp=%d cad=%d mirada=%d chk=%d idesp=%d, original %u %u %u %u %u %u %u %u\n",
+                                     n, i + 1, malos[i].x, malos[i].y, malos[i].spr, malos[i].desp, malos[i].cad, malos[i].mirada, malos[i].checks, malos[i].idesp,
+                                     ini->v[i][0], ini->v[i][1], ini->v[i][2], ini->v[i][4], ini->v[i][5], ini->v[i][6], ini->v[i][7], ini->v[i][8]);
+            malCarga++;
+        }
+    }
+    // el original empieza a actualizar a los enemigos unos fotogramas despues de salir de Pinta_Pantalla (hasta que
+    // pasa algo en la tabla de interrupciones): se arranca desde la linea anterior al primer cambio
+    int s = 1;
+    while (s < nl)
+    {
+        int cambia = 0;
+        for (int i = 0; i < 6; i++) if (vivo[i] && !igualesS(&malos[i], ls[s].v[i])) cambia = 1;
+        if (cambia) break;
+        s++;
+    }
+    // Los primeros fotogramas tras Pinta_Pantalla (fundido) el emulador pierde o repite interrupciones y las fases de
+    // los tres grupos no son regulares: se arranca 40 fotogramas despues, con el estado de la traza.
+    if (s + 40 < nl) s += 40;
+    mal = fase(n, s, nl, ls, vivo); total = nl - s;
+    printf("  sala %2d: %d enemigos portados, carga distinta %d, %d fotogramas, %d enemigos-fotograma distintos\n", n, portados, malCarga, total, mal);
+    CHECK(malCarga == 0 && mal == 0 && (total > 100 || !portados || s >= nl), "traza de la sala %d", n);
+}
+
 int main(void)
 {
     // 1. Datos: la pantalla 1 tiene las piedras en SPRITE2 y SPRITE3
     malosCargaSala(1);
     CHECK(malos[1].activo && malos[2].activo && malos[1].upd == UPD_PIEDRA, "pantalla 1: SPRITE2 y SPRITE3 son piedras");
-    CHECK(!malos[0].activo && !malos[3].activo, "los tipos sin portar no se activan");
+    CHECK(!malos[0].activo, "los tipos sin portar (la gota) no se activan");
     CHECK(malos[1].x == 22 && malos[1].y == 79 && malos[1].ancho == 6 && malos[1].alto == 16 && malos[1].cad == 3,
           "Coge_Supersprites de la piedra (22, 79), 6x16, CAD = ICAD = 3");
 
@@ -104,6 +223,7 @@ int main(void)
     // 5. Las trazas del original, fotograma a fotograma
     traza(2);
     traza(3);
+    for (int n = 1; n <= 13; n++) trazaSala(n);
 
     printf("test_malos: %d de %d pruebas bien\n", pruebas - fallos, pruebas);
     return fallos != 0;
