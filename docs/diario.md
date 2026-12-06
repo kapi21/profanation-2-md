@@ -14,9 +14,13 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **Teletransportes.** Los dos objetos de la sala 17 llevan a Abu a la sala 14, 15 o 16 según qué llaves queden por coger, como en el original. Probado en consola.
 
-**Pendiente de portar.** Los puzles de las salas 26 y 39 con sus cierres y el final de la sala 53; de momento esos objetos no aparecen. Las salas 51 y 52 son idénticas en el original.
+**El puzle 2 (sala 26).** Cuatro tramas que, al tocarlas (con 30 cuadros de margen), cambian el símbolo de encima: diamante, mosca, bombona y cucaracha. Un objeto de cierre comprueba la combinación; si acierta, sube la puerta y Abu pasa a la sala 32 con las dos primeras zonas liberadas, y si falla, muere. La solución es el orden en que aparecen esos símbolos en las salas 14, 19, 22 y 24, y depende de la combinación al azar de la partida. Un detalle del original que no se reproduce: al fallar, el código usa por error la tabla de las tramas como si fuera el objeto y acaba borrando casillas y desactivando un objeto cualquiera; aquí Abu solo muere y puede volver a intentarlo. Probado en consola.
 
-**Siguiente.** Puzles 2 y 3.
+**Una lección de método.** Durante las pruebas se vio que el script que envía la ROM no pasaba las opciones de prueba: las ROM que se mandaban a la consola no arrancaban donde se decía y la combinación salía al azar. Arreglado, y se añade un indicador opcional con los datos del puzle.
+
+**Pendiente de portar.** El puzle 3 (sala 39) y el final (sala 53). Las salas 51 y 52 son idénticas en el original.
+
+**Siguiente.** Puzle 3.
 
 ---
 

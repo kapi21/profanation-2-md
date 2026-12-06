@@ -37,6 +37,8 @@ void objNuevaPartida(void)
 {
     for (u8 i = 0; i < NUMERO_OBJETOS; i++) obj.estado[i] = 1;
     obj.puzzle13 = 0;
+    for (u8 i = 0; i < 4; i++) obj.temp_puzzle2[i] = 1;      // Inicializa_tramas_aleatorias
+    obj.anterior_toque = 0;
     obj.zonas_liberadas = 0;
     obj.marcador[0] = obj.marcador[1] = 0;    // H Ppal.asm: CHECK_MARCADOR0/1 a 0 y los dos huecos con dstile_fp
     pintaMarcador(STILE_FP, MARCADOR_COL0);
@@ -103,7 +105,14 @@ void objScrollPaso(u32 *buf, u8 palabras, u8 d)
     for (u8 i = 0; i < palabras; i++) buf[(u16)d * palabras + i] = 0;
 }
 
-// Ejecuta_Constructores_Statics, con los constructores de la zona 1
+// Objeto_T2_Superior: el supertile que toca (temp_puzzle1x) 32 líneas por encima de la trama, con su sonido
+static void puzzle2Superior(const Static *s)
+{
+    objPintaStile(stile_puzzle2[obj.temp_puzzle2[s->id - 36] - 1], s->x, (u8)(s->y - 32), 0, 0);
+    mundo.fx = SND_SELECCION;
+}
+
+// Ejecuta_Constructores_Statics
 static void constructor(const Static *s)
 {
     switch (s->cons)
@@ -114,6 +123,10 @@ static void constructor(const Static *s)
         break;
     case CONS_TRAMA:                    // Objeto_Trama_Cons / Objeto_TT_Cons: siempre
         objPintaStile(s->stile, s->x, s->y, 0, 1);
+        break;
+    case CONS_T2:                       // Objeto_T2_Cons: la trama y, 32 líneas más arriba, el supertile elegido
+        objPintaStile(s->stile, s->x, s->y, 0, 1);
+        puzzle2Superior(s);
         break;
     case CONS_PUZZLE:                   // Objeto_Puzzle_Cons: el color actual del indicador (*dstilet_puzzle13)
         objPintaStile(stile_colores13[obj.puzzle13], s->x, s->y, 0, 1);
@@ -306,6 +319,37 @@ static void puzzleTrigger(Static *s)
     obj.zonas_liberadas |= 1;
 }
 
+// Objeto_Puzzle2_Trigger (puzzle_parte2): cada toque (con 30 cuadros de margen) pasa la trama al supertile siguiente
+static void puzzle2Trigger(Static *s)
+{
+    if ((u8)(mundo.pas_interrupcion - obj.anterior_toque) < 30) return;
+    obj.anterior_toque = mundo.pas_interrupcion;
+    u8 *t = &obj.temp_puzzle2[s->id - 36];
+    *t = (*t == 4) ? 1 : (u8)(*t + 1);
+    puzzle2Superior(s);
+}
+
+// Objeto_CierraPuzzle2_Trigger: si las cuatro tramas están como pide la combinación, la puerta sube y Abu pasa a la
+// pantalla 32 con las zonas liberadas; si no, muere (muere_OCP2T). En el original, ese final hace además Borro_Objeto e
+// Imprimo_Objeto_Marcador con IY = temp_puzzle11 (la tabla, no el objeto): borra casillas, desactiva un objeto de 1 a 4,
+// pone un dibujo cualquiera en el marcador y deja temp_puzzle11 a 255. Es un fallo suyo y aquí no se reproduce: Abu
+// muere y la combinación se queda como estaba.
+static void cierraPuzzle2(Static *s)
+{
+    (void)s;
+    for (u8 i = 0; i < 4; i++)
+        if (obj.temp_puzzle2[i] != objeto_puzzle11[obj.variante & 3][i])
+        {
+            prota.checks |= 1 << CHECK_MUERTE;
+            return;
+        }
+    Static *p = &obj.st[0];                         // STATIC0 pasa a ser la puerta (TAG 4)
+    p->x = 224; p->y = 8; p->tipo = STA_PUERTA; p->stile = STILE_PUERTA26; p->tag = 4;
+    scrollPuerta(p);
+    saltaPantalla(32, 4, 0x58);
+    obj.zonas_liberadas |= 3;
+}
+
 // Ejecuta_Triggers_Statics
 static void trigger(Static *s)
 {
@@ -324,6 +368,12 @@ static void trigger(Static *s)
         break;
     case TRIG_TRAMAPUZZLE:              // puzle de la pantalla 13
         puzzleTrigger(s);
+        break;
+    case TRIG_PUZZLE2:                  // tramas del puzle 2 (pantalla 26)
+        puzzle2Trigger(s);
+        break;
+    case TRIG_CIERRA2:
+        cierraPuzzle2(s);
         break;
     default:                            // Objeto_Nulo_Trigger / Objeto_Puzzle_Trigger / Objeto_Puerta_Trigger
         break;

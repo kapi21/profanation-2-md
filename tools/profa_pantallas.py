@@ -168,7 +168,7 @@ def nombre_rutina(sym, dir_):
 # Objetos de la zona 2 con supertile al azar (Tramas_PuzzlesP2): id -> pantalla cuyo dstile_pantallaN lo da
 PANT_AZAR2 = {18: 14, 22: 14, 19: 19, 23: 19, 20: 22, 24: 22, 21: 24, 25: 24,
               41: 38, 42: 38, 44: 31, 45: 31, 47: 33, 48: 33, 50: 40, 51: 40}
-SIN_PORTAR = {'OBJETO_T2_CONS', 'OBJETO_T3_CONS', 'FINAL_CONS', 'OBJETO_CIERRAPUZZLE2_TRIGGER',
+SIN_PORTAR = {'OBJETO_T3_CONS', 'FINAL_CONS',
               'OBJETO_CIERRAPUZZLE3_TRIGGER'}                  # puzles 2 y 3 y final: aún no
 
 
@@ -183,7 +183,10 @@ def constructor(mem, sym, p, st, estados):
     """Ejecuta_Constructores_Statics, solo los constructores que usa la zona 1 (si sale otro, error)."""
     c = nombre_rutina(sym, st.cons)
     if c & SIN_PORTAR or nombre_rutina(sym, st.trigger) & SIN_PORTAR: return
-    if 'OBJETO_ALEATORIO_CONS' in c:                  # como el normal, con el supertile al azar
+    if 'OBJETO_T2_CONS' in c:                         # la trama y, 32 líneas más arriba, el supertile del temp (1 al empezar)
+        p.supertile(mem, st.stile, st.x, st.y, objeto=True)
+        p.supertile(mem, w16(mem, sym['TABLA_PUZZLE2']), st.x, st.y - 32)
+    elif 'OBJETO_ALEATORIO_CONS' in c:                  # como el normal, con el supertile al azar
         if estados[st.id]: p.supertile(mem, stile_azar(mem, sym, st, p.variante), st.x, st.y, objeto=True)
     elif 'OBJETO_ALEATORIO_T_CONS' in c:
         p.supertile(mem, stile_azar(mem, sym, st, p.variante), st.x, st.y, objeto=True)

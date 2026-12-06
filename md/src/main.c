@@ -195,6 +195,23 @@ static void devDraw(void)
     VDP_setTileMapDataRow(BG_A, pant, MODO_Y, PANT_X, 7, CPU);
 }
 
+#ifdef TEST_PUZ2
+/* Depuracion del puzle 2: variante, tramas (temp_puzzle11-14) y solucion, como digitos en la fila de abajo */
+static void puz2Debug(void)
+{
+    static u16 d[10];
+    u8 v = obj.variante & 3;
+    d[0] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + v);
+    d[1] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[LETRA_ESPACIO]);
+    for (u8 i = 0; i < 4; i++)
+    {
+        d[2 + i] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + obj.temp_puzzle2[i] % 10);
+        d[6 + i] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + objeto_puzzle11[v][i]);
+    }
+    VDP_setTileMapDataRow(BG_A, d, MODO_Y, 10, 10, CPU);
+}
+#endif
+
 /* El modo se guarda en la SRAM del cartucho (cabecera con "RA"): marca 'PRF1', el modo y su complemento. Se queda el
    ultimo modo elegido. En la EverDrive, volver al menu con reset antes de apagar para que se escriba en la SD. */
 #define SRAM_MARCA  0x50524631UL
@@ -570,6 +587,9 @@ static void logica(u8 tec)
         break;
     }
     mundo.pas_interrupcion++;               /* salir_myInt5: uno por cuadro */
+#ifdef TEST_PUZ2
+    puz2Debug();
+#endif
 }
 
 int main(bool hardReset)

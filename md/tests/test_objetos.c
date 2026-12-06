@@ -233,6 +233,61 @@ int main(void)
           "cuarta pieza: pasa a la pantalla 14");
     CHECK(prota.x == 0x3A && prota.y == 8 && obj.zonas_liberadas == 1 && animN == 1, "posicion de entrada, zona liberada y puerta");
 
+    // 9. Puzle de la pantalla 26 (variante 1: 1, 3, 2, 4): cada toque pasa la trama al supertile siguiente (30 cuadros de
+    //    margen); el cierre mata si no coincide y, si coincide, abre la puerta y pasa a la pantalla 32
+    objNuevaPartida();
+    obj.variante = 1;
+    int r26 = indiceSala(26);
+    memcpy(mapa, room_maps[r26], sizeof(mapa));
+    objCargaSala(26, room_durezas[r26]);
+    CHECK(buscaStatic(36) && buscaStatic(39) && buscaStatic(40), "pantalla 26: tramas 36-39 y cierre 40");
+    CHECK(obj.temp_puzzle2[0] == 1 && obj.temp_puzzle2[3] == 1, "temp_puzzle1x a 1 al empezar");
+    animN = 0;
+    mundo.pas_interrupcion = 100;
+    mundo.check_objeto = BIT_OBJETO; mundo.fx = 0;
+    objTocaObjeto(56 / 4, 56, 4, 16);
+    CHECK(obj.temp_puzzle2[0] == 2 && mundo.fx == 7, "primer toque: 2 y suena");
+    mundo.pas_interrupcion = 110;
+    mundo.check_objeto = BIT_OBJETO;
+    objTocaObjeto(56 / 4, 56, 4, 16);
+    CHECK(obj.temp_puzzle2[0] == 2, "a los 10 cuadros no cuenta");
+    mundo.pas_interrupcion = 130;
+    mundo.check_objeto = BIT_OBJETO;
+    objTocaObjeto(56 / 4, 56, 4, 16);
+    CHECK(obj.temp_puzzle2[0] == 3, "a los 30 cuadros cuenta");
+    for (int i = 0; i < 2; i++)
+    {
+        mundo.pas_interrupcion += 30;
+        mundo.check_objeto = BIT_OBJETO;
+        objTocaObjeto(56 / 4, 56, 4, 16);
+    }
+    CHECK(obj.temp_puzzle2[0] == 1, "tras el 4 vuelve al 1");
+    // cierre (id 40 en x=192, y=40) con la combinacion mala
+    prota.checks = 0;
+    mundo.check_objeto = BIT_OBJETO;
+    objTocaObjeto(192 / 4, 40, 4, 16);
+    CHECK((prota.checks & (1 << CHECK_MUERTE)) && obj.estado[40] == 1 && obj.marcador[0] == 0 && obj.temp_puzzle2[0] == 1,
+          "combinacion mala: muere, el cierre sigue activo y no cambia nada mas");
+    obj.temp_puzzle2[0] = 1; obj.temp_puzzle2[1] = 3; obj.temp_puzzle2[2] = 2; obj.temp_puzzle2[3] = 4;
+    prota.checks = 0;
+    mundo.check_objeto = BIT_OBJETO;
+    objTocaObjeto(192 / 4, 40, 4, 16);
+    CHECK(!(prota.checks & (1 << CHECK_MUERTE)) && mundo.pantalla_siguiente == 32, "tras fallar, la combinacion buena abre");
+    // combinacion buena desde cero
+    objNuevaPartida();
+    obj.variante = 1;
+    memcpy(mapa, room_maps[r26], sizeof(mapa));
+    objCargaSala(26, room_durezas[r26]);
+    static const u8 sol[4] = {1, 3, 2, 4};
+    for (int i = 0; i < 4; i++) obj.temp_puzzle2[i] = sol[i];
+    animN = 0;
+    prota.checks = 1 << CHECK_PATH;
+    mundo.pantalla_siguiente = 0;
+    mundo.check_objeto = BIT_OBJETO;
+    objTocaObjeto(192 / 4, 40, 4, 16);
+    CHECK(!(prota.checks & (1 << CHECK_MUERTE)) && mundo.pantalla_siguiente == 32 && (prota.checks & (1 << CHECK_CAMBIO)) &&
+          prota.x == 4 && prota.y == 0x58 && obj.zonas_liberadas == 3 && animN == 1, "combinacion buena: pantalla 32 y zonas 3");
+
     printf("test_objetos: %d de %d pruebas bien\n", pruebas - fallos, pruebas);
     return fallos != 0;
 }

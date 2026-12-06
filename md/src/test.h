@@ -5,6 +5,7 @@
 //   TEST_DEV          arranca en modo desarrollo (god mode, «DEV» y numero de pantalla; START+izq/der cambia de pantalla)
 //   TEST_DEVSALTOS    mando simulado: START+derecha una vez por segundo (con TEST_DEV, recorre las pantallas)
 //   TEST_VARIANTE=n puzle de colores de las pantallas 4, 8, 9 y 11 (0-3, Pas_Interrupcion & 3) en vez de al azar
+//   TEST_PUZ2        muestra en la fila de abajo variante, tramas y solucion del puzle 2 (pantalla 26)
 //   TEST_LLAVES      las llaves de la zona 1 ya cogidas: tocar una trama abre su puerta
 //   TEST_LOOP        ejemplo: congela el bucle tras el primer frame (para capturas con capture_blastem.ps1)
 // Ideas de Toki y OPA: TEST_SECTION=n (empezar en una seccion), TEST_X/TEST_Y (posicion), invulnerable,
