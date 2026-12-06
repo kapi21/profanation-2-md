@@ -8,4 +8,5 @@ void soundInit(void);                    // PSG, YM2612 y la HInt que lleva el s
 void fxPlay(u8 snd);                     // encola el efecto SND_* del original (1-8); el YM solo se toca desde la HInt
 void songPlay(const SongDef* sg);
 void soundStop(void);
+void soundVolume(u8 musica, u8 fx);       // 0-7 (opciones): 7 = nivel de siempre, 0 = mudo
 #endif

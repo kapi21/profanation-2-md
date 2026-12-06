@@ -7,7 +7,7 @@ Python (OPA_SMS/tools/arkos.py), fotograma a fotograma (50 Hz), y los registros 
   el bit 7 = volver a disparar la nota) + 1 byte de ruido PSG.
   Efectos (SONIDOS de H Data.asm: canal en los bits 7-6 y nota en los 5-0, instrumento = número de SND_*): 4 bytes por
   fotograma (frecuencia u16, TL, ruido).
-La música del menú se deja para cuando haya menú (ocupa unos 38 KB).
+La música del menú (Pro2-Menu.bin, base detectada sola como en check_arkos.py) va igual, con los mismos parches: unos 38 KB.
 
 Uso:  py -3.11 tools/export_md_sound.py
 """
@@ -75,18 +75,22 @@ def main():
     fx = efectos()
     d, n, ini = musica('Pro2-Ingame.bin')
     print('Pro2-Ingame: %d fotogramas (%.1f s), bucle en %d, %d bytes' % (n, n / 50, ini, len(d)))
+    dm, nm, inim = musica('Pro2-Menu.bin')
+    print('Pro2-Menu: %d fotogramas (%.1f s), bucle en %d, %d bytes' % (nm, nm / 50, inim, len(dm)))
     print('efectos (canal, fotogramas):', [(NOMBRES[i], ch, nf) for i, (ch, nf, _) in enumerate(fx)])
     with open(os.path.join(SRC, 'sound_data.h'), 'w', encoding='utf-8') as h:
         h.write('// Generado por tools/export_md_sound.py: no editar (datos del original, fuera de git)\n'
                 '#ifndef SOUND_DATA_H\n#define SOUND_DATA_H\n#include <genesis.h>\n'
                 'typedef struct { const u8* data; u16 frames; u16 loopTo; u8 patch[3]; } SongDef;   // 10 bytes por fotograma\n'
                 'typedef struct { const u8* data; u16 frames; u8 ch; } FxDef;                       // 4 bytes por fotograma\n'
-                '#define NUM_FX %d\nextern const SongDef song_ingame;\nextern const FxDef fxs[NUM_FX];\n'
+                '#define NUM_FX %d\nextern const SongDef song_ingame;\nextern const SongDef song_menu;\nextern const FxDef fxs[NUM_FX];\n'
                 'extern const u8 fxPatch[NUM_FX];\n#endif\n' % len(fx))
     with open(os.path.join(SRC, 'sound_data.c'), 'w', encoding='utf-8') as c:
         c.write('// Generado por tools/export_md_sound.py: no editar (datos del original, fuera de git)\n#include "sound_data.h"\n')
         c.write(carr('song_ingame_data', d))
         c.write('const SongDef song_ingame = { song_ingame_data, %d, %d, {%s} };\n' % (n, ini, SONG_PATCH))
+        c.write(carr('song_menu_data', dm))
+        c.write('const SongDef song_menu = { song_menu_data, %d, %d, {%s} };\n' % (nm, inim, SONG_PATCH))
         for i, (ch, nf, dd) in enumerate(fx): c.write(carr('fx%d_data' % i, dd))
         c.write('const u8 fxPatch[NUM_FX] = {%s};\n' % ','.join(map(str, FX_PATCH)))
         c.write('const FxDef fxs[NUM_FX] = {%s};\n' % ','.join('{fx%d_data,%d,%d}' % (i, nf, ch) for i, (ch, nf, _) in enumerate(fx)))

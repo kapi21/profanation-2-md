@@ -1,5 +1,6 @@
 #include <genesis.h>
 #include "sound.h"
+#include "opciones.h"
 
 // Música: canales FM 1-3 (YM2612, parte 0); efectos: canales FM 4-5 (parte 1); el ruido de ambos, al canal 3 del PSG.
 // Port del reproductor de OPA (sound.c): la HInt (cada 48 líneas) lleva un acumulador que da 50 Hz exactos en PAL y NTSC, y
@@ -43,9 +44,16 @@ void fxPlay(u8 snd)
 
 void songPlay(const SongDef* sg) { sSongStop = FALSE; sSongReq = sg; }
 
-static u8 attNoise(u8 nz)                // el ruido del PSG tal cual (atenuación 15 = callado)
+// Volumen (opciones, 0-7): 7 = los niveles de arriba; cada paso por debajo, TL +4 (tlVolumen) y el ruido 1 de atenuación más
+static volatile u8 vMus = 7, vFx = 7;
+
+void soundVolume(u8 musica, u8 fx) { vMus = musica > 7 ? 7 : musica; vFx = fx > 7 ? 7 : fx; }
+
+static u8 attNoise(u8 nz, u8 vol)        // ruido del PSG: atenuación en el nibble alto (15 = callado)
 {
-    return nz;
+    u8 att = nz >> 4;
+    att = vol == 0 ? 15 : att + (7 - vol) > 15 ? 15 : att + (7 - vol);
+    return (att << 4) | (nz & 15);
 }
 
 static void fmInit(void)
@@ -103,7 +111,7 @@ static void soundTick(void)          // un paso de 50 Hz (lo llama la HInt con u
             const u8* f = m + c * 3;
             u16 fr = f[0] | (f[1] << 8); u8 tl = f[2] & 0x7F; bool retrig = (f[2] & 0x80) != 0;
             const FmPatch* p = &fmPatches[sSong->patch[c]];
-            if (tl != 127) tl = tl > MUSICA_MAS ? tl - MUSICA_MAS : 0;
+            if (tl != 127) tl = tlVolumen(tl > MUSICA_MAS ? tl - MUSICA_MAS : 0, vMus);
             if (tl == 127)
             {
                 if (mKeyed[c]) { YM2612_writeReg(0, 0x28, c); mKeyed[c] = FALSE; }
@@ -121,7 +129,7 @@ static void soundTick(void)          // un paso de 50 Hz (lo llama la HInt con u
                 YM2612_writeReg(0, 0x28, 0xF0 | c); mKeyed[c] = TRUE;
             }
         }
-    if (m) nz = attNoise(m[9]);
+    if (m) nz = attNoise(m[9], vMus);
     // --- efectos (FM + ruido PSG) ---
     for (u8 c = 0; c < 2; c++)
     {
@@ -131,10 +139,14 @@ static void soundTick(void)          // un paso de 50 Hz (lo llama la HInt con u
         const FmPatch* p = &fmPatches[fmPat[c]];
         YM2612_writeReg(1, 0xA4 + c, fr >> 8); YM2612_writeReg(1, 0xA0 + c, fr & 255);
         s16 t2 = p->op[1][1] + tl, t4 = p->op[3][1] + tl;
-        if (tl != 127) { t2 -= fxMas[fmPat[c]]; t4 -= fxMas[fmPat[c]]; }
+        if (tl != 127)                  // fxMas puede pasar del TL de la nota: se resta de la suma, como antes del volumen
+        {
+            s16 v = (s16)tlVolumen(0, vFx) - fxMas[fmPat[c]];      // (7 - vol) * 4, o 127 = mudo
+            t2 += v; t4 += v;
+        }
         YM2612_writeReg(1, 0x40 + 8 + c, t2 > 127 ? 127 : t2 < 0 ? 0 : t2); YM2612_writeReg(1, 0x40 + 12 + c, t4 > 127 ? 127 : t4 < 0 ? 0 : t4);
         if (!fmKeyOn[c]) { YM2612_writeReg(0, 0x28, 0xF4 + c); fmKeyOn[c] = TRUE; }
-        if ((f[3] >> 4) != 0xF) nz = attNoise(f[3]);
+        if ((f[3] >> 4) != 0xF) nz = attNoise(f[3], vFx);
         if (++fmPos[c] >= fmFx[c]->frames) { YM2612_writeReg(0, 0x28, 0x04 + c); fmFx[c] = NULL; }
     }
     if (!bus) Z80_releaseBus();

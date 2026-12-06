@@ -677,7 +677,15 @@ opCarga();
     devDraw();
     palSet(PAL_NEGRO);                     /* la partida empieza con el fadein de Pinta_Pantalla */
     soundInit();
+#ifdef TEST_VOL                            /* pruebas: volumen de musica y efectos (0-7) */
+    opt.volMusica = opt.volFx = TEST_VOL;
+#endif
+    soundVolume(opt.volMusica, opt.volFx);
+#ifdef TEST_SONG_MENU                      /* pruebas: la musica del menu en la partida */
+    songPlay(&song_menu);
+#else
     songPlay(&song_ingame);                /* SNG_INGAME (el menu, con el menu) */
+#endif
 
     u16 padAnt = 0;
     bool pausa = FALSE;
