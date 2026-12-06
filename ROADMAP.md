@@ -29,7 +29,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] Tiles (2 juegos de 4 KB) y supertiles, pantallas con navegación y durezas (`export_md_room.py`), frames de Abu y paletas (`export_md_abu.py`), marcador y letras (`export_md_marcador.py`)
 - [x] Zona 1 completa (pantallas 1-13) con los puzles de colores al azar de las 4, 8, 9 y 11 (5-dic-2026, `8948d03`)
 - [x] Pantallas 1-54 exportadas (menos la intro 27-29) (5-dic-2026, `2912792`)
-- [ ] Pantallas **34 y 38** (supertiles a medio tile: desplazar 4 px o tiles mixtos)
+- [x] Pantallas **34 y 38** (supertiles a medio tile: desplazar 4 px o tiles mixtos)
 - [x] Objetos de la zona 1 (`statics_data.c`, comprobados contra el original) y la piedra que se deshace (`malos_data.c`)
 - [ ] Resto de enemigos de `H Malos.asm` y objetos de las demás zonas
 - [ ] Sprites del resto (44 binarios) y máscaras; paletas por zona (`TINTAS_JUEGO*`)

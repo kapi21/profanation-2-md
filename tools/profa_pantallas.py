@@ -55,6 +55,7 @@ class Pantalla:
         self.durezas = bytearray(128)
         self.nav = None
         self.fuera_rejilla = []
+        self.compuestas = set()               # (fila, col) de celdas tocadas por un tile fuera de rejilla
 
     def asigna_dureza(self, x, y, tile, objeto=False):
         c = (x & 0xFF) >> 3
@@ -74,7 +75,10 @@ class Pantalla:
         h = min(8, ALTO_PX - y); w = min(4, ANCHO_PX // 2 - x // 2)
         self.pens[y:y + h, x // 2:x // 2 + w] = t[:h, :w]
         if x & 7 or y & 7:
-            self.fuera_rejilla.append((x, y))     # no encaja en un tile de MD (medio tile desplazado)
+            self.fuera_rejilla.append((x, y))     # no encaja en un tile de MD (medio tile desplazado): pantallas 34 y 38
+            for f in range(y // 8, min(16, (y + 7) // 8 + 1)):
+                for c in range(x // 8, min(32, (x + 7) // 8 + 1)):
+                    self.compuestas.add((f, c))   # en la MD, tile nuevo con los pixeles ya compuestos
         else:
             self.celdas[y // 8][x // 8] = (juego, tile, espejo)
 

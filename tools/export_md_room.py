@@ -33,9 +33,12 @@ SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_en.sna')
 SRC = os.path.join(RAIZ, 'md', 'src')
 PREVIA = os.path.join(RAIZ, 'ref', 'out', 'md_previa')
 MD_NIVELES = np.array([0, 36, 73, 109, 146, 182, 219, 255])
-# Pantallas de la partida: 1-54 menos la 27-29 (intro) y la 34 y 38 (supertiles a medio tile, pendientes).
+# Pantallas de la partida: 1-54 menos la 27-29 (intro).
 # Zonas (grupos conectados por los bordes): 1-13, 14-26, 30-41 y 42-54; se pasa de una a otra al resolver un puzle.
-PANTALLAS_JUEGO = [n for n in range(1, 55) if n not in (27, 28, 29, 34, 38)]
+# Las pantallas 34 y 38 tienen un supertile a medio tile (x = 140 y x = 172): las celdas que toca se exportan como
+# tiles combinados, sacados de los pixeles ya pintados (p.compuestas); las durezas del original van igual en la
+# rejilla de 8, así que la lógica no cambia.
+PANTALLAS_JUEGO = [n for n in range(1, 55) if n not in (27, 28, 29)]
 
 
 def color_md(rgb):
@@ -60,6 +63,26 @@ def tile_md(pens8x4):
             v = (v << 4) | TINTA_A_MD[int(p)]
         filas.append(v)
     return filas
+
+
+def celda_md(mem, p, fila, col, tiles, indice):
+    """Valor del mapa de MD de la celda: tile del original (con espejo) o, si la toca un tile fuera de la rejilla,
+    un tile combinado con los pixeles finales (clave ('px', bytes))."""
+    if (fila, col) in p.compuestas:
+        pens = p.pens[fila * 8:fila * 8 + 8, col * 4:col * 4 + 4]
+        if (pens == TINTA_FONDO).all(): return 0
+        clave = ('px', pens.tobytes())
+        if clave not in indice:
+            indice[clave] = len(tiles)
+            tiles.append(tile_md(pens))
+        return indice[clave]
+    c = p.celdas[fila][col]
+    if c is None: return 0
+    juego, tile, espejo = c
+    if (juego, tile) not in indice:
+        indice[(juego, tile)] = len(tiles)
+        tiles.append(tile_md(tile_pens(mem, juego, tile)))
+    return indice[(juego, tile)] | (0x800 if espejo else 0)
 
 
 def memoria():
@@ -88,19 +111,9 @@ def main():
     for n, var in entradas:
         p = pinta_pantalla(mem, sym, n, variante=None if var == 255 else var)
         if p.fuera_rejilla:
-            print('pantalla %d: %d tiles fuera de la rejilla de 8 (no exportables tal cual): %s'
-                  % (n, len(p.fuera_rejilla), p.fuera_rejilla[:4]))
-        mapa = []
-        for fila in range(16):
-            for col in range(32):
-                c = p.celdas[fila][col]
-                if c is None:
-                    mapa.append(0); continue
-                juego, tile, espejo = c
-                if (juego, tile) not in indice:
-                    indice[(juego, tile)] = len(tiles)
-                    tiles.append(tile_md(tile_pens(mem, juego, tile)))
-                mapa.append(indice[(juego, tile)] | (0x800 if espejo else 0))
+            print('pantalla %d: %d tiles fuera de la rejilla de 8 -> %d celdas combinadas'
+                  % (n, len(p.fuera_rejilla), len(p.compuestas)))
+        mapa = [celda_md(mem, p, fila, col, tiles, indice) for fila in range(16) for col in range(32)]
         mapas.append(mapa)
         durezas.append([dureza(p.durezas, col, fila) for fila in range(16) for col in range(32)])
         navs.append([v if v == 255 or v in pantallas else 255 for v in p.nav])   # sin salida a pantallas no exportadas
@@ -283,11 +296,9 @@ def exporta_statics(mem, sym, tiles, indice):
     with open(os.path.join(RAIZ, 'ref', 'out', 'objetos_esperado.txt'), 'w') as f:
         for n in SALAS_OBJETOS:
             q = pinta_pantalla(mem, sym, n, variante=1, objetos=True)
-            mapa = []
-            for fila in range(16):
-                for col in range(32):
-                    c = q.celdas[fila][col]
-                    mapa.append(0 if c is None else indice[(c[0], c[1])] | (0x800 if c[2] else 0))
+            antes = len(tiles)
+            mapa = [celda_md(mem, q, fila, col, tiles, indice) for fila in range(16) for col in range(32)]
+            assert len(tiles) == antes, 'sala %d: tile nuevo al poner los objetos' % n
             f.write('sala %d\n%s\n%s\n' % (n,' '.join(map(str, q.durezas)), ' '.join(map(str, mapa))))
     print('objetos: %d en %d salas, %d supertiles; %d tiles en total' % (len(defs), sum(1 for x in num if x), len(stiles), len(tiles)))
 
