@@ -21,3 +21,8 @@ gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_malos.c ..\src\malos.c ..\s
 if errorlevel 1 exit /b 1
 out\test_malos.exe
 if errorlevel 1 exit /b 1
+rem Opciones y SRAM (PRF2), mando, volumen y zonas: sin datos generados
+gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_opciones.c ..\src\opciones.c -o out\test_opciones.exe
+if errorlevel 1 exit /b 1
+out\test_opciones.exe
+if errorlevel 1 exit /b 1

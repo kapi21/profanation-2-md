@@ -9,6 +9,7 @@
 #include "malos_data.h"
 #include "statics_data.h"
 #include "sound.h"
+#include "opciones.h"
 
 /* Profanation 2 MD - prototipo 1, paso 5: la primera pantalla del templo con Abu moviéndose (md/src/prota.c).
 
@@ -24,7 +25,7 @@
    Mando -> TECLADO0 del original: B (y arriba en modo CPC) = JOY_UP (salto largo), A (y abajo en modo CPC) = JOY_DOWN
    (salto corto), izquierda y
    derecha = JOY_LEFT/JOY_RIGHT. Start = pausa (al soltarlo); mantenido 3 s, modo desarrollo
-   (ver devMode). C = cambia de modo CPC/MD (ver mas abajo; se recuerda al apagar). */
+   (ver devMode). C = cambia colores y cruceta a la vez (opciones.c; se recuerda al apagar). */
 
 #define ROOM_Y      2                       /* fila de tiles donde empieza la zona de juego */
 #define ABU_TILE    (TILE_USER_INDEX + ROOM_TILE_COUNT)
@@ -47,11 +48,6 @@ static bool pal2Pending;                    /* PAL2 (marcador): una vez, no se t
 
 static u8 palActual;                        /* ultima paleta (PAL_*) pedida: para repintarla al cambiar de modo */
 
-/* Modo de juego (boton C): CPC o MD. Cambia los controles y los colores:
-   - Modo CPC: la cruceta arriba/abajo tambien salta (salto largo/corto, como el original) y los colores del CPC tal cual.
-   - Modo MD: solo saltan los botones (B largo, A corto) y paleta suavizada (cada color 75% propio y 25% gris). */
-static bool modoMD;
-
 /* Color de MD 0BGR (niveles 0-7 por canal en los bits 1-3, 5-7 y 9-11) -> mezcla 75% propio, 25% gris */
 static u16 suaviza(u16 c)
 {
@@ -63,9 +59,9 @@ static u16 suaviza(u16 c)
     return (b << 9) | (g << 5) | (r << 1);
 }
 
-static void palEstilo(u16 *dst, const u16 *src)   /* modo MD: suavizada; modo CPC: tal cual */
+static void palEstilo(u16 *dst, const u16 *src)   /* opcion colores: suavizada o CPC tal cual */
 {
-    for (u16 i = 0; i < 16; i++) dst[i] = modoMD ? suaviza(src[i]) : src[i];
+    for (u16 i = 0; i < 16; i++) dst[i] = opt.colores ? suaviza(src[i]) : src[i];
 }
 
 static void palSet(u8 n) { palPending = n; palActual = n; }
@@ -164,7 +160,7 @@ static void modoDraw(void)
     static const u8 CPC[8] = {LETRA_M, LETRA_O, LETRA_D, LETRA_O, LETRA_ESPACIO, LETRA_C, LETRA_P, LETRA_C};
     static const u8 MD[8] = {LETRA_M, LETRA_O, LETRA_D, LETRA_O, LETRA_ESPACIO, LETRA_M, LETRA_D, LETRA_ESPACIO};
     static u16 row[8];                      /* static: la DMA del plano se hace despues */
-    const u8 *t = modoMD ? MD : CPC;
+    const u8 *t = opt.colores ? MD : CPC;
     for (u16 i = 0; i < 8; i++)
         row[i] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[t[i]]);
     VDP_setTileMapDataRow(BG_A, row, MODO_Y, MODO_X, 8, CPU);
@@ -215,26 +211,29 @@ static void puz2Debug(void)
 }
 #endif
 
-/* El modo se guarda en la SRAM del cartucho (cabecera con "RA"): marca 'PRF1', el modo y su complemento. Se queda el
-   ultimo modo elegido. En la EverDrive, volver al menu con reset antes de apagar para que se escriba en la SD. */
-#define SRAM_MARCA  0x50524631UL
+/* Opciones en la SRAM del cartucho (cabecera con "RA"): bloque PRF2 (opciones.c) en los bytes 16-31. El bloque viejo
+   PRF1 (bytes 0-5: marca, el modo del boton C y su complemento) solo se lee para migrar el modo a colores + cruceta.
+   En la EverDrive, volver al menu con reset antes de apagar para que se escriba en la SD. */
+#define SRAM_PRF1   0x50524631UL
+#define SRAM_PRF2   16
 
-static bool modoCarga(void)
+static void opCarga(void)
 {
-    bool md = FALSE;
+    u8 buf[OP_SRAM_BYTES];
     SRAM_enableRO();
-    if (SRAM_readLong(0) == SRAM_MARCA && (u8)(SRAM_readByte(4) ^ SRAM_readByte(5)) == 0xFF && SRAM_readByte(4) <= 1)
-        md = SRAM_readByte(4);
+    for (u8 i = 0; i < OP_SRAM_BYTES; i++) buf[i] = SRAM_readByte(SRAM_PRF2 + i);
+    if (!opLee(&opt, buf) && SRAM_readLong(0) == SRAM_PRF1 && (u8)(SRAM_readByte(4) ^ SRAM_readByte(5)) == 0xFF &&
+        SRAM_readByte(4) <= 1)
+        opMigraPrf1(&opt, SRAM_readByte(4));
     SRAM_disable();
-    return md;
 }
 
-static void modoGuarda(void)
+static void opGuarda(void)
 {
+    u8 buf[OP_SRAM_BYTES];
+    opEscribe(&opt, buf);
     SRAM_enable();
-    SRAM_writeLong(0, SRAM_MARCA);
-    SRAM_writeByte(4, modoMD);
-    SRAM_writeByte(5, (u8)~modoMD);
+    for (u8 i = 0; i < OP_SRAM_BYTES; i++) SRAM_writeByte(SRAM_PRF2 + i, buf[i]);
     SRAM_disable();
 }
 
@@ -311,17 +310,6 @@ static void malosDraw(void)
         VDP_setSpriteFull(i + 1, m->x * 4, ROOM_Y * 8 + m->y, SPRITE_SIZE(malo_frame_w[f], malo_frame_h[f]),
                           TILE_ATTR_FULL(PAL1, TRUE, FALSE, FALSE, MALO_TILE + malo_frame_tile[f]), link);
     }
-}
-
-/* Mando -> TECLADO0. En modo MD la cruceta arriba/abajo no hace nada: solo saltan A y B. */
-static u8 teclado(u16 pad)
-{
-    u8 t = 0;
-    if (pad & (modoMD ? BUTTON_B : (BUTTON_UP | BUTTON_B))) t |= 1 << JOY_UP;
-    if (pad & (modoMD ? BUTTON_A : (BUTTON_DOWN | BUTTON_A))) t |= 1 << JOY_DOWN;
-    if (pad & BUTTON_LEFT) t |= 1 << JOY_LEFT;
-    if (pad & BUTTON_RIGHT) t |= 1 << JOY_RIGHT;
-    return t;
 }
 
 /* ---------------------------------------------------------------- juego */
@@ -624,10 +612,9 @@ int main(bool hardReset)
     /* SYS_reset() no pone a cero las estaticas: reiniciar aqui todo el estado */
     palPending = 255;
     pal2Pending = FALSE;
+opCarga();
 #ifdef TEST_MODO_MD
-    modoMD = TRUE;
-#else
-    modoMD = modoCarga();
+    opMigraPrf1(&opt, 1);
 #endif
     estado = FUNDIDO;
     porMuerte = TRUE;
@@ -720,12 +707,12 @@ int main(bool hardReset)
             }
         }
         else if ((padAnt & BUTTON_START) && !startUsado) pausa = !pausa;
-        if ((pad & BUTTON_C) && !(padAnt & BUTTON_C))        /* C: modo CPC <-> modo MD */
+        if ((pad & BUTTON_C) && !(padAnt & BUTTON_C))        /* C: colores y cruceta a la vez (hasta la pantalla de opciones) */
         {
-            modoMD = !modoMD;
+            opMigraPrf1(&opt, !opt.colores);
             modoDraw();
 #ifndef TEST_MODO_MD
-            modoGuarda();
+            opGuarda();
 #endif
             palPending = palActual;
             pal2Pending = TRUE;
@@ -737,7 +724,7 @@ int main(bool hardReset)
             /* 50 pasos de logica por segundo: en NTSC se salta uno de cada 6 cuadros */
             bool toca = TRUE;
             if (!IS_PAL_SYSTEM && ++ciclo == 6) { ciclo = 0; toca = FALSE; }
-            if (toca) logica(teclado(pad));
+            if (toca) logica(opTeclado(&opt, pad));
         }
         if (prota.vidas != vidasPintadas) marcadorVidas(prota.vidas);
         /* el original no pinta al prota mientras cambia de pantalla ni durante el repintado */
