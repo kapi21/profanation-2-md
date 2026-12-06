@@ -24,7 +24,11 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **Sonido.** Se ha portado la música de la partida y los ocho efectos (salto, muerte, gota, abrir puerta, plataforma, coger, selección y suelo). El reproductor del original, de Arkos Tracker, se ejecuta fuera de la consola, a 50 Hz, y sus registros de sonido se convierten a los canales FM de la Mega Drive; en la consola solo se reproducen los datos ya calculados, con la música en tres canales FM y los efectos en otros dos para que no la corten. Probado en consola: la música y el bucle suenan bien, la gota quedó como referencia de volumen y se igualaron los demás efectos a ella. La muerte y la apertura de puerta suenan muy simples porque así son en el original. Idea para el menú de opciones: volumen de la música y de los efectos por separado.
 
-**Siguiente.** Menú y textos (con ellos, la música del menú y el final completo).
+**Las salas 34 y 38.** Eran las dos únicas con un bloque desplazado medio tile (4 píxeles) respecto a la rejilla de 8 de la Mega Drive. En lugar de mover el bloque, el exportador crea tiles nuevos con los píxeles ya combinados en las celdas que toca (8 en una sala, 5 en la otra), así que se ven exactamente como en el original. Con ellas ya están todas las salas de la 1 a la 54, menos las de la intro. Probado en consola.
+
+**El menú, pensado antes de hacerlo.** Se ha diseñado con calma, al estilo del port de *Operation Alexandra*: pantallas de presentación al encender con la tipografía del propio juego, el título como en el original (su sala del menú, los créditos pasando por el marcador) pero con cursor, y una pantalla de opciones con idioma, volumen de música y de efectos, orden de los botones de salto y extras de Mega Drive. Irá en cuatro fases: menú y opciones; pausa con mapa y vuelta al menú; la intro; y el final completo, que se podrá volver a ver tras pasarse el juego.
+
+**Siguiente.** La primera fase del menú.
 
 ---
 

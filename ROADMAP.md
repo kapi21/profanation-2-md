@@ -42,10 +42,13 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] Primer enemigo: piedras que se deshacen, con el reparto de interrupciones del original (5-dic-2026, `fbedede`)
 - [ ] **Siguiente: puzle de la pantalla 13 y cambio de zona a la 14** (paso 4 de los objetos)
 - [ ] Resto de enemigos y trampas por tipo (`H Malos.asm`), teletransportes (objetos 34/35)
-- [ ] Sin vidas → final (`OUTTRO`); intro, menú y final
+- [ ] **Menú, fase 1 (siguiente; plan en `docs/superpowers/plans/2026-12-06-menu-fase1.md`)**: presentación KAP/4MHz, título con cursor (sala 0), elegir zona, opciones (idioma, volúmenes, botones, cruceta, colores, MODO MD), SRAM, bucle título → partida
+- [ ] Menú, fase 2: pausa con mapa (botón C) y salir al menú
+- [ ] Menú, fase 3: intro (salas 27-29) y «ver intro»
+- [ ] Menú, fase 4: final del original (`Final_Trigger`, `OUTTRO`) y «ver final» desbloqueable
 - [x] Modo desarrollo (START 3 s): god mode, número de pantalla y START+izq/der para cambiar de pantalla (5-dic-2026, `b75f087`)
-- [ ] Mapa (botón C en modo MD, hoy ocupado por el cambio de modo: decidir otro botón)
-- [ ] Sonido
+- [ ] Mapa: en la pausa, con el botón C (decidido el 6-dic: el modo pasa a las opciones); fase 2 del menú
+- [x] Sonido de la partida (música y 8 efectos, 6-dic, `d0b8174`); falta la música del menú (fase 1)
 
 ## 5. Cierre
 - [ ] Permiso de 4MHz → si llega, publicación (itch.io + GitHub); si no, repo privado y como mucho vídeo
