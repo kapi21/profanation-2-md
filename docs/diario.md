@@ -18,9 +18,11 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **Una lección de método.** Durante las pruebas se vio que el script que envía la ROM no pasaba las opciones de prueba: las ROM que se mandaban a la consola no arrancaban donde se decía y la combinación salía al azar. Arreglado, y se añade un indicador opcional con los datos del puzle.
 
-**Pendiente de portar.** El puzle 3 (sala 39) y el final (sala 53). Las salas 51 y 52 son idénticas en el original.
+**El puzle 3 (sala 39).** Lo mismo con otros cuatro símbolos (hoz, omega, pájaro y dólar), que se dibujan más cerca de la trama. Si se acierta, sube una puerta estrecha en el borde izquierdo y Abu pasa a la sala 46 con las tres primeras zonas liberadas. Probado en consola.
 
-**Siguiente.** Puzle 3.
+**Pendiente de portar.** El final (sala 53). Las salas 51 y 52 son idénticas en el original.
+
+**Siguiente.** El final de la partida.
 
 ---
 

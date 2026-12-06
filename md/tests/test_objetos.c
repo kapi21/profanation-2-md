@@ -288,6 +288,37 @@ int main(void)
     CHECK(!(prota.checks & (1 << CHECK_MUERTE)) && mundo.pantalla_siguiente == 32 && (prota.checks & (1 << CHECK_CAMBIO)) &&
           prota.x == 4 && prota.y == 0x58 && obj.zonas_liberadas == 3 && animN == 1, "combinacion buena: pantalla 32 y zonas 3");
 
+    // 10. Puzle de la pantalla 39 (tramas 53-56 en x = 64, 88, 136, 160, y = 32; cierre 57 en (112, 24)): como el 2, con
+    //     la solucion objeto_puzzle21 (variante 1), la puerta en (0, 8) y salto a la pantalla 46 en (0x1C, 0x58)
+    objNuevaPartida();
+    obj.variante = 1;
+    int r39 = indiceSala(39);
+    memcpy(mapa, room_maps[r39], sizeof(mapa));
+    objCargaSala(39, room_durezas[r39]);
+    CHECK(buscaStatic(53) && buscaStatic(56) && buscaStatic(57), "pantalla 39: tramas 53-56 y cierre 57");
+    static const u8 x3[4] = {64, 88, 136, 160};
+    mundo.pas_interrupcion = 100; mundo.fx = 0;
+    mundo.check_objeto = BIT_OBJETO;
+    objTocaObjeto(x3[2] / 4, 32, 4, 16);
+    CHECK(obj.temp_puzzle3[2] == 2 && obj.temp_puzzle2[2] == 1 && mundo.fx == 7, "tocar la trama 55: temp_puzzle23 = 2");
+    obj.temp_puzzle3[0] = 4;
+    mundo.pas_interrupcion = 140;
+    mundo.check_objeto = BIT_OBJETO;
+    objTocaObjeto(x3[0] / 4, 32, 4, 16);
+    CHECK(obj.temp_puzzle3[0] == 1, "tras el 4 vuelve al 1");
+    for (int i = 0; i < 4; i++) obj.temp_puzzle3[i] = objeto_puzzle21[1][i];
+    obj.temp_puzzle3[3] = (u8)(obj.temp_puzzle3[3] % 4 + 1);
+    prota.checks = 0;
+    mundo.check_objeto = BIT_OBJETO;
+    objTocaObjeto(112 / 4, 24, 4, 16);
+    CHECK(prota.checks & (1 << CHECK_MUERTE), "combinacion mala: muere");
+    obj.temp_puzzle3[3] = objeto_puzzle21[1][3];
+    animN = 0; prota.checks = 1 << CHECK_PATH; mundo.pantalla_siguiente = 0;
+    mundo.check_objeto = BIT_OBJETO;
+    objTocaObjeto(112 / 4, 24, 4, 16);
+    CHECK(!(prota.checks & (1 << CHECK_MUERTE)) && mundo.pantalla_siguiente == 46 && prota.x == 0x1C && prota.y == 0x58 &&
+          obj.zonas_liberadas == 7 && animN == 1, "combinacion buena: pantalla 46 y zonas 7");
+
     printf("test_objetos: %d de %d pruebas bien\n", pruebas - fallos, pruebas);
     return fallos != 0;
 }

@@ -196,7 +196,7 @@ static void devDraw(void)
 }
 
 #ifdef TEST_PUZ2
-/* Depuracion del puzle 2: variante, tramas (temp_puzzle11-14) y solucion, como digitos en la fila de abajo */
+/* Depuracion de los puzles 2 y 3: variante, tramas (temp_puzzle11-14) y solucion, como digitos en la fila de abajo */
 static void puz2Debug(void)
 {
     static u16 d[10];
@@ -205,8 +205,9 @@ static void puz2Debug(void)
     d[1] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[LETRA_ESPACIO]);
     for (u8 i = 0; i < 4; i++)
     {
-        d[2 + i] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + obj.temp_puzzle2[i] % 10);
-        d[6 + i] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + objeto_puzzle11[v][i]);
+        bool p3 = room_numbers[roomActual] == 39;
+        d[2 + i] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + (p3 ? obj.temp_puzzle3[i] : obj.temp_puzzle2[i]) % 10);
+        d[6 + i] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + (p3 ? objeto_puzzle21[v][i] : objeto_puzzle11[v][i]));
     }
     VDP_setTileMapDataRow(BG_A, d, MODO_Y, 10, 10, CPU);
 }

@@ -22,8 +22,8 @@ typedef int16_t s16; typedef uint16_t u16; typedef uint8_t u8; typedef int32_t s
 
 // Constructores (S_CONS) y triggers (S_TRIGGER) que usa la zona 1
 enum { CONS_NORMAL = 1, CONS_TRAMA, CONS_TRAMAPUZZLE, CONS_PUZZLE, CONS_PUERTA,
-       CONS_NORMAL_AZAR, CONS_TRAMA_AZAR, CONS_T2 };   // Objeto_Aleatorio_Cons / _T_Cons: supertile según la variante (zona 2)
-enum { TRIG_NULO = 1, TRIG_NORMAL, TRIG_TRAMA, TRIG_TRAMAPUZZLE, TRIG_PUZZLE2, TRIG_CIERRA2 };
+       CONS_NORMAL_AZAR, CONS_TRAMA_AZAR, CONS_T2, CONS_T3 };   // Objeto_Aleatorio_Cons / _T_Cons: supertile según la variante (zona 2)
+enum { TRIG_NULO = 1, TRIG_NORMAL, TRIG_TRAMA, TRIG_TRAMAPUZZLE, TRIG_PUZZLE2, TRIG_CIERRA2, TRIG_PUZZLE3, TRIG_CIERRA3 };
 
 typedef struct
 {
@@ -44,6 +44,7 @@ typedef struct
     u8 variante;                        // combinación del puzle al azar (0-3): la fija main.c
     u8 zonas_liberadas;                 // Zonas_Liberadas (bit 0: zona 2 abierta)
     u8 temp_puzzle2[4];                 // temp_puzzle11-14: supertile elegido en cada una de las 4 tramas del puzle 2 (1-4)
+    u8 temp_puzzle3[4];                 // temp_puzzle21-24: lo mismo para las tramas del puzle 3 (pantalla 39)
     u8 anterior_toque;                  // Anterior_toque: Pas_Interrupcion del último toque de una trama del puzle 2
     u8 puzzle13;                        // dstile_puzzle13 - STILE_85 (color del indicador del puzle 13, 0-3)
     u8 pantalla;                        // PANTALLA_ACTUAL (Statics_collide tiene excepciones en la 13 y la 26)
