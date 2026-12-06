@@ -7,7 +7,7 @@
 //   myInt3/4/5: un enemigo cada una: SPRITE1-3 si Pas_Interrupcion es impar, SPRITE4-6 si es par. Al final de myInt5,
 //   Pas_Interrupcion + 1. Cada enemigo se actualiza, pues, un fotograma de cada dos.
 // Portados: la piedra que se deshace (Update_Piedra) y la patrulla (Update_Malo_Px y Update_Malo_Px_Wait: pájaro, hacha,
-// bola, lápida, anillo, rayo, serpiente, momia, escorpión, cuca, araña y pirana) la gota (Update_Gota_*) y los pinchos (Update_Pinchos*). Los demás tipos se cargan con
+// bola, lápida, anillo, rayo, serpiente, momia, escorpión, cuca, araña y pirana) la gota (Update_Gota_*) los pinchos (Update_Pinchos*) y la flecha (Update_Flecha*). Los demás tipos se cargan con
 // UPD_NADA (sin actualizar, dibujar ni chocar) hasta portarlos.
 #pragma once
 #ifdef HOST_TEST
@@ -27,7 +27,8 @@ typedef int16_t s16; typedef uint16_t u16; typedef uint8_t u8; typedef int32_t s
 #define ARRIBA_MALO         2
 #define ABAJO_MALO          3
 
-enum { UPD_NADA = 0, UPD_PIEDRA, UPD_PIEDRA_CAYENDO, UPD_PX, UPD_PXWAIT, UPD_GOTA_INI, UPD_GOTA, UPD_GOTA_FIN, UPD_PINCHOS_INI, UPD_PINCHOS };   // la rutina _UPD (los ANIM_*, en malos_data.h)
+enum { UPD_NADA = 0, UPD_PIEDRA, UPD_PIEDRA_CAYENDO, UPD_PX, UPD_PXWAIT, UPD_GOTA_INI, UPD_GOTA, UPD_GOTA_FIN, UPD_PINCHOS_INI, UPD_PINCHOS,
+       UPD_FLECHA_INI, UPD_FLECHA_INI1, UPD_FLECHA, UPD_FLECHA_FIN };   // la rutina _UPD (los ANIM_*, en malos_data.h)
 
 typedef struct                          // un enemigo en los datos de la pantalla (6 bytes + cabecera de su TIPO_*)
 {

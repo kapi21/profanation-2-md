@@ -89,7 +89,12 @@ static void sincroniza(const LineaS *l, const int *vivo, int alt)
             malos[i].x = (u8)v[0]; malos[i].y = (u8)v[1]; malos[i].spr = (u8)v[2]; malos[i].spr_a = (u8)v[3];
             malos[i].desp = (u8)v[4]; malos[i].cad = (u8)v[5]; malos[i].mirada = (u8)v[6]; malos[i].checks = (u8)v[7];
             malos[i].idesp = (u8)v[8];
-            if (malos[i].upd >= UPD_PINCHOS_INI)    // pinchos: SPR_A != 0 -> saliendo; sin CHECK_MATA -> esperando; con MATA y SPR_A 0 no se distingue (alt)
+            if (malos[i].upd >= UPD_FLECHA_INI)     // flecha: SPR 0 -> volando, 1 -> fin, 3 -> espera (Ini o Ini1, no se distingue: alt)
+            {
+                malos[i].upd = v[2] == 0 ? UPD_FLECHA : v[2] == 1 ? UPD_FLECHA_FIN : (alt >> i) & 1 ? UPD_FLECHA_INI : UPD_FLECHA_INI1;
+                malos[i].anim = v[2] == 0 ? ANIM_FLECHA_MOV : v[2] == 1 ? ANIM_FLECHA_FIN : ANIM_FLECHA_INI;
+            }
+            else if (malos[i].upd >= UPD_PINCHOS_INI)    // pinchos: SPR_A != 0 -> saliendo; sin CHECK_MATA -> esperando; con MATA y SPR_A 0 no se distingue (alt)
                 malos[i].upd = v[3] != 0 ? UPD_PINCHOS : !(v[7] & (1 << CHECK_MATA)) ? UPD_PINCHOS_INI : (alt >> i) & 1 ? UPD_PINCHOS : UPD_PINCHOS_INI;
             else if (malos[i].upd >= UPD_GOTA_INI)  // la rutina activa de la gota se deduce de SPR (2, 0 o 10)
             {

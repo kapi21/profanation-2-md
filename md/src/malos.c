@@ -202,6 +202,64 @@ static void pinchos(Malo *m)
     m->upd = UPD_PINCHOS_INI;
 }
 
+// Flecha. Update_Flecha_Ini (solo la primera vez): anima FLECHA_INI (SPR 3) y al volver al principio dispara. Los
+// Actualiza_Tabla_INT_* de cada rutina son los que pintan: las ramas que hacen RET sin ellos dejan el sprite sin pintar
+// (visible = 0), como en los pinchos.
+static void flechaDispara(Malo *m)
+{
+    m->checks |= 1 << CHECK_MATA;       // OR %01000000: solo mata mientras vuela
+    m->anim = ANIM_FLECHA_MOV; m->spr = 0; m->upd = UPD_FLECHA;
+}
+
+static void flechaIni(Malo *m)
+{
+    m->visible = 1;
+    if (m->cad) { m->cad--; return; }
+    siguienteSprite(m);
+    if (m->spr_a != 0) return;
+    m->cad = m->icad;
+    flechaDispara(m);
+}
+
+// Update_Flecha_Ini1 (las siguientes veces): cuenta ICAD llamadas escondida; se pinta al llegar a 1 y dispara con 0
+static void flechaIni1(Malo *m)
+{
+    if (m->cad)
+    {
+        u8 antes = m->cad--;
+        m->visible = antes == 1;
+        return;
+    }
+    m->cad = m->icad;
+    m->spr_a = 0;
+    flechaDispara(m);
+    m->visible = 1;
+}
+
+// Update_Flecha: avanza un pixel (CPC) por llamada hasta IDESP (derecha) o 0 (izquierda); al llegar, FLECHA_FIN (SPR 1)
+static void flechaVuela(Malo *m)
+{
+    m->visible = 1;
+    if (m->mirada == DERECHA_MALO)
+    {
+        if (m->desp != m->idesp) { m->x++; m->desp++; return; }
+    }
+    else if (m->desp != 0) { m->x--; m->desp--; return; }
+    m->anim = ANIM_FLECHA_FIN; m->spr = 1; m->upd = UPD_FLECHA_FIN;
+}
+
+// Update_Flecha_Fin: 2 pasos; al acabar deja de matar (XOR), vuelve a su sitio sin pintarse y pasa a Update_Flecha_Ini1
+static void flechaFin(Malo *m)
+{
+    siguienteSprite(m);
+    if (m->spr_a != 0) { m->visible = 1; return; }
+    m->checks ^= 1 << CHECK_MATA;
+    m->anim = ANIM_FLECHA_INI; m->spr = 3; m->upd = UPD_FLECHA_INI1;
+    if (m->mirada == DERECHA_MALO) { m->x = (u8)(m->x - m->idesp); m->desp = 0; }
+    else { m->x = (u8)(m->x + m->idesp); m->desp = m->idesp; }
+    m->visible = 0;
+}
+
 void malosUpdateUno(Malo *m)
 {
     switch (m->upd)
@@ -213,6 +271,10 @@ void malosUpdateUno(Malo *m)
     case UPD_GOTA_FIN: gotaFin(m); break;
     case UPD_PINCHOS_INI: pinchosIni(m); break;
     case UPD_PINCHOS: pinchos(m); break;
+    case UPD_FLECHA_INI: flechaIni(m); break;
+    case UPD_FLECHA_INI1: flechaIni1(m); break;
+    case UPD_FLECHA: flechaVuela(m); break;
+    case UPD_FLECHA_FIN: flechaFin(m); break;
     case UPD_PIEDRA: updatePiedra(m); break;
     case UPD_PIEDRA_CAYENDO: updatePiedraCayendo(m); break;
     default: break;

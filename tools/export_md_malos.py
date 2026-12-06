@@ -1,6 +1,6 @@
 """Exporta los enemigos de las pantallas y sus gráficos a datos de Mega Drive (md/src/malos_data.c/.h, fuera de git).
 
-Tipos portados (TIPOS): la piedra que se deshace (Update_Piedra), la gota (Update_Gota_*), los pinchos (Update_Pinchos*) y la familia de patrulla (Update_Malo_Px y
+Tipos portados (TIPOS): la piedra que se deshace (Update_Piedra), la gota (Update_Gota_*), los pinchos (Update_Pinchos*), la flecha (Update_Flecha*) y la familia de patrulla (Update_Malo_Px y
 Update_Malo_Px_Wait); el resto se exporta con upd = UPD_NADA (sin actualizar, dibujar ni chocar) hasta que se porten.
 
 - Enemigos por pantalla (Coge_Supersprites): hasta 6 (SPRITE1-6) en el orden de los datos, con Y, X, IDESP, ICAD y el tipo.
@@ -36,7 +36,8 @@ UPD_PX = ['PAJARO_DERECHA', 'HACHA_DERECHA', 'LAPIDA_DERECHA', 'LAPIDA_ABAJO', '
           'ESCORPION_DERECHA', 'ESCORPION_IZQUIERDA']
 UPD_PXWAIT = ['ARANA', 'PIRANA']
 TIPOS = {'TIPO_PIEDRA': 'UPD_PIEDRA', 'TIPO_GOTA': 'UPD_GOTA_INI',
-         'TIPO_PINCHOS': 'UPD_PINCHOS_INI'}                          # tipo -> rutina _UPD portada (el resto: UPD_NADA)
+         'TIPO_PINCHOS': 'UPD_PINCHOS_INI', 'TIPO_FLECHA_DERECHA': 'UPD_FLECHA_INI',
+         'TIPO_FLECHA_IZQUIERDA': 'UPD_FLECHA_INI'}                          # tipo -> rutina _UPD portada (el resto: UPD_NADA)
 TIPOS.update({'TIPO_' + n: 'UPD_PX' for n in UPD_PX})
 TIPOS.update({'TIPO_' + n: 'UPD_PXWAIT' for n in UPD_PXWAIT})
 CHECK_SIM = 0x80                                               # CHECK_SIMETRIA en CHECKS
@@ -156,11 +157,14 @@ def main():
     graf.anim('DSPR_PIEDRA_FIN', 6, 16, 26, True)
     for n in ('DSPR_GOTA_INI', 'DSPR_GOTA', 'DSPR_GOTA_FIN'):      # gota: 2x8 bytes, ids 2, 3 y 4
         graf.anim(n, 2, 8, {'DSPR_GOTA_INI': 3, 'DSPR_GOTA': 1, 'DSPR_GOTA_FIN': 11}[n], True)
-    anim_tipo = {'TIPO_PIEDRA': 0, 'TIPO_GOTA': 2}
+    for n, e in (('DSPR_FLECHA_INI', 4), ('DSPR_FLECHA_MOV', 1), ('DSPR_FLECHA_FIN', 2)):   # flecha: 4x16, ids 5, 6 y 7
+        graf.anim(n, 4, 16, e, False)
+    anim_tipo = {'TIPO_PIEDRA': 0, 'TIPO_GOTA': 2, 'TIPO_FLECHA_DERECHA': 5, 'TIPO_FLECHA_IZQUIERDA': 5}
     claves = {(sym['DSPR_PIEDRA'], 6, 16), (sym['DSPR_PIEDRA_FIN'], 6, 16)}
     claves |= {(sym[n], 2, 8) for n in ('DSPR_GOTA_INI', 'DSPR_GOTA', 'DSPR_GOTA_FIN')}
+    claves |= {(sym[n], 4, 16) for n in ('DSPR_FLECHA_INI', 'DSPR_FLECHA_MOV', 'DSPR_FLECHA_FIN')}
     for nombre in TIPOS:
-        if nombre in ('TIPO_PIEDRA', 'TIPO_GOTA'): continue
+        if nombre in ('TIPO_PIEDRA', 'TIPO_GOTA', 'TIPO_FLECHA_DERECHA', 'TIPO_FLECHA_IZQUIERDA'): continue
         t = sym[nombre]
         cab0, cab1 = mem[t], mem[t + 1]
         ancho, alto, spr = cab0 >> 5, cab0 & 31, cab1 >> 4
@@ -219,6 +223,7 @@ def main():
         f.write('#pragma once\n#include "malos.h"\n\n')
         f.write('#define ANIM_PIEDRA 0\n#define ANIM_PIEDRA_FIN 1\n')
         f.write('#define ANIM_GOTA_INI 2\n#define ANIM_GOTA 3\n#define ANIM_GOTA_FIN 4\n')
+        f.write('#define ANIM_FLECHA_INI 5\n#define ANIM_FLECHA_MOV 6\n#define ANIM_FLECHA_FIN 7\n')
         f.write('#define MALOS_ANIMS %d\n#define MALOS_FRAMES %d\n#define MALOS_TILE_COUNT %d\n\n'
                 % (len(graf.anims), len(graf.frames), off // 8))
         f.write('extern const MaloDef malos_def[];\n')

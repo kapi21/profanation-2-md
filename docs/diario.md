@@ -20,9 +20,11 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **Los pinchos.** Salen, matan mientras dura la animación, bajan y se esconden. Un detalle que se vio en el original: en reposo no se ven en absoluto; el juego solo los dibuja mientras salen y bajan, y en el turno siguiente borra el fondo sin volver a pintarlos. El modo desarrollo ahora también hace invulnerable a Abu frente a los enemigos. Quedan las flechas.
 
+**Las flechas.** Con ellas están ya todos los tipos de enemigo del original. La flecha espera escondida, se deja ver un instante, vuela y solo mata mientras vuela; luego se borra y vuelve a su sitio. Las que miran a la izquierda usan su propia versión espejada. 213 de los 220 enemigos de las salas 1-54 funcionan; los otros 7 son entradas nulas sin gráfico.
+
 **Estado al cerrar.** Probado en consola. Pruebas en PC: prota 996/996, objetos 78/78, enemigos 15/15.
 
-**Siguiente.** El resto de enemigos y jugar la zona 2.
+**Siguiente.** Jugar la zona 2 y el sonido.
 
 ---
 
