@@ -275,7 +275,7 @@ static void protaDraw(bool visible)
 }
 
 /* Enemigos: sprites 1-6 del VDP (SPRITE1-6), detras de Abu. Solo la piedra por ahora (24x16, PAL1 como en el original:
-   la tinta 0 transparente). Uno que ya no se actualiza se queda pintado, como en el original (la piedra al acabar de caer). */
+   la tinta 0 transparente). La piedra desaparece al acabar de caer. */
 static void malosDraw(void)
 {
     for (u8 i = 0; i < NUMERO_MALOS; i++)
@@ -595,6 +595,7 @@ int main(bool hardReset)
     variante = 0;
     sorteado = FALSE;
 #endif
+    obj.variante = variante;
     fase = 0;
     cuenta = FADE_CUADROS[0];
 
@@ -615,6 +616,7 @@ int main(bool hardReset)
     objAnimPuerta = animPuerta;
     objSalaSE = salaSE;
     objBck = bckProta;
+    objMuerePuzzle = malosActivaPuzzle13;
     spritesOcultos = FALSE;
     marcadorDraw();
     objNuevaPartida();                      /* despues del marcador: pinta los huecos de los objetos */
@@ -650,7 +652,7 @@ int main(bool hardReset)
     while (TRUE)
     {
         u16 pad = READ_PAD();
-        if (!sorteado && pad) { variante = vtimer & 3; sorteado = TRUE; }   /* puzle de colores (ver variante) */
+        if (!sorteado && pad) { variante = vtimer & 3; sorteado = TRUE; obj.variante = variante; }   /* puzle de colores (ver variante) */
         if (pad & BUTTON_START)             /* START: pausa al soltar; 3 s = modo desarrollo; ver devMode */
         {
             if (!(padAnt & BUTTON_START)) { startCuenta = 0; startUsado = FALSE; }

@@ -15,6 +15,8 @@ ObjPintaTile objPintaMarcador;
 ObjStaticFn objAnimPuerta;
 ObjSalaFn objSalaSE;
 ObjFn objBck;
+ObjFn objMuerePuzzle;
+#define SND_SELECCION       7           // Toca_FX al acertar una pieza del puzle 13
 
 #define MARCADOR_COL0      14          // Imprimo_Objeto_Marcador: huecos en (fila 1, columnas 14 y 17)
 #define MARCADOR_COL1      17
@@ -35,6 +37,7 @@ void objNuevaPartida(void)
 {
     for (u8 i = 0; i < NUMERO_OBJETOS; i++) obj.estado[i] = 1;
     obj.puzzle13 = 0;
+    obj.zonas_liberadas = 0;
     obj.marcador[0] = obj.marcador[1] = 0;    // H Ppal.asm: CHECK_MARCADOR0/1 a 0 y los dos huecos con dstile_fp
     pintaMarcador(STILE_FP, MARCADOR_COL0);
     pintaMarcador(STILE_FP, MARCADOR_COL1);
@@ -255,6 +258,34 @@ bool objColisiona(const Static *s, u8 x, u8 y, u8 ancho, u8 alto)
     return y < bTop;
 }
 
+// Objeto_TramaPuzzle_Trigger (puzzle_parte1): la pieza buena de la etapa se borra y el indicador pasa al color siguiente;
+// la cuarta abre la puerta del fondo y pasa a la pantalla 14 (fin_puzzle13). La mala no se borra y activa los enemigos
+// SPRITE2, 3 y 5 (muere_por_puzzle; su Toca_FX no suena nunca en el original, porque Z viene del JP NZ: no se reproduce).
+static void puzzleTrigger(Static *s)
+{
+    if (s->id != objeto_puzzle1[obj.variante & 3][obj.puzzle13])
+    {
+        if (objMuerePuzzle) objMuerePuzzle();
+        return;
+    }
+    borraObjeto(s);
+    if (obj.puzzle13 < 3)
+    {
+        obj.puzzle13++;
+        constructor(&obj.st[4]);                    // STATIC4: repinta el indicador
+        mundo.fx = SND_SELECCION;
+        return;
+    }
+    Static *p = &obj.st[0];                         // fin_puzzle13: STATIC0 pasa a ser la puerta (TAG 4)
+    p->x = 224; p->y = 8; p->tipo = STA_PUERTA; p->stile = STILE_PUERTA13; p->tag = 4;
+    scrollPuerta(p);
+    prota.checks &= (u8)~(1 << CHECK_PATH);         // RES CHECK_PATH
+    prota.x = 0x3A; prota.y = 0x08;
+    mundo.pantalla_siguiente = 14;
+    prota.checks |= 1 << CHECK_CAMBIO;
+    obj.zonas_liberadas |= 1;
+}
+
 // Ejecuta_Triggers_Statics
 static void trigger(Static *s)
 {
@@ -271,7 +302,9 @@ static void trigger(Static *s)
     case TRIG_TRAMA:                    // Objeto_Trama_Trigger / Objeto_TT_Trigger
         tramaTrigger(s);
         break;
-    case TRIG_TRAMAPUZZLE:              // TODO paso 4: puzle de la pantalla 13
+    case TRIG_TRAMAPUZZLE:              // puzle de la pantalla 13
+        puzzleTrigger(s);
+        break;
     default:                            // Objeto_Nulo_Trigger / Objeto_Puzzle_Trigger / Objeto_Puerta_Trigger
         break;
     }

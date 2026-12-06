@@ -95,7 +95,7 @@ static void updatePiedra(Malo *m)
     objAsignaDureza((u8)(m->y + 1), (u8)((m->x + 4) * 4), DUREZAS_TOTAL - 1, 0);
 }
 
-// Update_Piedra_Cayendo: para del todo al bajar 16 líneas (ya no se vuelve a pintar ni a borrar: se queda en pantalla).
+// Update_Piedra_Cayendo: para del todo al bajar 16 líneas y desaparece (comprobado por Jaime en el original).
 // Cada ICAD+1 llamadas, siguiente fotograma; desde el 9, baja 2 líneas; al bajar 4 quita la pared (línea Y-3).
 static void updatePiedraCayendo(Malo *m)
 {
@@ -106,6 +106,7 @@ static void updatePiedraCayendo(Malo *m)
     if (m->spr_a < 9) return;
     m->y = (u8)(m->y + 2);
     m->desp = (u8)(m->desp + 2);
+    if (m->desp == 16) m->visible = 0;      // visto en el original (Jaime, 6-dic): al acabar de caer desaparece
     if (m->desp != 4) return;
     objAsignaDureza((u8)(m->y - 3), (u8)(m->x * 4), 0xFF, 0);        // quito_durezas_piedra_UPC
     objAsignaDureza((u8)(m->y - 3), (u8)((m->x + 4) * 4), 0xFF, 0);
@@ -139,4 +140,12 @@ u8 maloFrame(const Malo *m)
 {
     if (m->anim == ANIM_PIEDRA_FIN) return dspr_piedra_fin[m->spr_a < 26 ? m->spr_a : 25];
     return dspr_piedra[0];
+}
+
+// muere_por_puzzle (pieza mala del puzle 13): SPRITE2, SPRITE3 y SPRITE5 reciben CHECK_ACTIVAR
+void malosActivaPuzzle13(void)
+{
+    malos[1].checks |= 1 << CHECK_ACTIVAR;
+    malos[2].checks |= 1 << CHECK_ACTIVAR;
+    malos[4].checks |= 1 << CHECK_ACTIVAR;
 }

@@ -1,6 +1,6 @@
 # HANDOFF - Profanation 2 MD (port a Mega Drive)
 
-_Última sesión: 2026-12-05 (noche). **Objetos de la zona 1** (constructores, coger llaves al marcador), **piedras que se deshacen** (primer enemigo) y **puertas** (tramas que abren puertas, en la misma pantalla o enseñando otra). Todo probado en consola con visto bueno de Jaime; commits `2912792` … `d2c8d60`, **sin push** (5 por delante de origin). Antes, ese día: prototipo 1, zona 1 de pantallas y modo desarrollo._
+_Última sesión: 2026-12-06: puzle de la sala 13 (`objetos.c`, `puzzleTrigger`) y piedras que desaparecen. Antes, 2026-12-05 (noche). **Objetos de la zona 1** (constructores, coger llaves al marcador), **piedras que se deshacen** (primer enemigo) y **puertas** (tramas que abren puertas, en la misma pantalla o enseñando otra). Todo probado en consola con visto bueno de Jaime; commits `2912792` … `d2c8d60`, **sin push** (5 por delante de origin). Antes, ese día: prototipo 1, zona 1 de pantallas y modo desarrollo._
 
 ## Estado
 - Port de *Profanation 2: Escape from Abu Simbel* (Amstrad CPC, 2017; 4MHz y LordFred) a Mega Drive con SGDK 2.11.
@@ -11,8 +11,9 @@ _Última sesión: 2026-12-05 (noche). **Objetos de la zona 1** (constructores, c
 - Análisis del código original: [docs/analisis-codigo.md](docs/analisis-codigo.md). Plan del prototipo (pasos 1-6 hechos): [docs/plan-prototipo.md](docs/plan-prototipo.md).
 
 ## Pendiente / próximos pasos
-1. **Paso 4 de los objetos: puzle de la pantalla 13 y cambio de zona** (aplazado por Jaime). Indicador de color (`stile_colores13`, `obj.puzzle13`), orden de `objeto_puzzle1[variante]` (ya exportado), pieza buena (se borra y avanza el color) / mala (`muere_por_puzzle`: activa los sprites 2, 3 y 5, enemigos sin portar), y tras la cuarta: puerta `STILE_PUERTA13` (x=224, y=8, TAG 4) y paso a la pantalla 14 en (#3A, 8) con `Zonas_Liberadas |= 1`. `TRIG_TRAMAPUZZLE` está como TODO en `objetos.c`.
+1. ~~Puzle de la sala 13 y cambio de zona~~ **hecho (6-dic)**, probado en consola. Falta: salas 14+ jugables de verdad (zona 2), enemigos de `muere_por_puzzle` (SPRITE2/3/5, hoy sin efecto).
 2. **Resto de enemigos** (`H Malos.asm`; solo está `TIPO_PIEDRA`, los demás se cargan como `MALO_NULO`) y teletransportes de la zona 2 (objetos 34/35, TODO en `tramaTrigger`).
+   - **Piedras (6-dic-2026, Jaime lo vio en el original):** al acabar de caer (16 líneas: suelo o pinchos) desaparecen. Hecho en `updatePiedraCayendo` (`visible = 0` al llegar a `desp == 16`); pruebas en PC pasan. Visto en consola (6-dic).
 3. Pantallas 34 y 38 (supertiles a medio tile; ya están exportadas las demás de 1 a 54, menos la intro 27-29).
 4. Sonido (AY → FM con el método de OPA; `mundo.fx` ya guarda el efecto pedido: SND_COGER 6, SND_ABRIR 4, SND_PLATAFORMA 5) y menú/intro; final sin vidas (`OUTTRO`).
 5. Mapa (extra MD), cabecera de la ROM con nombre propio (`md/src/boot/` fuera de git: «SAMPLE PROGRAM»).

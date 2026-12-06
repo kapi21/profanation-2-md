@@ -207,6 +207,32 @@ int main(void)
     CHECK(b[0] == 3 && b[1] == 4 && b[2] == 5 && b[3] == 6 && b[4] == 0 && b[5] == 0 && b[6] == 7 && b[7] == 8,
           "objScrollPaso(d = 2)");
 
+    // 5. Puzle de la pantalla 13 (variante 1: piezas 15, 14, 16, 17): la mala no se borra y avisa; las buenas avanzan el
+    //    color; la cuarta abre la puerta y pasa a la pantalla 14
+    objNuevaPartida();
+    obj.variante = 1;
+    int r13b = indiceSala(13);
+    memcpy(mapa, room_maps[r13b], sizeof(mapa));
+    objCargaSala(13, room_durezas[r13b]);
+    objAnimPuerta = animStub; animN = 0;
+    prota.checks = 1 << CHECK_PATH;
+    mundo.pantalla_siguiente = 0;
+    static const u8 orden[4] = {15, 14, 16, 17};
+    static const u8 px[4] = {88 / 4, 104 / 4, 120 / 4, 136 / 4};   // id 14..17
+    mundo.check_objeto = BIT_OBJETO;
+    objTocaObjeto(px[2], 28, 4, 16);                                // id 16 en la etapa 0: mala
+    CHECK(obj.estado[16] == 1 && obj.puzzle13 == 0 && !(prota.checks & (1 << CHECK_CAMBIO)), "pieza mala: sigue y no avanza");
+    for (int e = 0; e < 4; e++)
+    {
+        mundo.check_objeto = BIT_OBJETO; mundo.fx = 0;
+        objTocaObjeto(px[orden[e] - 14], 28, 4, 16);
+        CHECK(obj.estado[orden[e]] == 0, "pieza %d borrada en la etapa %d", orden[e], e);
+        if (e < 3) CHECK(obj.puzzle13 == e + 1 && mundo.fx == 7, "etapa %d: avanza el color y suena", e);
+    }
+    CHECK(mundo.pantalla_siguiente == 14 && (prota.checks & (1 << CHECK_CAMBIO)) && !(prota.checks & (1 << CHECK_PATH)),
+          "cuarta pieza: pasa a la pantalla 14");
+    CHECK(prota.x == 0x3A && prota.y == 8 && obj.zonas_liberadas == 1 && animN == 1, "posicion de entrada, zona liberada y puerta");
+
     printf("test_objetos: %d de %d pruebas bien\n", pruebas - fallos, pruebas);
     return fallos != 0;
 }

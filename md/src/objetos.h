@@ -40,6 +40,8 @@ typedef struct
     Static st[MAX_STATICS];             // STATIC0-4
     u8 durezas[128];                    // MAPA_DUREZAS (formato del original, lo lee prota.c)
     u8 asigna_durezas;                  // CHECK_ASIGNA_DUREZAS (Pinta_Pantalla_SE lo pone a 0)
+    u8 variante;                        // combinación del puzle al azar (0-3): la fija main.c
+    u8 zonas_liberadas;                 // Zonas_Liberadas (bit 0: zona 2 abierta)
     u8 puzzle13;                        // dstile_puzzle13 - STILE_85 (color del indicador del puzle 13, 0-3)
     u8 pantalla;                        // PANTALLA_ACTUAL (Statics_collide tiene excepciones en la 13 y la 26)
     u8 marcador[2];                     // CHECK_MARCADOR0/1: supertile + 1 del objeto en cada hueco (0 = vacío)
@@ -66,6 +68,7 @@ typedef void (*ObjFn)(void);
 extern ObjStaticFn objAnimPuerta;
 extern ObjSalaFn objSalaSE;
 extern ObjFn objBck;
+extern ObjFn objMuerePuzzle;   // muere_por_puzzle: activa los enemigos SPRITE2, 3 y 5
 
 // Al empezar la partida: TABLA_OBJETOS a 1 (H Ppal.asm) y el indicador del puzle 13 en STILE_85
 // (Inicializa_tramas_aleatorias).

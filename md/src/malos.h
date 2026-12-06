@@ -60,4 +60,7 @@ void malosUpdate(u8 pas_interrupcion);
 
 // Rutinas sueltas, para las pruebas
 void malosUpdateUno(Malo *m);
+
+// muere_por_puzzle: activa los enemigos SPRITE2, 3 y 5 (pieza mala del puzle de la pantalla 13)
+void malosActivaPuzzle13(void);
 u8 maloFrame(const Malo *m);            // fotograma del gráfico (0-5) que toca pintar

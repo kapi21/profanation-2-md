@@ -8,6 +8,18 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 ---
 
+## 2026-12-06 — Cuarta sesión: el puzle de la sala 13
+
+**El puzle.** Cuatro piezas de colores (jarrón, ojo, triángulo y cruz) y un indicador que marca cuál toca. La pieza correcta desaparece y el indicador pasa al color siguiente; una incorrecta no se borra y despierta a tres enemigos (que aún no están portados). Con la cuarta se abre la puerta del fondo y Abu pasa a la sala 14, con la zona liberada. El orden de las piezas depende de la combinación al azar de la partida, igual que en las otras salas de colores. Un detalle del original que se respeta: el sonido de la pieza incorrecta nunca suena, por un fallo en las banderas del código.
+
+**Las piedras.** Observando el original se vio que la piedra desmoronada, al acabar de caer, desaparece; el port la dejaba parada en pantalla. Corregido.
+
+**Estado al cerrar.** Probado en consola. Pruebas en PC: prota 996/996, objetos 78/78, enemigos 15/15.
+
+**Siguiente.** El resto de enemigos y jugar la zona 2.
+
+---
+
 ## 2026-12-05 (noche) — Tercera sesión: objetos, piedras y puertas
 
 **Todo el templo exportado.** Las pantallas 1 a 54 ya se convierten a la Mega Drive (menos las de la intro y dos salas con piezas a medio tile, que quedan para más adelante). Jugando solo se llega a la zona 1. Al buscar cómo se pasa a la siguiente, se vio que en el original no se cambia de zona por los bordes: hay que resolver puzles, y los puzles dependen de los objetos. Por eso esta sesión se ha dedicado a los objetos.
