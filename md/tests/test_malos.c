@@ -89,6 +89,11 @@ static void sincroniza(const LineaS *l, const int *vivo)
             malos[i].x = (u8)v[0]; malos[i].y = (u8)v[1]; malos[i].spr = (u8)v[2]; malos[i].spr_a = (u8)v[3];
             malos[i].desp = (u8)v[4]; malos[i].cad = (u8)v[5]; malos[i].mirada = (u8)v[6]; malos[i].checks = (u8)v[7];
             malos[i].idesp = (u8)v[8];
+            if (malos[i].upd >= UPD_GOTA_INI)       // la rutina activa de la gota se deduce de SPR (2, 0 o 10)
+            {
+                malos[i].upd = v[2] == 2 ? UPD_GOTA_INI : v[2] == 0 ? UPD_GOTA : UPD_GOTA_FIN;
+                malos[i].anim = v[2] == 2 ? ANIM_GOTA_INI : v[2] == 0 ? ANIM_GOTA : ANIM_GOTA_FIN;
+            }
         }
 }
 
@@ -184,7 +189,7 @@ int main(void)
     // 1. Datos: la pantalla 1 tiene las piedras en SPRITE2 y SPRITE3
     malosCargaSala(1);
     CHECK(malos[1].activo && malos[2].activo && malos[1].upd == UPD_PIEDRA, "pantalla 1: SPRITE2 y SPRITE3 son piedras");
-    CHECK(!malos[0].activo, "los tipos sin portar (la gota) no se activan");
+    CHECK(malos[0].activo && malos[0].upd == UPD_GOTA_INI && malos[0].spr == 2, "pantalla 1: SPRITE1 es la gota (Update_Gota_Ini, SPR 2)");
     CHECK(malos[1].x == 22 && malos[1].y == 79 && malos[1].ancho == 6 && malos[1].alto == 16 && malos[1].cad == 3,
           "Coge_Supersprites de la piedra (22, 79), 6x16, CAD = ICAD = 3");
 

@@ -1,6 +1,6 @@
 # HANDOFF - Profanation 2 MD (port a Mega Drive)
 
-_Última sesión: 2026-12-06: enemigos de patrulla (108 de 220 portados); puzle de la sala 13 (`objetos.c`, `puzzleTrigger`) y piedras que desaparecen. Antes, 2026-12-05 (noche). **Objetos de la zona 1** (constructores, coger llaves al marcador), **piedras que se deshacen** (primer enemigo) y **puertas** (tramas que abren puertas, en la misma pantalla o enseñando otra). Todo probado en consola con visto bueno de Jaime; commits `2912792` … `d2c8d60`, **sin push** (5 por delante de origin). Antes, ese día: prototipo 1, zona 1 de pantallas y modo desarrollo._
+_Última sesión: 2026-12-06: enemigos de patrulla (176 de 220 portados, con gotas); puzle de la sala 13 (`objetos.c`, `puzzleTrigger`) y piedras que desaparecen. Antes, 2026-12-05 (noche). **Objetos de la zona 1** (constructores, coger llaves al marcador), **piedras que se deshacen** (primer enemigo) y **puertas** (tramas que abren puertas, en la misma pantalla o enseñando otra). Todo probado en consola con visto bueno de Jaime; commits `2912792` … `d2c8d60`, **sin push** (5 por delante de origin). Antes, ese día: prototipo 1, zona 1 de pantallas y modo desarrollo._
 
 ## Estado
 - Port de *Profanation 2: Escape from Abu Simbel* (Amstrad CPC, 2017; 4MHz y LordFred) a Mega Drive con SGDK 2.11.
@@ -12,7 +12,7 @@ _Última sesión: 2026-12-06: enemigos de patrulla (108 de 220 portados); puzle 
 
 ## Pendiente / próximos pasos
 1. ~~Puzle de la sala 13 y cambio de zona~~ **hecho (6-dic)**, probado en consola. Falta: salas 14+ jugables de verdad (zona 2), enemigos de `muere_por_puzzle` (SPRITE2/3/5, hoy sin efecto).
-2. **Enemigos pendientes** (`H Malos.asm`): gota (`Update_Gota_*`, 15 en zona 1), pinchos (`Update_Pinchos`) y flecha (`Update_Flecha_*`); portada la patrulla (`Update_Malo_Px`/`_Wait`: pájaro, hacha, bola, lápida, anillo, rayo, serpiente, momia, escorpión, cuca, araña, pirana) y la piedra. Los tipos sin portar salen con `UPD_NADA` (no se dibujan ni chocan). Teletransportes de la zona 2 (objetos 34/35, TODO en `tramaTrigger`).
+2. **Enemigos pendientes** (`H Malos.asm`): pinchos (`Update_Pinchos`) y flecha (`Update_Flecha_*`); portadas la gota (`Update_Gota_*`, 6-dic, sprites 2x8 con filas seguidas, sin sonido aún), la patrulla (`Update_Malo_Px`/`_Wait`: pájaro, hacha, bola, lápida, anillo, rayo, serpiente, momia, escorpión, cuca, araña, pirana) y la piedra. Los tipos sin portar salen con `UPD_NADA` (no se dibujan ni chocan). Teletransportes de la zona 2 (objetos 34/35, TODO en `tramaTrigger`).
    - **Piedras (6-dic-2026, Jaime lo vio en el original):** al acabar de caer (16 líneas: suelo o pinchos) desaparecen. Hecho en `updatePiedraCayendo` (`visible = 0` al llegar a `desp == 16`); pruebas en PC pasan. Visto en consola (6-dic).
 3. Pantallas 34 y 38 (supertiles a medio tile; ya están exportadas las demás de 1 a 54, menos la intro 27-29).
 4. Sonido (AY → FM con el método de OPA; `mundo.fx` ya guarda el efecto pedido: SND_COGER 6, SND_ABRIR 4, SND_PLATAFORMA 5) y menú/intro; final sin vidas (`OUTTRO`).

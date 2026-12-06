@@ -1,6 +1,6 @@
 """Exporta los enemigos de las pantallas y sus gráficos a datos de Mega Drive (md/src/malos_data.c/.h, fuera de git).
 
-Tipos portados (TIPOS): la piedra que se deshace (Update_Piedra) y la familia de patrulla (Update_Malo_Px y
+Tipos portados (TIPOS): la piedra que se deshace (Update_Piedra), la gota (Update_Gota_*) y la familia de patrulla (Update_Malo_Px y
 Update_Malo_Px_Wait); el resto se exporta con upd = UPD_NADA (sin actualizar, dibujar ni chocar) hasta que se porten.
 
 - Enemigos por pantalla (Coge_Supersprites): hasta 6 (SPRITE1-6) en el orden de los datos, con Y, X, IDESP, ICAD y el tipo.
@@ -35,7 +35,7 @@ UPD_PX = ['PAJARO_DERECHA', 'HACHA_DERECHA', 'LAPIDA_DERECHA', 'LAPIDA_ABAJO', '
           'RAYO_VERTICAL', 'SERPIENTE_DERECHA', 'SERPIENTE_IZQUIERDA', 'MOMIA_DERECHA', 'MOMIA_IZQUIERDA',
           'ESCORPION_DERECHA', 'ESCORPION_IZQUIERDA']
 UPD_PXWAIT = ['ARANA', 'PIRANA']
-TIPOS = {'TIPO_PIEDRA': 'UPD_PIEDRA'}                          # tipo -> rutina _UPD portada (el resto: UPD_NADA)
+TIPOS = {'TIPO_PIEDRA': 'UPD_PIEDRA', 'TIPO_GOTA': 'UPD_GOTA_INI'}                          # tipo -> rutina _UPD portada (el resto: UPD_NADA)
 TIPOS.update({'TIPO_' + n: 'UPD_PX' for n in UPD_PX})
 TIPOS.update({'TIPO_' + n: 'UPD_PXWAIT' for n in UPD_PXWAIT})
 CHECK_SIM = 0x80                                               # CHECK_SIMETRIA en CHECKS
@@ -46,7 +46,7 @@ def frame_pens(mem, a, ancho, alto=16):
     """ancho*alto bytes del original -> alto x (2*ancho) tintas (filas intercaladas, como Imprime_Sprite_Pantalla)."""
     pens = np.zeros((alto, 2 * ancho), np.uint8)
     for r in range(alto):
-        linea = r // 2 + (alto // 2) * (r % 2)
+        linea = r if alto == 8 else r // 2 + (alto // 2) * (r % 2)   # 2x8: filas seguidas (un solo bloque de 8 lineas)
         for b in range(ancho):
             pens[linea, 2 * b:2 * b + 2] = LUT[mem[a + r * ancho + b]]
     return pens
@@ -153,9 +153,13 @@ def main():
     # animaciones de la piedra (fijas, ids 0 y 1) y de cada tipo portado (según su cabecera)
     graf.anim('DSPR_PIEDRA', 6, 16, 1, True)
     graf.anim('DSPR_PIEDRA_FIN', 6, 16, 26, True)
-    anim_tipo, claves = {'TIPO_PIEDRA': 0}, {(sym['DSPR_PIEDRA'], 6, 16), (sym['DSPR_PIEDRA_FIN'], 6, 16)}
+    for n in ('DSPR_GOTA_INI', 'DSPR_GOTA', 'DSPR_GOTA_FIN'):      # gota: 2x8 bytes, ids 2, 3 y 4
+        graf.anim(n, 2, 8, {'DSPR_GOTA_INI': 3, 'DSPR_GOTA': 1, 'DSPR_GOTA_FIN': 11}[n], True)
+    anim_tipo = {'TIPO_PIEDRA': 0, 'TIPO_GOTA': 2}
+    claves = {(sym['DSPR_PIEDRA'], 6, 16), (sym['DSPR_PIEDRA_FIN'], 6, 16)}
+    claves |= {(sym[n], 2, 8) for n in ('DSPR_GOTA_INI', 'DSPR_GOTA', 'DSPR_GOTA_FIN')}
     for nombre in TIPOS:
-        if nombre == 'TIPO_PIEDRA': continue
+        if nombre in ('TIPO_PIEDRA', 'TIPO_GOTA'): continue
         t = sym[nombre]
         cab0, cab1 = mem[t], mem[t + 1]
         ancho, alto, spr = cab0 >> 5, cab0 & 31, cab1 >> 4
@@ -213,6 +217,7 @@ def main():
         f.write('// Generado por tools/export_md_malos.py: no editar (datos del original, fuera de git)\n')
         f.write('#pragma once\n#include "malos.h"\n\n')
         f.write('#define ANIM_PIEDRA 0\n#define ANIM_PIEDRA_FIN 1\n')
+        f.write('#define ANIM_GOTA_INI 2\n#define ANIM_GOTA 3\n#define ANIM_GOTA_FIN 4\n')
         f.write('#define MALOS_ANIMS %d\n#define MALOS_FRAMES %d\n#define MALOS_TILE_COUNT %d\n\n'
                 % (len(graf.anims), len(graf.frames), off // 8))
         f.write('extern const MaloDef malos_def[];\n')

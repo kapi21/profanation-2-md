@@ -6,6 +6,7 @@
 
 #define DUREZAS_TOTAL       136
 #define SND_PLATAFORMA      5
+#define SND_GOTA            3
 
 Malo malos[NUMERO_MALOS];
 
@@ -147,12 +148,48 @@ static void patrulla(Malo *m, bool espera)
     if (espera) siguienteSprite(m);
 }
 
+// Update_Gota_Ini: SPR 2, tres pasos de animacion; al volver al principio pasa a caer (Update_Gota, SPR 0)
+static void gotaIni(Malo *m)
+{
+    siguienteSprite(m);
+    if (m->spr_a != 0) return;
+    m->anim = ANIM_GOTA; m->spr = 0; m->upd = UPD_GOTA;
+}
+
+// Update_Gota: cae 2 lineas cada ICAD+1 llamadas hasta IDESP; al llegar, suena SND_GOTA y pasa a la salpicadura (SPR 10)
+static void gotaCae(Malo *m)
+{
+    if (m->cad) { m->cad--; return; }
+    m->cad = m->icad;
+    if (m->idesp != m->desp)
+    {
+        m->y = (u8)(m->y + 2);
+        m->desp = (u8)(m->desp + 2);
+        return;
+    }
+    m->anim = ANIM_GOTA_FIN; m->spr = 10; m->upd = UPD_GOTA_FIN;
+    mundo.fx = SND_GOTA;
+}
+
+// Update_Gota_Fin: salpicadura de 11 pasos; al acabar, vuelve arriba (Y - IDESP, DESP 0) y a Update_Gota_Ini
+static void gotaFin(Malo *m)
+{
+    siguienteSprite(m);
+    if (m->spr_a != 0) return;
+    m->anim = ANIM_GOTA_INI; m->spr = 2; m->upd = UPD_GOTA_INI;
+    m->y = (u8)(m->y - m->idesp);
+    m->desp = 0;
+}
+
 void malosUpdateUno(Malo *m)
 {
     switch (m->upd)
     {
     case UPD_PX: patrulla(m, false); break;
     case UPD_PXWAIT: patrulla(m, true); break;
+    case UPD_GOTA_INI: gotaIni(m); break;
+    case UPD_GOTA: gotaCae(m); break;
+    case UPD_GOTA_FIN: gotaFin(m); break;
     case UPD_PIEDRA: updatePiedra(m); break;
     case UPD_PIEDRA_CAYENDO: updatePiedraCayendo(m); break;
     default: break;
