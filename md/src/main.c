@@ -536,8 +536,27 @@ static void finFundido(void)
     estado = JUGANDO;
 }
 
+/* Final provisional (Final_Trigger): Abu se queda quieto, sale «END» en la fila de abajo y al pulsar un boton se reinicia.
+   La secuencia del original (terremoto, textos, Camelot y Phantis, pantalla 55 y «GAME OVER») queda para cuando esten el
+   menu y los textos. */
+static void finalProvisional(u8 tec)
+{
+    static const u8 END[3] = {LETRA_E, LETRA_N, LETRA_D};
+    static u16 row[3];
+    static u8 suelta;
+    if (!suelta)
+    {
+        for (u8 i = 0; i < 3; i++) row[i] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, MARC_TILE + marcador_letras[END[i]]);
+        VDP_setTileMapDataRow(BG_A, row, MODO_Y, 14, 3, CPU);
+        suelta = 1;
+    }
+    else if (suelta == 1 && !tec) suelta = 2;                   /* hay que soltar y volver a pulsar */
+    else if (suelta == 2 && tec) SYS_hardReset();
+}
+
 static void logica(u8 tec)
 {
+    if (mundo.final) { finalProvisional(tec); mundo.pas_interrupcion++; return; }
     switch (estado)
     {
     case JUGANDO:
@@ -642,6 +661,9 @@ int main(bool hardReset)
     spritesOcultos = FALSE;
     marcadorDraw();
     objNuevaPartida();                      /* despues del marcador: pinta los huecos de los objetos */
+#ifdef TEST_FINAL
+    obj.estado[63] = 0;                     /* la puerta final ya abierta: se ve el objeto final de la pantalla 53 */
+#endif
 #ifdef TEST_LLAVES                          /* pruebas: las llaves de la zona 1 ya cogidas (las tramas abren) */
     obj.estado[0] = obj.estado[2] = obj.estado[4] = obj.estado[8] = 0;
 #endif

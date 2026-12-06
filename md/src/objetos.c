@@ -40,6 +40,7 @@ void objNuevaPartida(void)
     for (u8 i = 0; i < 4; i++) obj.temp_puzzle2[i] = 1;      // Inicializa_tramas_aleatorias
     for (u8 i = 0; i < 4; i++) obj.temp_puzzle3[i] = 1;
     obj.anterior_toque = 0;
+    mundo.final = 0;
     obj.zonas_liberadas = 0;
     obj.marcador[0] = obj.marcador[1] = 0;    // H Ppal.asm: CHECK_MARCADOR0/1 a 0 y los dos huecos con dstile_fp
     pintaMarcador(STILE_FP, MARCADOR_COL0);
@@ -135,6 +136,9 @@ static void constructor(const Static *s)
     case CONS_T2:                       // Objeto_T2_Cons: la trama y, 32 líneas más arriba, el supertile elegido
         objPintaStile(s->stile, s->x, s->y, 0, 1);
         puzzle2Superior(s);
+        break;
+    case CONS_FINAL:                    // Final_Cons: como Objeto_TT_Cons, pero solo con la puerta final (63) abierta
+        if (!obj.estado[63]) objPintaStile(s->stile, s->x, s->y, 0, 1);
         break;
     case CONS_T3:                       // Objeto_T3_Cons: igual, 16 líneas más arriba
         objPintaStile(s->stile, s->x, s->y, 0, 1);
@@ -417,6 +421,10 @@ static void trigger(Static *s)
         break;
     case TRIG_PUZZLE3:                  // tramas del puzle 3 (pantalla 39)
         puzzle3Trigger(s);
+        break;
+    case TRIG_FINAL:                    // Final_Trigger: Borro_Objeto y el final (en la MD, de momento, un fin provisional)
+        borraObjeto(s);
+        mundo.final = 1;
         break;
     case TRIG_CIERRA3:
         cierraPuzzle3(s);

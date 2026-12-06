@@ -22,8 +22,8 @@ typedef int16_t s16; typedef uint16_t u16; typedef uint8_t u8; typedef int32_t s
 
 // Constructores (S_CONS) y triggers (S_TRIGGER) que usa la zona 1
 enum { CONS_NORMAL = 1, CONS_TRAMA, CONS_TRAMAPUZZLE, CONS_PUZZLE, CONS_PUERTA,
-       CONS_NORMAL_AZAR, CONS_TRAMA_AZAR, CONS_T2, CONS_T3 };   // Objeto_Aleatorio_Cons / _T_Cons: supertile según la variante (zona 2)
-enum { TRIG_NULO = 1, TRIG_NORMAL, TRIG_TRAMA, TRIG_TRAMAPUZZLE, TRIG_PUZZLE2, TRIG_CIERRA2, TRIG_PUZZLE3, TRIG_CIERRA3 };
+       CONS_NORMAL_AZAR, CONS_TRAMA_AZAR, CONS_T2, CONS_T3, CONS_FINAL };   // Objeto_Aleatorio_Cons / _T_Cons: supertile según la variante (zona 2)
+enum { TRIG_NULO = 1, TRIG_NORMAL, TRIG_TRAMA, TRIG_TRAMAPUZZLE, TRIG_PUZZLE2, TRIG_CIERRA2, TRIG_PUZZLE3, TRIG_CIERRA3, TRIG_FINAL };
 
 typedef struct
 {

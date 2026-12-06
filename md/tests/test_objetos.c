@@ -319,6 +319,24 @@ int main(void)
     CHECK(!(prota.checks & (1 << CHECK_MUERTE)) && mundo.pantalla_siguiente == 46 && prota.x == 0x1C && prota.y == 0x58 &&
           obj.zonas_liberadas == 7 && animN == 1, "combinacion buena: pantalla 46 y zonas 7");
 
+    // 11. Final (pantalla 53, objeto 65 en (120, 96)): solo se pinta con la puerta final (63) abierta; tocarlo lo borra y
+    //     marca el final
+    objNuevaPartida();
+    int r53 = indiceSala(53);
+    memcpy(mapa, room_maps[r53], sizeof(mapa));
+    pintados = 0;
+    objCargaSala(53, room_durezas[r53]);
+    int sin = pintados;
+    obj.estado[63] = 0;
+    memcpy(mapa, room_maps[r53], sizeof(mapa));
+    pintados = 0;
+    objCargaSala(53, room_durezas[r53]);
+    CHECK(pintados > sin && buscaStatic(65), "objeto final: solo se pinta con la puerta 63 abierta (%d, %d)", sin, pintados);
+    mundo.final = 0;
+    mundo.check_objeto = BIT_OBJETO;
+    objTocaObjeto(120 / 4, 96, 4, 16);
+    CHECK(mundo.final == 1 && obj.estado[65] == 0, "tocar el objeto final: fin y objeto borrado");
+
     printf("test_objetos: %d de %d pruebas bien\n", pruebas - fallos, pruebas);
     return fallos != 0;
 }

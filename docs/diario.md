@@ -20,9 +20,9 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **El puzle 3 (sala 39).** Lo mismo con otros cuatro símbolos (hoz, omega, pájaro y dólar), que se dibujan más cerca de la trama. Si se acierta, sube una puerta estrecha en el borde izquierdo y Abu pasa a la sala 46 con las tres primeras zonas liberadas. Probado en consola.
 
-**Pendiente de portar.** El final (sala 53). Las salas 51 y 52 son idénticas en el original.
+**El final (sala 53).** El objeto final solo aparece cuando está abierta la puerta del fondo; al tocarlo desaparece y la partida acaba. De momento es un final provisional: el juego se congela, sale «END» y se reinicia al pulsar un botón. La secuencia del original (terremoto, textos que suben, los personajes de Camelot y Phantis, la pantalla 55 y «GAME OVER») necesita el sistema de textos del menú y queda para entonces. Con esto, todos los objetos de la zona 2 están portados.
 
-**Siguiente.** El final de la partida.
+**Siguiente.** Sonido, menú y textos (y con ellos el final completo).
 
 ---
 

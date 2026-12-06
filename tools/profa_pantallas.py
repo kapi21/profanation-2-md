@@ -168,7 +168,7 @@ def nombre_rutina(sym, dir_):
 # Objetos de la zona 2 con supertile al azar (Tramas_PuzzlesP2): id -> pantalla cuyo dstile_pantallaN lo da
 PANT_AZAR2 = {18: 14, 22: 14, 19: 19, 23: 19, 20: 22, 24: 22, 21: 24, 25: 24,
               41: 38, 42: 38, 44: 31, 45: 31, 47: 33, 48: 33, 50: 40, 51: 40}
-SIN_PORTAR = {'FINAL_CONS'}                  # puzles 2 y 3 y final: aún no
+SIN_PORTAR = set()                  # puzles 2 y 3 y final: aún no
 
 
 def stile_azar(mem, sym, st, variante):
@@ -185,6 +185,8 @@ def constructor(mem, sym, p, st, estados):
     if 'OBJETO_T2_CONS' in c:                         # la trama y, 32 líneas más arriba, el supertile del temp (1 al empezar)
         p.supertile(mem, st.stile, st.x, st.y, objeto=True)
         p.supertile(mem, w16(mem, sym['TABLA_PUZZLE2']), st.x, st.y - 32)
+    elif 'FINAL_CONS' in c:                           # Final_Cons: si la puerta final (63) está abierta, como TT
+        if not estados[63]: p.supertile(mem, st.stile, st.x, st.y, objeto=True)
     elif 'OBJETO_T3_CONS' in c:                       # igual, 16 líneas más arriba y con tabla_puzzle3
         p.supertile(mem, st.stile, st.x, st.y, objeto=True)
         p.supertile(mem, w16(mem, sym['TABLA_PUZZLE3']), st.x, st.y - 16)
