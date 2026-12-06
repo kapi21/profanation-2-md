@@ -8,6 +8,18 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 ---
 
+## 2026-12-06 — Quinta sesión: la zona 2 empieza a tener objetos
+
+**Objetos de la zona 2.** El exportador ya lee los objetos de las salas 1 a 54. Los de la zona 2 que cambian según la combinación al azar de la partida (diamante, mosca, bombona, cucaracha, hoz, omega, pájaro, dólar) llevan ahora una tabla con su dibujo para cada una de las cuatro combinaciones, igual que hace el original al arrancar.
+
+**Teletransportes.** Los dos objetos de la sala 17 llevan a Abu a la sala 14, 15 o 16 según qué llaves queden por coger, como en el original. Probado en consola.
+
+**Pendiente de portar.** Los puzles de las salas 26 y 39 con sus cierres y el final de la sala 53; de momento esos objetos no aparecen. Las salas 51 y 52 son idénticas en el original.
+
+**Siguiente.** Puzles 2 y 3.
+
+---
+
 ## 2026-12-06 — Cuarta sesión: el puzle de la sala 13
 
 **El puzle.** Cuatro piezas de colores (jarrón, ojo, triángulo y cruz) y un indicador que marca cuál toca. La pieza correcta desaparece y el indicador pasa al color siguiente; una incorrecta no se borra y despierta a tres enemigos (que aún no están portados). Con la cuarta se abre la puerta del fondo y Abu pasa a la sala 14, con la zona liberada. El orden de las piezas depende de la combinación al azar de la partida, igual que en las otras salas de colores. Un detalle del original que se respeta: el sonido de la pieza incorrecta nunca suena, por un fallo en las banderas del código.

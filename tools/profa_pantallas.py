@@ -109,6 +109,7 @@ def pinta_pantalla(mem, sym, n, tramas=True, variante=None, objetos=False, estad
     objetos=True: además ejecuta los constructores de los objetos (comun_otro_statics), como queda en espera_CFP_pp.
     estados: TABLA_OBJETOS (lista de 0/1); None = todos a 1, como al empezar la partida. p.statics = lista de Static."""
     p = Pantalla()
+    p.variante = variante
     if tramas: tramas_puzzles(mem, sym, n, p, variante)
     a = w16(mem, sym['MAPA_PANTALLAS'] + 2 * n)
     p.nav = tuple(mem[a:a + 4]); a += 4
@@ -164,10 +165,29 @@ def nombre_rutina(sym, dir_):
     return {k for k, v in sym.items() if v == dir_ and (k.endswith('_CONS') or k.endswith('_TRIGGER'))}
 
 
+# Objetos de la zona 2 con supertile al azar (Tramas_PuzzlesP2): id -> pantalla cuyo dstile_pantallaN lo da
+PANT_AZAR2 = {18: 14, 22: 14, 19: 19, 23: 19, 20: 22, 24: 22, 21: 24, 25: 24,
+              41: 38, 42: 38, 44: 31, 45: 31, 47: 33, 48: 33, 50: 40, 51: 40}
+SIN_PORTAR = {'OBJETO_T2_CONS', 'OBJETO_T3_CONS', 'FINAL_CONS', 'OBJETO_CIERRAPUZZLE2_TRIGGER',
+              'OBJETO_CIERRAPUZZLE3_TRIGGER'}                  # puzles 2 y 3 y final: aún no
+
+
+def stile_azar(mem, sym, st, variante):
+    """Supertile de un objeto con Tramas_PuzzlesP2: dstile_pantallaN (en memoria, o el de la variante 0-3)."""
+    d = sym['DSTILE_PANTALLA%d' % PANT_AZAR2[st.id]]
+    if variante is None: return w16(mem, d)
+    return w16(mem, sym[DATOS_AZAR[variante]] + d - sym['DSTILE_PANTALLA4'])
+
+
 def constructor(mem, sym, p, st, estados):
     """Ejecuta_Constructores_Statics, solo los constructores que usa la zona 1 (si sale otro, error)."""
     c = nombre_rutina(sym, st.cons)
-    if 'OBJETO_NORMAL_CONS' in c:                     # se pinta si está (estado 1), como objeto
+    if c & SIN_PORTAR or nombre_rutina(sym, st.trigger) & SIN_PORTAR: return
+    if 'OBJETO_ALEATORIO_CONS' in c:                  # como el normal, con el supertile al azar
+        if estados[st.id]: p.supertile(mem, stile_azar(mem, sym, st, p.variante), st.x, st.y, objeto=True)
+    elif 'OBJETO_ALEATORIO_T_CONS' in c:
+        p.supertile(mem, stile_azar(mem, sym, st, p.variante), st.x, st.y, objeto=True)
+    elif 'OBJETO_NORMAL_CONS' in c:                     # se pinta si está (estado 1), como objeto
         if estados[st.id]: p.supertile(mem, st.stile, st.x, st.y, objeto=True)
     elif c & {'OBJETO_TT_CONS', 'OBJETO_TRAMA_CONS'}:   # siempre
         p.supertile(mem, st.stile, st.x, st.y, objeto=True)

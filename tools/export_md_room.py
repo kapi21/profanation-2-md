@@ -27,7 +27,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ref_emu import CPC, RAIZ
 from cpc import HW
-from profa_pantallas import pinta_pantalla, tile_pens, dureza, TINTA_FONDO, PANTALLAS_AZAR, puntero_azar, w16, DATOS_AZAR
+from profa_pantallas import PANT_AZAR2, pinta_pantalla, tile_pens, dureza, TINTA_FONDO, PANTALLAS_AZAR, puntero_azar, w16, DATOS_AZAR
 
 SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_en.sna')
 SRC = os.path.join(RAIZ, 'md', 'src')
@@ -168,14 +168,15 @@ def main():
 
 
 # ---- Objetos (statics) -> md/src/statics_data.c/.h
-SALAS_OBJETOS = range(1, 14)                     # zona 1 (el resto de zonas, más adelante)
+SALAS_OBJETOS = range(1, 55)                     # zonas 1 y 2 (puzles 2 y 3 y final: más adelante, se omiten)
 CONS = {'OBJETO_NORMAL_CONS': 'CONS_NORMAL', 'OBJETO_TRAMA_CONS': 'CONS_TRAMA', 'OBJETO_TT_CONS': 'CONS_TRAMA',
         'OBJETO_TRAMAPUZZLE_CONS': 'CONS_TRAMAPUZZLE', 'OBJETO_PUZZLE_CONS': 'CONS_PUZZLE',
-        'OBJETO_PUERTA_CONS': 'CONS_PUERTA'}
+        'OBJETO_PUERTA_CONS': 'CONS_PUERTA',
+        'OBJETO_ALEATORIO_CONS': 'CONS_NORMAL_AZAR', 'OBJETO_ALEATORIO_T_CONS': 'CONS_TRAMA_AZAR'}
 TRIG = {'OBJETO_NULO_TRIGGER': 'TRIG_NULO', 'OBJETO_PUZZLE_TRIGGER': 'TRIG_NULO', 'OBJETO_PUERTA_TRIGGER': 'TRIG_NULO',
         'OBJETO_NORMAL_TRIGGER': 'TRIG_NORMAL', 'OBJETO_TRAMA_TRIGGER': 'TRIG_TRAMA', 'OBJETO_TT_TRIGGER': 'TRIG_TRAMA',
-        'OBJETO_TRAMAPUZZLE_TRIGGER': 'TRIG_TRAMAPUZZLE'}
-
+        'OBJETO_TRAMAPUZZLE_TRIGGER': 'TRIG_TRAMAPUZZLE',
+        'OBJETO_ALEATORIO_TRIGGER': 'TRIG_NORMAL', 'OBJETO_ALEATORIO_T_TRIGGER': 'TRIG_TRAMA'}
 
 def exporta_statics(mem, sym, tiles, indice):
     from profa_pantallas import nombre_rutina, NUMERO_OBJETOS
@@ -202,15 +203,25 @@ def exporta_statics(mem, sym, tiles, indice):
         if len(r) != 1: raise NotImplementedError('%s %s' % (que, nombres))
         return r.pop()
 
-    defs, ini, num = [], [0] * 56, [0] * 56
+    defs, ini, num, azar = [], [0] * 56, [0] * 56, {}
     for n in SALAS_OBJETOS:
         p = pinta_pantalla(mem, sym, n)
-        ini[n], num[n] = len(defs), len(p.statics)
+        ini[n] = len(defs)
         for st in p.statics:
-            cons = una(nombre_rutina(sym, st.cons), CONS, 'constructor')
-            trig = una(nombre_rutina(sym, st.trigger), TRIG, 'trigger')
-            k = stile(w16(mem, st.stile) if cons == 'CONS_PUZZLE' else st.stile)
+            try:
+                cons = una(nombre_rutina(sym, st.cons), CONS, 'constructor')
+                trig = una(nombre_rutina(sym, st.trigger), TRIG, 'trigger')
+            except NotImplementedError as ex:
+                print('objeto %d de la pantalla %d omitido (sin portar): %s' % (st.id, n, ex)); continue
+            if st.id in PANT_AZAR2:
+                a = sym['DSTILE_PANTALLA4']
+                azar[st.id] = [stile(w16(mem, sym[DATOS_AZAR[v]] + sym['DSTILE_PANTALLA%d' % PANT_AZAR2[st.id]] - a))
+                               for v in range(4)]
+                k = azar[st.id][0]
+            else:
+                k = stile(w16(mem, st.stile) if cons == 'CONS_PUZZLE' else st.stile)
             defs.append((st.id, st.tipo, st.x, st.y, k, int(st.espejo), cons, trig, st.tag))
+        num[n] = len(defs) - ini[n]
     fp = stile(sym['DSTILE_FP'])
     colores = [stile(sym['DSTILE_T%d' % c]) for c in (85, 86, 87, 88)]      # indicador del puzle 13 (dstile_puzzle13)
     puerta13 = stile(sym['DSTILE_02'])                                    # puerta que abre el puzle 13
@@ -234,6 +245,7 @@ def exporta_statics(mem, sym, tiles, indice):
         f.write('extern const u8 stile_colores13[4];                    // dstile_t85..t88 (indicador del puzle 13)\n')
         f.write('extern const u8 tabla_mov_objetos[NUM_MOV][5];         // trama, llave, puerta, salaA, salaB\n')
         f.write('extern const u8 objeto_puzzle1[4][4];                  // por variante (Pas_Interrupcion & 3)\n')
+        f.write('extern const u8 stile_azar[NUMERO_OBJETOS][4];         // supertile al azar (zona 2), por variante\n')
         f.write('\n#endif\n')
     with open(os.path.join(SRC, 'statics_data.c'), 'w', encoding='utf-8') as f:
         f.write('// Generado por tools/export_md_room.py: no editar (datos del original, fuera de git)\n')
@@ -249,12 +261,13 @@ def exporta_statics(mem, sym, tiles, indice):
         f.write('const u8 stile_orig[] = {%s};\n' % ','.join(str(t) for _, l in stiles for _, t in l))
         f.write('const u8 stile_colores13[4] = {%s};\n\n' % ','.join(map(str, colores)))
         f.write('const u8 tabla_mov_objetos[NUM_MOV][5] = {%s};\n' % ','.join('{%s}' % ','.join(map(str, m)) for m in mov))
+        f.write('const u8 stile_azar[NUMERO_OBJETOS][4] = {%s};\n' % ','.join('{%s}' % ','.join(map(str, azar.get(i, [0] * 4))) for i in range(66)))
         f.write('const u8 objeto_puzzle1[4][4] = {%s};\n' % ','.join('{%s}' % ','.join(map(str, o)) for o in orden))
     # Para md/tests/test_objetos.c: durezas y mapa de cada pantalla con los objetos (port de Python, comprobado contra
     # el original con check_pantallas.py --objetos). Las pantallas con puzle al azar, con la variante 1.
     with open(os.path.join(RAIZ, 'ref', 'out', 'objetos_esperado.txt'), 'w') as f:
         for n in SALAS_OBJETOS:
-            q = pinta_pantalla(mem, sym, n, variante=1 if n in PANTALLAS_AZAR else None, objetos=True)
+            q = pinta_pantalla(mem, sym, n, variante=1, objetos=True)
             mapa = []
             for fila in range(16):
                 for col in range(32):

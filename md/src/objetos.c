@@ -134,6 +134,11 @@ static void construye(u8 n)
     for (u8 i = 0; i < statics_num[n] && i < MAX_STATICS; i++)
     {
         obj.st[i] = d[i];               // comun_otro_statics
+        if (d[i].cons == CONS_NORMAL_AZAR || d[i].cons == CONS_TRAMA_AZAR)      // Tramas_PuzzlesP2
+        {
+            obj.st[i].stile = stile_azar[d[i].id][obj.variante & 3];
+            obj.st[i].cons = d[i].cons == CONS_NORMAL_AZAR ? CONS_NORMAL : CONS_TRAMA;
+        }
         constructor(&obj.st[i]);
     }
 }
@@ -207,6 +212,8 @@ static void borraMarcador(const Static *s)
 static void borraObjeto(Static *s);
 static void imprimeMarcador(const Static *s);
 
+static void saltaPantalla(u8 n, u8 x, u8 y);
+
 static void tramaTrigger(Static *s)
 {
     for (u8 i = 0; i < NUM_MOV; i++)
@@ -228,7 +235,14 @@ static void tramaTrigger(Static *s)
         obj.estado[s->id] = 0;                      // IY: el STATIC de la trama, repintado igual por la salaB
         return;
     }
-    if (s->id == 34 || s->id == 35) return;         // TODO: TeleTransporteZona (zona 2)
+    if (s->id == 34 || s->id == 35)                 // TeleTransporteZona: no se borra; salta segun lo que quede por coger
+    {
+        mundo.fx = SND_SELECCION;
+        if (obj.estado[18]) saltaPantalla(14, 0x3A, 0x08);
+        else if (obj.estado[19]) saltaPantalla(15, 0x22, 0x18);
+        else saltaPantalla(16, 0x22, 0x18);
+        return;
+    }
     Static copia = *s;                              // fin_DOA
     imprimeMarcador(&copia);
     borraObjeto(s);
@@ -258,6 +272,15 @@ bool objColisiona(const Static *s, u8 x, u8 y, u8 ancho, u8 alto)
     return y < bTop;
 }
 
+// salta_pant_DOA: Abu pasa a la pantalla n en (x, y), sin camino de salto
+static void saltaPantalla(u8 n, u8 x, u8 y)
+{
+    prota.x = x; prota.y = y;
+    mundo.pantalla_siguiente = n;
+    prota.checks &= (u8)~(1 << CHECK_PATH);
+    prota.checks |= 1 << CHECK_CAMBIO;
+}
+
 // Objeto_TramaPuzzle_Trigger (puzzle_parte1): la pieza buena de la etapa se borra y el indicador pasa al color siguiente;
 // la cuarta abre la puerta del fondo y pasa a la pantalla 14 (fin_puzzle13). La mala no se borra y activa los enemigos
 // SPRITE2, 3 y 5 (muere_por_puzzle; su Toca_FX no suena nunca en el original, porque Z viene del JP NZ: no se reproduce).
@@ -279,10 +302,7 @@ static void puzzleTrigger(Static *s)
     Static *p = &obj.st[0];                         // fin_puzzle13: STATIC0 pasa a ser la puerta (TAG 4)
     p->x = 224; p->y = 8; p->tipo = STA_PUERTA; p->stile = STILE_PUERTA13; p->tag = 4;
     scrollPuerta(p);
-    prota.checks &= (u8)~(1 << CHECK_PATH);         // RES CHECK_PATH
-    prota.x = 0x3A; prota.y = 0x08;
-    mundo.pantalla_siguiente = 14;
-    prota.checks |= 1 << CHECK_CAMBIO;
+    saltaPantalla(14, 0x3A, 0x08);
     obj.zonas_liberadas |= 1;
 }
 
