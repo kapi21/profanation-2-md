@@ -12,6 +12,8 @@
 #include "opciones.h"
 #include "textos.h"
 #include "fuente_data.h"
+#include "vram.h"
+#include "menus.h"
 
 /* Profanation 2 MD - prototipo 1, paso 5: la primera pantalla del templo con Abu moviéndose (md/src/prota.c).
 
@@ -28,15 +30,6 @@
    (salto corto), izquierda y
    derecha = JOY_LEFT/JOY_RIGHT. Start = pausa (al soltarlo); mantenido 3 s, modo desarrollo
    (ver devMode). C = cambia colores y cruceta a la vez (opciones.c; se recuerda al apagar). */
-
-#define ROOM_Y      2                       /* fila de tiles donde empieza la zona de juego */
-#define ABU_TILE    (TILE_USER_INDEX + ROOM_TILE_COUNT)
-#define MARC_TILE   (ABU_TILE + ABU_FRAMES * 2 * 4)
-#define MALO_TILE   (MARC_TILE + MARCADOR_TILE_COUNT)   /* fotogramas de los enemigos (malos_data) */
-#define PUERTA_TILE (MALO_TILE + MALOS_TILE_COUNT)   /* Scroll_Puerta: el bloque de la puerta */
-#define PUERTA_MAX  64                      /* tiles del bloque (la puerta del puzle 13: 4x14) */
-#define FUENTE_TILE (PUERTA_TILE + PUERTA_MAX)  /* tipografia del juego (fuente_data, textos.c) */
-#define MARC_Y      (ROOM_Y + ROOM_H)       /* fila de tiles donde empieza el marcador */
 
 /* Driver MSU-MD de Krikzz (src/msu_drv.s, MIT): 0 = hay MSU-MD. Se llama siempre, aunque no haya musica en CD:
    con el driver arrancado, la Mega EverDrive Pro sigue atendiendo el USB y megalink carga una ROM nueva
@@ -155,22 +148,10 @@ static void marcadorDraw(void)
 
 /* Indicador de modo («MODO CPC» / «MODO MD») con la tipografia del juego, en la fila 26: justo debajo del marcador, en el
    borde de abajo, donde no tapa nada. PAL2, como el marcador, asi que sigue la paleta del modo. */
-#define MODO_Y      (MARC_Y + MARCADOR_H)
+#define MODO_Y      TEXTO_Y
 #define MODO_X      12
 
-/* Texto con la tipografia del juego en el plano A (PAL2, como el marcador); los caracteres que no tiene, en blanco */
-static void textoA(u8 col, u8 fila, const char *s)
-{
-    static u16 row[32];                     /* static: la DMA del plano se hace despues */
-    u8 n = 0;
-    for (; s[n] && col + n < 32; n++)
-    {
-        u16 t = textoTile(s[n]);
-        if (t == TEXTO_NO_HAY) t = textoTile(' ');
-        row[n] = TILE_ATTR_FULL(PAL2, FALSE, FALSE, FALSE, FUENTE_TILE + t);
-    }
-    if (n) VDP_setTileMapDataRow(BG_A, row, fila, col, n, CPU);
-}
+static void textoA(u8 col, u8 fila, const char *s) { textoPinta(BG_A, col, fila, s, PAL2); }
 
 static void modoDraw(void)
 {
@@ -613,7 +594,10 @@ int main(bool hardReset)
     /* SYS_reset() no pone a cero las estaticas: reiniciar aqui todo el estado */
     palPending = 255;
     pal2Pending = FALSE;
-opCarga();
+    opCarga();
+#ifdef TEST_IDIOMA_EN
+    opt.idioma = IDIOMA_EN;
+#endif
 #ifdef TEST_MODO_MD
     opMigraPrf1(&opt, 1);
 #endif
@@ -638,6 +622,9 @@ opCarga();
     VDP_clearPlane(BG_B, TRUE);
     VDP_setBackgroundColor(0);              /* PAL0[0] = negro (tinta 15 del original, ver export_md_room.py) */
     VDP_resetSprites();
+#ifndef TEST_GAME
+    splashShow();
+#endif
 
     VDP_loadTileData(room_tiles, TILE_USER_INDEX, ROOM_TILE_COUNT, CPU);
     VDP_loadTileData(abu_tiles, ABU_TILE, ABU_FRAMES * 2 * 4, CPU);

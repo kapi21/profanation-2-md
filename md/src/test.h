@@ -8,10 +8,19 @@
 //   TEST_PUZ2        muestra en la fila de abajo variante, tramas y solucion del puzle 2 (pantalla 26)
 //   TEST_FINAL       la puerta final (objeto 63) ya abierta: la pantalla 53 enseña el objeto final
 //   TEST_LLAVES      las llaves de la zona 1 ya cogidas: tocar una trama abre su puerta
+//   TEST_IDIOMA_EN   textos en ingles (sin tocar la SRAM)
+//   TEST_SONG_MENU   la musica del menu en la partida;  TEST_VOL=n  volumen de musica y efectos (0-7)
 //   TEST_LOOP        ejemplo: congela el bucle tras el primer frame (para capturas con capture_blastem.ps1)
 // Ideas de Toki y OPA: TEST_SECTION=n (empezar en una seccion), TEST_X/TEST_Y (posicion), invulnerable,
 // TEST_JUMP_AT=n, LAG_METER (frames perdidos y reparto por subsistema).
 #pragma once
+
+// Los modos de prueba de la partida se saltan la presentacion y el titulo (empiezan jugando)
+#if defined(TEST_SALA) || defined(TEST_PAD) || defined(TEST_DEV) || defined(TEST_DEVSALTOS) || defined(TEST_VARIANTE) || \
+    defined(TEST_PUZ2) || defined(TEST_FINAL) || defined(TEST_LLAVES) || defined(TEST_LOOP) || defined(TEST_SONG_MENU) || \
+    defined(TEST_VOL) || defined(TEST_MODO_MD)
+#define TEST_GAME
+#endif
 
 #ifdef TEST_PAD
 #define READ_PAD()  ((u16)(TEST_PAD))
