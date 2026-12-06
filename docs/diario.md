@@ -22,7 +22,9 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **El final (sala 53).** El objeto final solo aparece cuando está abierta la puerta del fondo; al tocarlo desaparece y la partida acaba. De momento es un final provisional: el juego se congela, sale «END» y se reinicia al pulsar un botón. La secuencia del original (terremoto, textos que suben, los personajes de Camelot y Phantis, la pantalla 55 y «GAME OVER») necesita el sistema de textos del menú y queda para entonces. Con esto, todos los objetos de la zona 2 están portados.
 
-**Siguiente.** Sonido, menú y textos (y con ellos el final completo).
+**Sonido.** Se ha portado la música de la partida y los ocho efectos (salto, muerte, gota, abrir puerta, plataforma, coger, selección y suelo). El reproductor del original, de Arkos Tracker, se ejecuta fuera de la consola, a 50 Hz, y sus registros de sonido se convierten a los canales FM de la Mega Drive; en la consola solo se reproducen los datos ya calculados, con la música en tres canales FM y los efectos en otros dos para que no la corten. Probado en consola: la música y el bucle suenan bien, la gota quedó como referencia de volumen y se igualaron los demás efectos a ella. La muerte y la apertura de puerta suenan muy simples porque así son en el original. Idea para el menú de opciones: volumen de la música y de los efectos por separado.
+
+**Siguiente.** Menú y textos (con ellos, la música del menú y el final completo).
 
 ---
 

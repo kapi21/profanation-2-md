@@ -8,6 +8,7 @@
 #include "malos.h"
 #include "malos_data.h"
 #include "statics_data.h"
+#include "sound.h"
 
 /* Profanation 2 MD - prototipo 1, paso 5: la primera pantalla del templo con Abu moviéndose (md/src/prota.c).
 
@@ -72,6 +73,7 @@ static void palSet(u8 n) { palPending = n; palActual = n; }
 static void frameEnd(void)
 {
     SYS_doVBlankProcess();
+    if (mundo.fx) { fxPlay(mundo.fx); mundo.fx = 0; }      /* Toca_FX: el efecto pedido por la logica */
     if (palPending != 255)
     {
         u16 p[16];
@@ -511,6 +513,7 @@ static void devSalta(s8 dir)
 static void empiezaMuerte(void)
 {
     protaRestaura();
+    mundo.fx = 2;                           /* SND_MUERTE */
     prota.vidas--;
     if (prota.vidas == 0) prota.vidas = 9;
     palSet(PAL_BLANCO);
@@ -686,6 +689,8 @@ int main(bool hardReset)
     marcadorVidas(prota.vidas);
     devDraw();
     palSet(PAL_NEGRO);                     /* la partida empieza con el fadein de Pinta_Pantalla */
+    soundInit();
+    songPlay(&song_ingame);                /* SNG_INGAME (el menu, con el menu) */
 
     u16 padAnt = 0;
     bool pausa = FALSE;
