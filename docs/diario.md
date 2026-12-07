@@ -22,7 +22,7 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **De la partida al título.** Al quedarse sin vidas o al llegar al final provisional se vuelve al título, y la partida siguiente empieza desde cero (objetos, vidas y la combinación al azar), conservando las zonas abiertas.
 
-Todo esto se ha probado en el emulador; falta la prueba en la consola.
+Todo esto se ha probado en el emulador y en la consola, y ya está en la rama principal.
 
 ## 2026-12-06 — Quinta sesión: la zona 2 empieza a tener objetos
 
