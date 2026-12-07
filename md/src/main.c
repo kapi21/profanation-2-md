@@ -29,7 +29,7 @@
    Mando -> TECLADO0 del original: B (y arriba en modo CPC) = JOY_UP (salto largo), A (y abajo en modo CPC) = JOY_DOWN
    (salto corto), izquierda y
    derecha = JOY_LEFT/JOY_RIGHT. Start = pausa (al soltarlo); mantenido 3 s, modo desarrollo
-   (ver devMode). C = cambia colores y cruceta a la vez (opciones.c; se recuerda al apagar). */
+   (ver devMode). C, libre (el mapa, mas adelante). Botones, cruceta y colores: pantalla de opciones (menus.c). */
 
 /* Driver MSU-MD de Krikzz (src/msu_drv.s, MIT): 0 = hay MSU-MD. Se llama siempre, aunque no haya musica en CD:
    con el driver arrancado, la Mega EverDrive Pro sigue atendiendo el USB y megalink carga una ROM nueva
@@ -137,10 +137,6 @@ static void marcadorDraw(void)
 
 static void textoA(u8 col, u8 fila, const char *s) { textoPinta(BG_A, col, fila, s, PAL2); }
 
-static void modoDraw(void)
-{
-    textoA(MODO_X, MODO_Y, opt.colores ? "modo md " : "modo cpc");
-}
 
 /* Modo desarrollo (extra de la MD, no esta en el original): START mantenido 3 segundos lo activa o lo quita.
    - God mode: las durezas que matan son pared (mundo.invulnerable, ver prota.c) y los enemigos no matan.
@@ -197,7 +193,7 @@ static void opCarga(void)
     SRAM_disable();
 }
 
-static void opGuarda(void)
+void opGuarda(void)
 {
     u8 buf[OP_SRAM_BYTES];
     opEscribe(&opt, buf);
@@ -610,7 +606,6 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
 #ifdef TEST_LLAVES                          /* pruebas: las llaves de la zona 1 ya cogidas (las tramas abren) */
     obj.estado[0] = obj.estado[2] = obj.estado[4] = obj.estado[8] = 0;
 #endif
-    modoDraw();
     protaInit();
 #ifdef TEST_VIDAS1                          /* pruebas: una sola vida (sin vidas vuelve al titulo) */
     prota.vidas = 1;
@@ -663,16 +658,7 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
             }
         }
         else if ((padAnt & BUTTON_START) && !startUsado) pausa = !pausa;
-        if ((pad & BUTTON_C) && !(padAnt & BUTTON_C))        /* C: colores y cruceta a la vez (hasta la pantalla de opciones) */
-        {
-            opMigraPrf1(&opt, !opt.colores);
-            modoDraw();
-#ifndef TEST_MODO_MD
-            opGuarda();
-#endif
-            palPending = palActual;
-            pal2Pending = TRUE;
-        }
+        /* C queda libre (el mapa, en la fase 2): colores, cruceta y botones van en las opciones */
         padAnt = pad;
 
         if (!pausa && !(pad & BUTTON_START))  /* con START pulsado el juego se para (ver devMode) */
@@ -758,8 +744,11 @@ int main(bool hardReset)
     while (TRUE) partidaJuega(1, 8, 0);
 #endif
 #else
-#ifndef TEST_TITULO
+#if !defined(TEST_TITULO) && !defined(TEST_OPCIONES)
     splashShow();
+#endif
+#ifdef TEST_OPCIONES
+    opcionesMenu();
 #endif
     while (TRUE)
     {

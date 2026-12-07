@@ -8,6 +8,7 @@
 #include "malos.h"
 #include "sound.h"
 #include "prota.h"
+#include "abu_data.h"
 
 /* ---------------------------------------------------------------- ritmo y paletas */
 
@@ -272,11 +273,12 @@ static void tituloLista(u8 sel)
 }
 
 static u8 tituloSel;
+static bool menuSonando;                    /* la musica del menu ya suena (de titulo a opciones no vuelve a empezar) */
 
 u8 tituloMenu(void)
 {
     tituloFondo();
-    songPlay(&song_menu);
+    if (!menuSonando) { songPlay(&song_menu); menuSonando = TRUE; }
     soundVolume(opt.volMusica, opt.volFx);
     tituloLista(tituloSel);
     menuFadeIn();
@@ -305,7 +307,117 @@ u8 tituloMenu(void)
     return r;
 }
 
-void opcionesMenu(void) { }                 /* Task 7 */
+/* ---------------------------------------------------------------- opciones */
+
+/* Mismo fondo que el titulo. El titulo de la pantalla en la fila de JUGAR y la lista debajo de la zona de juego (donde
+   en el juego va el marcador; en el menu esta en negro): etiqueta en OP_COL, valor en OP_VAL. Arriba/abajo mueve,
+   izquierda/derecha (y A) cambia el valor, B o VOLVER sale y guarda. Solo se redibujan las lineas que cambian. */
+enum { OP_IDIOMA, OP_MUSICA, OP_EFECTOS, OP_BOTONES, OP_CRUCETA, OP_COLORES, OP_MODOMD, OP_VOLVER, OP_NUM };
+static const u8 OP_TX[OP_NUM] = {TX_IDIOMA, TX_MUSICA, TX_EFECTOS, TX_BOTONES, TX_CRUCETA, TX_COLORES, TX_MODO_MD, TX_VOLVER};
+#define OP_FILA0    MARC_Y
+#define OP_CURSOR   0
+#define OP_COL      2
+#define OP_VAL      16
+#define OP_VAL_ANCHO 15
+
+static void opValor(u8 i)
+{
+    char v[OP_VAL_ANCHO + 1];
+    const char *t = "";
+    char num[2] = {0, 0};
+    switch (i)
+    {
+    case OP_IDIOMA: t = texto(opt.idioma == IDIOMA_EN ? TX_INGLES : TX_ESPANOL); break;
+    case OP_MUSICA: num[0] = '0' + opt.volMusica; t = num; break;
+    case OP_EFECTOS: num[0] = '0' + opt.volFx; t = num; break;
+    case OP_BOTONES: t = texto(opt.botones ? TX_A_LARGO : TX_A_CORTO); break;
+    case OP_CRUCETA: t = texto(opt.cruceta ? TX_SI : TX_NO); break;
+    case OP_COLORES: t = texto(opt.colores ? TX_SUAVES : TX_CPC); break;
+    case OP_MODOMD: t = texto(opt.modoMD ? TX_SI : TX_NO); break;
+    default: break;
+    }
+    u8 k = 0;
+    for (; t[k] && k < OP_VAL_ANCHO; k++) v[k] = t[k];
+    for (; k < OP_VAL_ANCHO; k++) v[k] = ' ';
+    v[OP_VAL_ANCHO] = 0;
+    textoPinta(BG_A, OP_VAL, OP_FILA0 + i, v, PAL2);
+}
+
+static void opLinea(u8 i, u8 sel)
+{
+    textoPinta(BG_A, OP_CURSOR, OP_FILA0 + i, i == sel ? "-" : " ", PAL2);
+    textoPinta(BG_A, OP_COL, OP_FILA0 + i, texto(OP_TX[i]), PAL2);
+    opValor(i);
+}
+
+static void opTodo(u8 sel)                  /* al entrar y al cambiar de idioma */
+{
+    VDP_clearTileMapRect(BG_A, 0, TIT_FILA0, 32, 1);
+    textoPinta(BG_A, textoCentro(texto(TX_OPCIONES)), TIT_FILA0, texto(TX_OPCIONES), PAL2);
+    VDP_clearTileMapRect(BG_A, 0, OP_FILA0, 32, OP_NUM);
+    for (u8 i = 0; i < OP_NUM; i++) opLinea(i, sel);
+}
+
+static void opPaletas(void)                 /* la opcion de colores, al momento */
+{
+    u16 p[16];
+    palEstilo(p, menu_palette); menuPalSet(PAL0, p);
+    palEstilo(p, pal_sprites[PAL_JUEGO]); menuPalSet(PAL1, p);
+    palEstilo(p, marcador_palette); menuPalSet(PAL2, p);
+}
+
+static void opCambia(u8 i, s8 d)
+{
+    switch (i)
+    {
+    case OP_IDIOMA: opt.idioma = (opt.idioma + IDIOMA_NUM + d) % IDIOMA_NUM; break;
+    case OP_MUSICA: opt.volMusica = (opt.volMusica + 8 + d) & 7; soundVolume(opt.volMusica, opt.volFx); break;
+    case OP_EFECTOS: opt.volFx = (opt.volFx + 8 + d) & 7; soundVolume(opt.volMusica, opt.volFx); fxPlay(SND_SELECCION); break;
+    case OP_BOTONES: opt.botones ^= 1; break;
+    case OP_CRUCETA: opt.cruceta ^= 1; break;
+    case OP_COLORES: opt.colores ^= 1; opPaletas(); break;
+    case OP_MODOMD: opt.modoMD ^= 1; break;
+    default: break;
+    }
+}
+
+void opcionesMenu(void)
+{
+    u8 sel = 0;
+    tituloFondo();
+    opTodo(sel);
+    menuFadeIn();
+    menuEsperaSuelta();
+    while (TRUE)
+    {
+        tituloCuadro(TX_CREDITOS);
+        u16 e = menuPulsado();
+        u8 ant = sel;
+        if (e & BUTTON_UP) sel = sel ? sel - 1 : OP_NUM - 1;
+        if (e & BUTTON_DOWN) sel = (sel + 1) % OP_NUM;
+        if (ant != sel)
+        {
+            textoPinta(BG_A, OP_CURSOR, OP_FILA0 + ant, " ", PAL2);
+            textoPinta(BG_A, OP_CURSOR, OP_FILA0 + sel, "-", PAL2);
+            if (sel != OP_EFECTOS) fxPlay(SND_SELECCION);
+        }
+        if (e & BUTTON_B) break;
+        if (sel == OP_VOLVER && (e & (BUTTON_A | BUTTON_C | BUTTON_START))) break;
+        s8 d = (e & BUTTON_LEFT) ? -1 : (e & (BUTTON_RIGHT | BUTTON_A | BUTTON_C)) ? 1 : 0;
+        if (d && sel != OP_VOLVER)
+        {
+            opCambia(sel, d);
+            if (sel == OP_IDIOMA) { opTodo(sel); creditosIni(); }
+            else opValor(sel);
+        }
+    }
+    opGuarda();
+    fxPlay(SND_SELECCION);
+    for (u8 f = 0; f < 4; f++) tituloCuadro(TX_CREDITOS);
+    menuFadeOut();
+    VDP_resetSprites();
+    VDP_updateSprites(1, CPU);
+}
 
 /* ---------------------------------------------------------------- elegir zona */
 
@@ -328,7 +440,7 @@ bool zonaMenu(u8 *sala, u8 *x, u8 *y)
 {
     u8 lista[4];
     u8 n = zonasOfrecidas(opt.zonas, lista);
-    if (n == 0) { *sala = ZONA_SALA[0]; *x = ZONA_X[0]; *y = ZONA_Y[0]; return TRUE; }
+    if (n == 0) { *sala = ZONA_SALA[0]; *x = ZONA_X[0]; *y = ZONA_Y[0]; menuSonando = FALSE; return TRUE; }
     tituloFondo();
     for (u8 i = 0; i < n; i++) textoPinta(BG_A, ZONA_COL[lista[i]], ZONA_FILA[lista[i]], texto(ZONA_TX[lista[i]]), PAL2);
     u8 sel = 0;
@@ -354,5 +466,6 @@ bool zonaMenu(u8 *sala, u8 *x, u8 *y)
     VDP_updateSprites(1, CPU);
     u8 z = lista[sel];
     *sala = ZONA_SALA[z]; *x = ZONA_X[z]; *y = ZONA_Y[z];
+    if (ok) menuSonando = FALSE;            /* a la partida: su musica */
     return ok;
 }
