@@ -34,3 +34,6 @@ games/
 images/
 *.dsk
 *.lnk
+
+# catalogo de sonidos generado (datos del original)
+catalogo/
