@@ -4,6 +4,8 @@
 #include "vram.h"
 #include "menu_data.h"
 #include "opciones.h"
+#include "menus.h"
+#include "malos.h"
 
 /* ---------------------------------------------------------------- ondulacion */
 
@@ -122,9 +124,17 @@ void shineStart(void)
 void shineStop(void)
 {
     if (!activo) return;
+    if (visible)                            /* fuera la franja antes de apagar el modo: sin el, PAL3[14] se ve negro */
+    {
+        VDP_setSpriteLink(NUMERO_MALOS, 0);
+        VDP_updateSprites(1 + NUMERO_MALOS, DMA_QUEUE);
+        menuFrame();
+    }
     VDP_setHilightShadow(FALSE);
     activo = visible = FALSE;
 }
+
+void menuFxReset(void) { activo = visible = waveOn = FALSE; }
 
 void shineTick(void)
 {

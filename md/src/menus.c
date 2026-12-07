@@ -291,6 +291,16 @@ static void tituloLista(u8 sel)
 static u8 tituloSel;
 static bool menuSonando;                    /* la musica del menu ya suena (de titulo a opciones no vuelve a empezar) */
 
+void menusReset(void)                       /* SYS_reset no pone a cero las estaticas */
+{
+    tituloSel = 0;
+    menuSonando = FALSE;
+    brillo = 0;
+    palSucia = FALSE;
+    menuFadeFx = NULL;
+    menuFxReset();
+}
+
 u8 tituloMenu(void)
 {
     tituloFondo();
@@ -383,13 +393,21 @@ static void opPaletas(void)                 /* la opcion de colores, al momento 
     palEstilo(p, marcador_palette); menuPalSet(PAL2, p);
 }
 
+/* d = -1 / +1 (izquierda / derecha): se para en 0 y 7; d = 2 (A o C): sube y de 7 pasa a 0 */
+static u8 volPaso(u8 v, s8 d)
+{
+    if (d == 2) return (v + 1) & 7;
+    if (d < 0) return v ? v - 1 : 0;
+    return v < 7 ? v + 1 : 7;
+}
+
 static void opCambia(u8 i, s8 d)
 {
     switch (i)
     {
-    case OP_IDIOMA: opt.idioma = (opt.idioma + IDIOMA_NUM + d) % IDIOMA_NUM; break;
-    case OP_MUSICA: opt.volMusica = (opt.volMusica + 8 + d) & 7; soundVolume(opt.volMusica, opt.volFx); break;
-    case OP_EFECTOS: opt.volFx = (opt.volFx + 8 + d) & 7; soundVolume(opt.volMusica, opt.volFx); fxPlay(SND_SELECCION); break;
+    case OP_IDIOMA: opt.idioma = (opt.idioma + 1) % IDIOMA_NUM; break;
+    case OP_MUSICA: opt.volMusica = volPaso(opt.volMusica, d); soundVolume(opt.volMusica, opt.volFx); break;
+    case OP_EFECTOS: opt.volFx = volPaso(opt.volFx, d); soundVolume(opt.volMusica, opt.volFx); fxPlay(SND_SELECCION); break;
     case OP_BOTONES: opt.botones ^= 1; break;
     case OP_CRUCETA: opt.cruceta ^= 1; break;
     case OP_COLORES: opt.colores ^= 1; opPaletas(); break;
@@ -424,7 +442,7 @@ void opcionesMenu(void)
         }
         if (e & BUTTON_B) break;
         if (sel == OP_VOLVER && (e & (BUTTON_A | BUTTON_C | BUTTON_START))) break;
-        s8 d = (e & BUTTON_LEFT) ? -1 : (e & (BUTTON_RIGHT | BUTTON_A | BUTTON_C)) ? 1 : 0;
+        s8 d = (e & BUTTON_LEFT) ? -1 : (e & BUTTON_RIGHT) ? 1 : (e & (BUTTON_A | BUTTON_C)) ? 2 : 0;
         if (d && sel != OP_VOLVER)
         {
             opCambia(sel, d);

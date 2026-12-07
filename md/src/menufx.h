@@ -9,3 +9,4 @@ void shineStart(void);          // con el fondo del título ya pintado; activa e
 void shineStop(void);           // fuera el brillo y el modo sombra/brillo
 void shineTick(void);           // un paso (50 por segundo)
 u8 shineSprites(u8 primero);    // pone los sprites de la franja desde el índice 'primero'; devuelve cuántos
+void menuFxReset(void);         // al arrancar (SYS_reset no pone a cero las estaticas)

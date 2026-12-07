@@ -700,6 +700,7 @@ int main(bool hardReset)
     /* SYS_reset() no pone a cero las estaticas: reiniciar aqui todo el estado */
     palPending = 255;
     pal2Pending = FALSE;
+    menusReset();
     opCarga();
 #ifdef TEST_IDIOMA_EN
     opt.idioma = IDIOMA_EN;

@@ -39,4 +39,5 @@ void opcionesMenu(void);                    // pantalla de opciones (vuelve al t
 bool zonaMenu(u8 *sala, u8 *x, u8 *y);
 
 void malosDraw(void);
-void opGuarda(void);                        // main.c: las opciones a la SRAM (bloque PRF2)                       // main.c: los enemigos como sprites 1-6
+void opGuarda(void);                        // main.c: las opciones a la SRAM (bloque PRF2)
+void menusReset(void);                      // estado del menu a cero (al arrancar)                       // main.c: los enemigos como sprites 1-6

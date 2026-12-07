@@ -144,6 +144,7 @@ static void soundTick(void)          // un paso de 50 Hz (lo llama la HInt con u
             s16 v = (s16)tlVolumen(0, vFx) - fxMas[fmPat[c]];      // (7 - vol) * 4, o 127 = mudo
             t2 += v; t4 += v;
         }
+        if (vFx == 0) t2 = t4 = 127;           // volumen 0: TL 127 (mudo del todo)
         YM2612_writeReg(1, 0x40 + 8 + c, t2 > 127 ? 127 : t2 < 0 ? 0 : t2); YM2612_writeReg(1, 0x40 + 12 + c, t4 > 127 ? 127 : t4 < 0 ? 0 : t4);
         if (!fmKeyOn[c]) { YM2612_writeReg(0, 0x28, 0xF4 + c); fmKeyOn[c] = TRUE; }
         if ((f[3] >> 4) != 0xF) nz = attNoise(f[3], vFx);
@@ -172,6 +173,11 @@ HINTERRUPT_CALLBACK hintCb(void)
 
 void soundInit(void)
 {
+    sSong = sSongReq = NULL;                  // SYS_reset no pone a cero las estaticas
+    sSongStop = FALSE;
+    fmFx[0] = fmFx[1] = NULL;
+    fmQh = fmQt = 0;
+    for (u8 c = 0; c < 3; c++) { mKeyed[c] = FALSE; mFr[c] = 0xFFFF; mTl[c] = 0xFF; }
     PSG_reset();
     fmInit();
     sHintRate = IS_PAL_SYSTEM ? 200 : 240;
