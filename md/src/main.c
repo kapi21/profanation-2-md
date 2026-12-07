@@ -603,6 +603,7 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
     spritesOcultos = FALSE;
     marcadorDraw();
     objNuevaPartida();                      /* despues del marcador: pinta los huecos de los objetos */
+    obj.zonas_liberadas = opt.zonas;        /* Zonas_Liberadas no se borra al empezar (y se guarda en la SRAM) */
 #ifdef TEST_FINAL
     obj.estado[63] = 0;                     /* la puerta final ya abierta: se ve el objeto final de la pantalla 53 */
 #endif
@@ -681,6 +682,11 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
             if (!IS_PAL_SYSTEM && ++ciclo == 6) { ciclo = 0; toca = FALSE; }
             if (toca) logica(opTeclado(&opt, pad));
         }
+        if (obj.zonas_liberadas & ~opt.zonas & 7)  /* zona nueva abierta: a la SRAM en cuanto cambia */
+        {
+            opt.zonas |= obj.zonas_liberadas & 7;
+            opGuarda();
+        }
         if (prota.vidas != vidasPintadas) marcadorVidas(prota.vidas);
         /* el original no pinta al prota mientras cambia de pantalla ni durante el repintado */
         protaDraw(estado == JUGANDO && !(prota.checks & (1 << CHECK_CAMBIO)));
@@ -714,6 +720,9 @@ int main(bool hardReset)
 #endif
 #ifdef TEST_MODO_MD
     opMigraPrf1(&opt, 1);
+#endif
+#ifdef TEST_ZONAS                          /* pruebas: zonas liberadas (bits 0-2), sin tocar la SRAM hasta que cambien */
+    opt.zonas = TEST_ZONAS & 7;
 #endif
 #ifdef TEST_VOL                            /* pruebas: volumen de musica y efectos (0-7) */
     opt.volMusica = opt.volFx = TEST_VOL;
@@ -758,7 +767,9 @@ int main(bool hardReset)
         if (m == MENU_OPCIONES) { opcionesMenu(); continue; }
         variante = vtimer & 3;              /* Inicializa_tramas_aleatorias: Pas_Interrupcion & 3 al pulsar empezar */
         sorteado = TRUE;
-        partidaJuega(1, 8, 0);              /* PANTALLA_INICIO, BC = #0008 */
+        u8 sala, x, y;                      /* sin zonas liberadas: PANTALLA_INICIO, BC = #0008 */
+        if (!zonaMenu(&sala, &x, &y)) continue;
+        partidaJuega(sala, x, y);
     }
 #endif
     return 0;

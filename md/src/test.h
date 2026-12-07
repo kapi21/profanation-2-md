@@ -9,6 +9,7 @@
 //   TEST_FINAL       la puerta final (objeto 63) ya abierta: la pantalla 53 enseña el objeto final
 //   TEST_LLAVES      las llaves de la zona 1 ya cogidas: tocar una trama abre su puerta
 //   TEST_TITULO      arranca en el titulo, sin la presentacion
+//   TEST_ZONAS=n     zonas liberadas (bit 0 selva, 1 hielo, 2 fuego): JUGAR pasa por elegir zona
 //   TEST_VIDAS1      la partida empieza con una vida (sin vidas vuelve al titulo)
 //   TEST_AUTO        mando simulado: A cada 6 s y derecha el resto (con TEST_VIDAS1: titulo -> partida -> titulo)
 //   TEST_IDIOMA_EN   textos en ingles (sin tocar la SRAM)

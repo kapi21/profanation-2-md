@@ -35,5 +35,7 @@ void palEstilo(u16 *dst, const u16 *src);
 enum { MENU_JUGAR, MENU_OPCIONES };
 u8 tituloMenu(void);
 void opcionesMenu(void);                    // pantalla de opciones (vuelve al título)
+// Elegir zona (nuevo_menu): sala y posición de salida de la zona elegida; FALSE = B (vuelve al título)
+bool zonaMenu(u8 *sala, u8 *x, u8 *y);
 
 void malosDraw(void);                       // main.c: los enemigos como sprites 1-6

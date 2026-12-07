@@ -300,10 +300,59 @@ u8 tituloMenu(void)
     u8 r = TIT_ITEMS[tituloSel] == TX_JUGAR ? MENU_JUGAR : MENU_OPCIONES;
     for (u8 f = 0; f < 4; f++) tituloCuadro(TX_CREDITOS);
     menuFadeOut();
-    if (r == MENU_JUGAR) soundStop();
     VDP_resetSprites();
     VDP_updateSprites(1, CPU);
     return r;
 }
 
 void opcionesMenu(void) { }                 /* Task 7 */
+
+/* ---------------------------------------------------------------- elegir zona */
+
+/* nuevo_menu: si hay zonas liberadas, TEMPLO y SELVA arriba (#5830, #5890 = Y, X) y HIELO y FUEGO debajo (#6830,
+   #6890) si estan abiertas, con Texto_NuevoMenu en los creditos. Salidas de fase_1..fase_4 (sala, BC = Y,X). En vez de
+   las teclas 1-4, el mismo cursor que el titulo; B vuelve (ESC en el original). */
+static const u8 ZONA_TX[4] = {TX_TEMPLO, TX_SELVA, TX_HIELO, TX_FUEGO};
+static const u8 ZONA_FILA[4] = {ROOM_Y + 0x58 / 8, ROOM_Y + 0x58 / 8, ROOM_Y + 0x68 / 8, ROOM_Y + 0x68 / 8};
+static const u8 ZONA_COL[4] = {0x30 / 8, 0x90 / 8, 0x30 / 8, 0x90 / 8};
+static const u8 ZONA_SALA[4] = {1, 14, 32, 46};
+static const u8 ZONA_X[4] = {0x08, 0x3A, 0x04, 0x1C};
+static const u8 ZONA_Y[4] = {0x00, 0x08, 0x58, 0x58};
+
+static void zonaCursor(u8 z, bool si)
+{
+    textoPinta(BG_A, ZONA_COL[z] - 2, ZONA_FILA[z], si ? "-" : " ", PAL2);
+}
+
+bool zonaMenu(u8 *sala, u8 *x, u8 *y)
+{
+    u8 lista[4];
+    u8 n = zonasOfrecidas(opt.zonas, lista);
+    if (n == 0) { *sala = ZONA_SALA[0]; *x = ZONA_X[0]; *y = ZONA_Y[0]; return TRUE; }
+    tituloFondo();
+    for (u8 i = 0; i < n; i++) textoPinta(BG_A, ZONA_COL[lista[i]], ZONA_FILA[lista[i]], texto(ZONA_TX[lista[i]]), PAL2);
+    u8 sel = 0;
+    zonaCursor(lista[sel], TRUE);
+    menuFadeIn();
+    menuEsperaSuelta();
+    bool ok = FALSE;
+    while (TRUE)
+    {
+        tituloCuadro(TX_ELIGE_ZONA);
+        u16 e = menuPulsado();
+        u8 ant = sel;
+        if (e & (BUTTON_UP | BUTTON_LEFT)) sel = sel ? sel - 1 : n - 1;
+        if (e & (BUTTON_DOWN | BUTTON_RIGHT)) sel = (sel + 1) % n;
+        if (ant != sel) { zonaCursor(lista[ant], FALSE); zonaCursor(lista[sel], TRUE); fxPlay(SND_SELECCION); }
+        if (e & BUTTON_B) break;
+        if (e & (BUTTON_A | BUTTON_C | BUTTON_START)) { ok = TRUE; break; }
+    }
+    fxPlay(SND_SELECCION);
+    for (u8 f = 0; f < 4; f++) tituloCuadro(TX_ELIGE_ZONA);
+    menuFadeOut();
+    VDP_resetSprites();
+    VDP_updateSprites(1, CPU);
+    u8 z = lista[sel];
+    *sala = ZONA_SALA[z]; *x = ZONA_X[z]; *y = ZONA_Y[z];
+    return ok;
+}
