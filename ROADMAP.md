@@ -42,7 +42,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] Primer enemigo: piedras que se deshacen, con el reparto de interrupciones del original (5-dic-2026, `fbedede`)
 - [ ] **Siguiente: puzle de la pantalla 13 y cambio de zona a la 14** (paso 4 de los objetos)
 - [ ] Resto de enemigos y trampas por tipo (`H Malos.asm`), teletransportes (objetos 34/35)
-- [x] **Menú, fase 1 (7-dic, rama `menu-fase1`; falta la prueba en consola y el visto bueno antes de fusionar)**: presentación KAP/4MHz, título con cursor (sala 0), elegir zona, opciones (idioma, volúmenes, botones, cruceta, colores, MODO MD), SRAM `PRF2`, bucle título → partida
+- [x] **Menú, fase 1 (7-dic, probado en consola, en `master`)**: presentación KAP/4MHz, título con cursor (sala 0), elegir zona, opciones (idioma, volúmenes, botones, cruceta, colores, MODO MD), SRAM `PRF2`, bucle título → partida
 - [ ] **Menú, fase 2 (siguiente):** pausa con mapa (botón C) y salir al menú
 - [ ] Menú, fase 3: intro (salas 27-29) y «ver intro»
 - [ ] Menú, fase 4: final del original (`Final_Trigger`, `OUTTRO`) y «ver final» desbloqueable
