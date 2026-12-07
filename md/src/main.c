@@ -44,22 +44,6 @@ static bool pal2Pending;                    /* PAL2 (marcador): una vez, no se t
 
 static u8 palActual;                        /* ultima paleta (PAL_*) pedida: para repintarla al cambiar de modo */
 
-/* Color de MD 0BGR (niveles 0-7 por canal en los bits 1-3, 5-7 y 9-11) -> mezcla 75% propio, 25% gris */
-static u16 suaviza(u16 c)
-{
-    u16 r = (c >> 1) & 7, g = (c >> 5) & 7, b = (c >> 9) & 7;
-    u16 l = (r * 3 + g * 6 + b + 5) / 10;
-    r = (r * 3 + l + 2) / 4;
-    g = (g * 3 + l + 2) / 4;
-    b = (b * 3 + l + 2) / 4;
-    return (b << 9) | (g << 5) | (r << 1);
-}
-
-static void palEstilo(u16 *dst, const u16 *src)   /* opcion colores: suavizada o CPC tal cual */
-{
-    for (u16 i = 0; i < 16; i++) dst[i] = opt.colores ? suaviza(src[i]) : src[i];
-}
-
 static void palSet(u8 n) { palPending = n; palActual = n; }
 
 static void frameEnd(void)
@@ -280,7 +264,7 @@ static void protaDraw(bool visible)
 
 /* Enemigos: sprites 1-6 del VDP (SPRITE1-6), detras de Abu. Piedra y patrulla (PAL1 como en el original: la tinta
    0 transparente; el tamano depende del fotograma). La piedra desaparece al acabar de caer. */
-static void malosDraw(void)
+void malosDraw(void)
 {
     for (u8 i = 0; i < NUMERO_MALOS; i++)
     {
@@ -312,9 +296,8 @@ static bool porMuerte;                      /* el fundido en curso es el de una 
 static const u8 FADE_SALE[] = {5, 4, 3, 2, PAL_NEGRO};   /* TINTAS_JUEGO1..4, negro */
 
 /* Puzle de colores de las pantallas 4, 8, 9 y 11 (Inicializa_tramas_aleatorias): una de 4 combinaciones elegida al
-   empezar la partida con Pas_Interrupcion & 3, o sea el cuadro en que se pulsa empezar en el menu. Aqui no hay menu
-   todavia: se usa el cuadro de la primera pulsacion del mando (vtimer & 3). Hasta entonces Abu esta en la pantalla 1,
-   lejos de los puzles. (Sortear al arrancar daria casi siempre lo mismo: desde el reset el codigo tarda lo mismo.) */
+   empezar la partida con Pas_Interrupcion & 3, o sea el cuadro en que se pulsa empezar en el menu: aqui, vtimer & 3 al
+   elegir JUGAR. En los modos de prueba sin titulo, el cuadro de la primera pulsacion del mando. */
 static u8 variante;
 static bool sorteado;
 
@@ -487,8 +470,7 @@ static void empiezaMuerte(void)
 {
     protaRestaura();
     mundo.fx = 2;                           /* SND_MUERTE */
-    prota.vidas--;
-    if (prota.vidas == 0) prota.vidas = 9;
+    prota.vidas--;                          /* sin vidas: al acabar el blanco, vuelta al titulo (el OUTTRO, mas adelante) */
     palSet(PAL_BLANCO);
     porMuerte = TRUE;
     estado = BLANCO;
@@ -515,16 +497,19 @@ static void finFundido(void)
 /* Final provisional (Final_Trigger): Abu se queda quieto, sale «END» en la fila de abajo y al pulsar un boton se reinicia.
    La secuencia del original (terremoto, textos, Camelot y Phantis, pantalla 55 y «GAME OVER») queda para cuando esten el
    menu y los textos. */
+enum { SIGUE, FIN_SIN_VIDAS, FIN_FINAL };
+static u8 finPartida;                       /* SIGUE o como acaba la partida (vuelve al titulo) */
+static u8 finalSuelta;
+
 static void finalProvisional(u8 tec)
 {
-    static u8 suelta;
-    if (!suelta)
+    if (!finalSuelta)
     {
         textoA(14, MODO_Y, "end");
-        suelta = 1;
+        finalSuelta = 1;
     }
-    else if (suelta == 1 && !tec) suelta = 2;                   /* hay que soltar y volver a pulsar */
-    else if (suelta == 2 && tec) SYS_hardReset();
+    else if (finalSuelta == 1 && !tec) finalSuelta = 2;         /* hay que soltar y volver a pulsar */
+    else if (finalSuelta == 2 && tec) finPartida = FIN_FINAL;
 }
 
 static void logica(u8 tec)
@@ -558,7 +543,8 @@ static void logica(u8 tec)
         break;
     case BLANCO:
         malosUpdate(mundo.pas_interrupcion);    /* los enemigos siguen mientras las tintas estan en blanco */
-        if (--cuenta == 0)
+        if (--cuenta == 0 && prota.vidas == 0) { finPartida = FIN_SIN_VIDAS; break; }
+        if (cuenta == 0)
         {
             /* muerte_myInt2: Pantalla_Siguiente = la actual y CHECK_CAMBIO: se repinta la pantalla (enemigos y objetos
                desde el principio; los objetos cogidos siguen cogidos) */
@@ -585,58 +571,35 @@ static void logica(u8 tec)
 #endif
 }
 
-int main(bool hardReset)
+/* Una partida desde la pantalla sala (numero del original) en (x, y): recarga los tiles de la partida (el menu los pisa),
+   objetos, vidas y enemigos desde cero; la variante del puzle de colores ya esta en 'variante'. Devuelve como acaba. */
+static u8 partidaJuega(u8 sala, u8 x, u8 y)
 {
-    (void)hardReset;
-
-    msu_drv();
-
-    /* SYS_reset() no pone a cero las estaticas: reiniciar aqui todo el estado */
     palPending = 255;
     pal2Pending = FALSE;
-    opCarga();
-#ifdef TEST_IDIOMA_EN
-    opt.idioma = IDIOMA_EN;
-#endif
-#ifdef TEST_MODO_MD
-    opMigraPrf1(&opt, 1);
-#endif
     estado = FUNDIDO;
     porMuerte = TRUE;
     roomActual = 0;
-#ifdef TEST_VARIANTE
-    variante = TEST_VARIANTE & 3;
-    sorteado = TRUE;
-#else
-    variante = 0;
-    sorteado = FALSE;
-#endif
     obj.variante = variante;
     fase = 0;
     cuenta = FADE_CUADROS[0];
+    finPartida = SIGUE;
+    finalSuelta = 0;
 
-    VDP_setScreenWidth256();
-    VDP_setWindowHPos(FALSE, 0);
-    VDP_clearPlane(WINDOW, TRUE);
+    SYS_doVBlankProcess();
+    static const u16 NEGRO[64];
+    PAL_setColors(0, NEGRO, 64, CPU);       /* desde el menu: todo en negro mientras se carga */
     VDP_clearPlane(BG_A, TRUE);
     VDP_clearPlane(BG_B, TRUE);
-    VDP_setBackgroundColor(0);              /* PAL0[0] = negro (tinta 15 del original, ver export_md_room.py) */
+    VDP_setHorizontalScroll(BG_A, 0);
+    VDP_setHorizontalScroll(BG_B, 0);
     VDP_resetSprites();
-#ifndef TEST_GAME
-    splashShow();
-#endif
-
+    VDP_updateSprites(1, CPU);
     VDP_loadTileData(room_tiles, TILE_USER_INDEX, ROOM_TILE_COUNT, CPU);
     VDP_loadTileData(abu_tiles, ABU_TILE, ABU_FRAMES * 2 * 4, CPU);
     VDP_loadTileData(marcador_tiles, MARC_TILE, MARCADOR_TILE_COUNT, CPU);
     VDP_loadTileData(malos_tiles, MALO_TILE, MALOS_TILE_COUNT, CPU);
     VDP_loadTileData(fuente_tiles, FUENTE_TILE, FUENTE_TILE_COUNT, CPU);
-    objPintaTile = objTile;
-    objPintaMarcador = objTileMarcador;
-    objAnimPuerta = animPuerta;
-    objSalaSE = salaSE;
-    objBck = bckProta;
-    objMuerePuzzle = malosActivaPuzzle13;
     spritesOcultos = FALSE;
     marcadorDraw();
     objNuevaPartida();                      /* despues del marcador: pinta los huecos de los objetos */
@@ -648,41 +611,36 @@ int main(bool hardReset)
 #endif
     modoDraw();
     protaInit();
-    salaPinta(0);
+#ifdef TEST_VIDAS1                          /* pruebas: una sola vida (sin vidas vuelve al titulo) */
+    prota.vidas = 1;
+#endif
 #ifdef TEST_DEV
     devMode = TRUE;
 #else
     devMode = FALSE;
 #endif
     mundo.invulnerable = devMode;
-#ifdef TEST_SALA                            /* pruebas: empezar en la pantalla TEST_SALA (numero del original) en (TEST_X, TEST_Y) */
-    roomActual = roomIndice(TEST_SALA);
+    roomActual = roomIndice(sala);
     salaPinta(roomActual);
-    prota.x = prota.antx = TEST_X;
-    prota.y = prota.anty = TEST_Y;
+    prota.x = prota.antx = x;
+    prota.y = prota.anty = y;
     protaBck = prota;
-#endif
     marcadorVidas(prota.vidas);
     devDraw();
     palSet(PAL_NEGRO);                     /* la partida empieza con el fadein de Pinta_Pantalla */
-    soundInit();
-#ifdef TEST_VOL                            /* pruebas: volumen de musica y efectos (0-7) */
-    opt.volMusica = opt.volFx = TEST_VOL;
-#endif
-    soundVolume(opt.volMusica, opt.volFx);
 #ifdef TEST_SONG_MENU                      /* pruebas: la musica del menu en la partida */
     songPlay(&song_menu);
 #else
-    songPlay(&song_ingame);                /* SNG_INGAME (el menu, con el menu) */
+    songPlay(&song_ingame);                /* SNG_INGAME */
 #endif
 
-    u16 padAnt = 0;
+    u16 padAnt = 0xFFFF;                    /* lo que venga pulsado del menu no cuenta como pulsacion nueva */
     bool pausa = FALSE;
     u8 ciclo = 0;
     u8 startCuenta = 0;                     /* cuadros con START pulsado */
-    bool startUsado = FALSE;                /* START se ha usado para el modo desarrollo: al soltarlo no pausa */
+    bool startUsado = TRUE;                 /* START se ha usado para el modo desarrollo: al soltarlo no pausa */
     const u8 DEV_CUADROS = IS_PAL_SYSTEM ? 150 : 180;   /* 3 segundos */
-    while (TRUE)
+    while (finPartida == SIGUE)
     {
         u16 pad = READ_PAD();
         if (!sorteado && pad) { variante = vtimer & 3; sorteado = TRUE; obj.variante = variante; }   /* puzle de colores (ver variante) */
@@ -730,5 +688,78 @@ int main(bool hardReset)
         VDP_updateSprites(1 + NUMERO_MALOS, DMA);
         frameEnd();
     }
+    /* fin de la partida: fundido de salida y al titulo */
+    spritesOcultos = TRUE;
+    if (finPartida == FIN_SIN_VIDAS) palActual = PAL_BLANCO;    /* desde el blanco de la muerte */
+    fadeoutBloq();
+    soundStop();
+    VDP_resetSprites();
+    VDP_updateSprites(1, CPU);
+    frameEnd();
+    return finPartida;
+}
+
+int main(bool hardReset)
+{
+    (void)hardReset;
+
+    msu_drv();
+
+    /* SYS_reset() no pone a cero las estaticas: reiniciar aqui todo el estado */
+    palPending = 255;
+    pal2Pending = FALSE;
+    opCarga();
+#ifdef TEST_IDIOMA_EN
+    opt.idioma = IDIOMA_EN;
+#endif
+#ifdef TEST_MODO_MD
+    opMigraPrf1(&opt, 1);
+#endif
+#ifdef TEST_VOL                            /* pruebas: volumen de musica y efectos (0-7) */
+    opt.volMusica = opt.volFx = TEST_VOL;
+#endif
+#ifdef TEST_VARIANTE
+    variante = TEST_VARIANTE & 3;
+    sorteado = TRUE;
+#else
+    variante = 0;
+    sorteado = FALSE;
+#endif
+
+    VDP_setScreenWidth256();
+    VDP_setWindowHPos(FALSE, 0);
+    VDP_clearPlane(WINDOW, TRUE);
+    VDP_clearPlane(BG_A, TRUE);
+    VDP_clearPlane(BG_B, TRUE);
+    VDP_setBackgroundColor(0);              /* PAL0[0] = negro (tinta 15 del original, ver export_md_room.py) */
+    VDP_resetSprites();
+    objPintaTile = objTile;
+    objPintaMarcador = objTileMarcador;
+    objAnimPuerta = animPuerta;
+    objSalaSE = salaSE;
+    objBck = bckProta;
+    objMuerePuzzle = malosActivaPuzzle13;
+    soundInit();
+    soundVolume(opt.volMusica, opt.volFx);
+
+#ifdef TEST_GAME                            /* modos de prueba de la partida: sin presentacion ni titulo */
+#ifdef TEST_SALA                            /* pruebas: empezar en la pantalla TEST_SALA (numero del original) en (TEST_X, TEST_Y) */
+    while (TRUE) partidaJuega(TEST_SALA, TEST_X, TEST_Y);
+#else
+    while (TRUE) partidaJuega(1, 8, 0);
+#endif
+#else
+#ifndef TEST_TITULO
+    splashShow();
+#endif
+    while (TRUE)
+    {
+        u8 m = tituloMenu();
+        if (m == MENU_OPCIONES) { opcionesMenu(); continue; }
+        variante = vtimer & 3;              /* Inicializa_tramas_aleatorias: Pas_Interrupcion & 3 al pulsar empezar */
+        sorteado = TRUE;
+        partidaJuega(1, 8, 0);              /* PANTALLA_INICIO, BC = #0008 */
+    }
+#endif
     return 0;
 }

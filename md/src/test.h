@@ -8,6 +8,9 @@
 //   TEST_PUZ2        muestra en la fila de abajo variante, tramas y solucion del puzle 2 (pantalla 26)
 //   TEST_FINAL       la puerta final (objeto 63) ya abierta: la pantalla 53 enseña el objeto final
 //   TEST_LLAVES      las llaves de la zona 1 ya cogidas: tocar una trama abre su puerta
+//   TEST_TITULO      arranca en el titulo, sin la presentacion
+//   TEST_VIDAS1      la partida empieza con una vida (sin vidas vuelve al titulo)
+//   TEST_AUTO        mando simulado: A cada 6 s y derecha el resto (con TEST_VIDAS1: titulo -> partida -> titulo)
 //   TEST_IDIOMA_EN   textos en ingles (sin tocar la SRAM)
 //   TEST_SONG_MENU   la musica del menu en la partida;  TEST_VOL=n  volumen de musica y efectos (0-7)
 //   TEST_LOOP        ejemplo: congela el bucle tras el primer frame (para capturas con capture_blastem.ps1)
@@ -24,6 +27,8 @@
 
 #ifdef TEST_PAD
 #define READ_PAD()  ((u16)(TEST_PAD))
+#elif defined(TEST_AUTO)                    /* mando simulado: A unos cuadros cada 6 s (elige en el titulo), si no, derecha */
+#define READ_PAD()  ((u16)((vtimer % 300 < 5) ? BUTTON_A : BUTTON_RIGHT))
 #elif defined(TEST_DEVSALTOS)               /* con TEST_DEV: START+derecha 10 cuadros de cada 50, desde el cuadro 100 */
 #define READ_PAD()  ((u16)((vtimer >= 100 && vtimer % 50 < 10) ? (BUTTON_START | BUTTON_RIGHT) : 0))
 #else

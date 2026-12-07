@@ -4,8 +4,28 @@
 #include "test.h"
 #include "textos.h"
 #include "splash_data.h"
+#include "menu_data.h"
+#include "malos.h"
+#include "sound.h"
+#include "prota.h"
 
 /* ---------------------------------------------------------------- ritmo y paletas */
+
+/* Color de MD 0BGR (niveles 0-7 por canal en los bits 1-3, 5-7 y 9-11) -> mezcla 75% propio, 25% gris */
+static u16 suaviza(u16 c)
+{
+    u16 r = (c >> 1) & 7, g = (c >> 5) & 7, b = (c >> 9) & 7;
+    u16 l = (r * 3 + g * 6 + b + 5) / 10;
+    r = (r * 3 + l + 2) / 4;
+    g = (g * 3 + l + 2) / 4;
+    b = (b * 3 + l + 2) / 4;
+    return (b << 9) | (g << 5) | (r << 1);
+}
+
+void palEstilo(u16 *dst, const u16 *src)    /* opcion colores: suavizada o CPC tal cual */
+{
+    for (u16 i = 0; i < 16; i++) dst[i] = opt.colores ? suaviza(src[i]) : src[i];
+}
 
 static u16 palDestino[64];                  /* las 4 paletas del menu a brillo 8 */
 static u8 brillo;                           /* 0 (negro) - 8 */
@@ -13,23 +33,23 @@ static bool palSucia;
 static u8 ciclo;
 void (*menuFadeFx)(s8 k) = NULL;
 
-static void palEscribe(void)                /* justo despues del vblank: CRAM sin puntos en consola */
+static void palEscribe(void)                /* a la cola de DMA: se escribe en el vblank (CRAM sin puntos) */
 {
-    u16 t[64];
+    static u16 t[64];                       /* static: la DMA se hace despues */
     for (u8 i = 0; i < 64; i++)
     {
         u16 c = palDestino[i];
         u16 r = ((c >> 1) & 7) * brillo / 8, g = ((c >> 5) & 7) * brillo / 8, b = ((c >> 9) & 7) * brillo / 8;
         t[i] = (b << 9) | (g << 5) | (r << 1);
     }
-    PAL_setColors(0, t, 64, CPU);
+    PAL_setColors(0, t, 64, DMA_QUEUE);
     palSucia = FALSE;
 }
 
 bool menuFrame(void)
 {
-    SYS_doVBlankProcess();
     if (palSucia) palEscribe();
+    SYS_doVBlankProcess();
     if (IS_PAL_SYSTEM) return TRUE;
     if (++ciclo == 6) { ciclo = 0; return FALSE; }
     return TRUE;
@@ -76,10 +96,9 @@ void menuFadeIn(void)
 
 static u16 padAnt;
 
-void menuEsperaSuelta(void)
+void menuEsperaSuelta(void)                 /* sin bloquear: lo que este pulsado no cuenta hasta soltarlo y volver a pulsar */
 {
-    while (READ_PAD()) menuFrame();
-    padAnt = 0;
+    padAnt = 0xFFFF;
 }
 
 u16 menuPulsado(void)
@@ -165,3 +184,126 @@ void splashShow(void)
     menuLimpia();
     menuEsperaSuelta();
 }
+
+/* ---------------------------------------------------------------- titulo */
+
+/* inicio_menu_sm: la sala 0 (menu_data: con el logo que pone Vuelca_Marcador), el marcador en negro (TINTAS_NEGRO: en
+   la MD, sin marcador), las dos gotas sin sonido y los creditos (Texto_Marcador) con Scroll_Texto en la fila 1 de la zona
+   de juego (BC = #0800, 31 caracteres desde la columna 0). En vez de las teclas 1-3, una lista con cursor en las filas
+   del original (Y = #58, #68, #78; X = #58): JUGAR / OPCIONES. */
+#define TIT_FILA0       (ROOM_Y + 0x58 / 8)
+#define TIT_COL         (0x58 / 8)
+#define TIT_CURSOR      (TIT_COL - 2)
+#define CREDITOS_FILA   (ROOM_Y + 1)
+#define CREDITOS_ANCHO  31
+#define CREDITOS_CUADROS 7                  /* pasos por caracter (medido en el emulador del original: 6-7) */
+#define SND_SELECCION   7
+
+static const u8 TIT_ITEMS[] = {TX_JUGAR, TX_OPCIONES};
+#define TIT_NUM (sizeof(TIT_ITEMS))
+
+static char creditos[CREDITOS_ANCHO + 1];   /* Buffer_Scroll */
+static u16 credPos;                         /* siguiente caracter del texto; mas alla del final, espacios */
+static u8 credCuenta;
+static u8 menuPas;                          /* Pas_Interrupcion para los enemigos */
+
+static void creditosIni(void)
+{
+    memset(creditos, ' ', CREDITOS_ANCHO);
+    creditos[CREDITOS_ANCHO] = 0;
+    credPos = 0;
+    credCuenta = 0;
+}
+
+/* Scroll_Texto: el buffer corre a la izquierda y entra el siguiente caracter; al acabar el texto entran espacios hasta
+   que sale entero, y vuelta a empezar (inicio_bucle_menu lo llama otra vez) */
+static void creditosPaso(u8 tx)
+{
+    if (credCuenta) { credCuenta--; return; }
+    credCuenta = CREDITOS_CUADROS - 1;
+    const char *t = texto(tx);
+    u16 n = strlen(t);
+    for (u8 i = 0; i + 1 < CREDITOS_ANCHO; i++) creditos[i] = creditos[i + 1];
+    creditos[CREDITOS_ANCHO - 1] = credPos < n ? t[credPos] : ' ';
+    if (++credPos >= n + CREDITOS_ANCHO) credPos = 0;
+    textoPinta(BG_A, 0, CREDITOS_FILA, creditos, PAL2);
+}
+
+/* Fondo del titulo (tambien el de las opciones y el de elegir zona): sala 0, paletas y las gotas */
+static void tituloFondo(void)
+{
+    u16 p[16];
+    menuNegro();
+    menuFrame();
+    menuLimpia();
+    VDP_loadTileData(menu_tiles, MENU_TILE, MENU_TILE_COUNT, CPU);
+    VDP_loadTileData(malos_tiles, MALO_TILE, MALOS_TILE_COUNT, CPU);
+    VDP_loadTileData(fuente_tiles, FUENTE_TILE, FUENTE_TILE_COUNT, CPU);
+    VDP_setTileMapDataRectEx(BG_B, menu_map, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, MENU_TILE), 0, ROOM_Y, 32, 16, 32, CPU);
+    palEstilo(p, menu_palette); menuPalSet(PAL0, p);
+    palEstilo(p, pal_sprites[PAL_JUEGO]); menuPalSet(PAL1, p);
+    palEstilo(p, marcador_palette); menuPalSet(PAL2, p);
+    malosCargaSala(0);                      /* Coge_Supersprites de PANTALLA_MENU */
+    menuPas = 0;
+    creditosIni();
+}
+
+/* Un paso del fondo: enemigos y creditos; los sprites, en cada cuadro */
+static void tituloCuadro(u8 tx)
+{
+    bool paso = menuFrame();
+    if (paso)
+    {
+        malosUpdate(menuPas++);
+        creditosPaso(tx);
+    }
+    VDP_setSpriteFull(0, -32, -32, SPRITE_SIZE(1, 1), 0, 1);   /* sin Abu: el sprite 0 solo enlaza con los enemigos */
+    malosDraw();
+    VDP_updateSprites(1 + NUMERO_MALOS, DMA);
+}
+
+static void tituloLista(u8 sel)
+{
+    for (u8 i = 0; i < TIT_NUM; i++)
+    {
+        textoPinta(BG_A, TIT_CURSOR, TIT_FILA0 + i * 2, i == sel ? "-" : " ", PAL2);
+        textoPinta(BG_A, TIT_COL, TIT_FILA0 + i * 2, texto(TIT_ITEMS[i]), PAL2);
+    }
+}
+
+static u8 tituloSel;
+
+u8 tituloMenu(void)
+{
+    tituloFondo();
+    songPlay(&song_menu);
+    soundVolume(opt.volMusica, opt.volFx);
+    tituloLista(tituloSel);
+    menuFadeIn();
+    menuEsperaSuelta();
+    while (TRUE)
+    {
+        tituloCuadro(TX_CREDITOS);
+        u16 e = menuPulsado();
+        u8 ant = tituloSel;
+        if (e & BUTTON_UP) tituloSel = tituloSel ? tituloSel - 1 : (u8)(TIT_NUM - 1);
+        if (e & BUTTON_DOWN) tituloSel = (tituloSel + 1) % TIT_NUM;
+        if (ant != tituloSel)               /* solo las dos lineas del cursor */
+        {
+            textoPinta(BG_A, TIT_CURSOR, TIT_FILA0 + ant * 2, " ", PAL2);
+            textoPinta(BG_A, TIT_CURSOR, TIT_FILA0 + tituloSel * 2, "-", PAL2);
+            fxPlay(SND_SELECCION);
+        }
+        if (e & (BUTTON_A | BUTTON_B | BUTTON_C | BUTTON_START)) break;
+    }
+    fxPlay(SND_SELECCION);
+    u8 r = TIT_ITEMS[tituloSel] == TX_JUGAR ? MENU_JUGAR : MENU_OPCIONES;
+    for (u8 f = 0; f < 4; f++) tituloCuadro(TX_CREDITOS);
+    menuFadeOut();
+    if (r == MENU_JUGAR) soundStop();
+    VDP_resetSprites();
+    VDP_updateSprites(1, CPU);
+    return r;
+}
+
+void opcionesMenu(void) { }                 /* Task 7 */

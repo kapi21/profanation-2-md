@@ -17,7 +17,7 @@ void menuFadeOut(void);
 void menuFadeIn(void);
 extern void (*menuFadeFx)(s8 k);
 
-void menuEsperaSuelta(void);                // espera a que no haya ningún botón pulsado
+void menuEsperaSuelta(void);                // lo pulsado ahora no cuenta como pulsación hasta soltarlo (no bloquea)
 u16 menuPulsado(void);                      // botones recién pulsados (flanco) desde la última llamada
 void menuLimpia(void);                      // planos A y B vacíos, scroll a 0, sin sprites
 
@@ -26,3 +26,14 @@ void textoPinta(VDPPlane plano, u8 col, u8 fila, const char *s, u16 pal);
 u8 textoCentro(const char *s);              // columna para centrarlo en los 32 tiles
 
 void splashShow(void);                      // KAP «presenta» / «un juego de» 4MHz; A/B/C pasa, START salta las dos
+
+// Paleta con la opción de colores: CPC tal cual o suavizada (75 % el color propio, 25 % gris). La usan partida y menús.
+void palEstilo(u16 *dst, const u16 *src);
+
+// Título: la sala 0 del original (con el logo, las dos gotas y los créditos desplazándose) y una lista con cursor en las
+// filas del menú del original. Devuelve lo elegido.
+enum { MENU_JUGAR, MENU_OPCIONES };
+u8 tituloMenu(void);
+void opcionesMenu(void);                    // pantalla de opciones (vuelve al título)
+
+void malosDraw(void);                       // main.c: los enemigos como sprites 1-6

@@ -174,7 +174,7 @@ def main():
         claves.add((dspr, ancho, alto))
 
     defs, ini, num = [], [0] * 56, [0] * 56
-    for n in PANTALLAS_JUEGO:
+    for n in [0] + PANTALLAS_JUEGO:            # 0 = PANTALLA_MENU (título: dos gotas)
         p = pinta_pantalla(mem, sym, n)
         assert len(p.malos) <= 6, 'pantalla %d: %d enemigos' % (n, len(p.malos))
         ini[n], num[n] = len(defs), len(p.malos)

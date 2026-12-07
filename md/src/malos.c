@@ -9,9 +9,11 @@
 #define SND_GOTA            3
 
 Malo malos[NUMERO_MALOS];
+static u8 salaMalos;                    // PANTALLA_ACTUAL: en la del menu (0) la gota no suena
 
 void malosCargaSala(u8 n)
 {
+    salaMalos = n;
     for (u8 i = 0; i < NUMERO_MALOS; i++)
     {
         malos[i].id = (u8)(i + 1);
@@ -168,7 +170,7 @@ static void gotaCae(Malo *m)
         return;
     }
     m->anim = ANIM_GOTA_FIN; m->spr = 10; m->upd = UPD_GOTA_FIN;
-    mundo.fx = SND_GOTA;
+    if (salaMalos != 0) mundo.fx = SND_GOTA;     // animacion_fin_UG: CP PANTALLA_MENU
 }
 
 // Update_Gota_Fin: salpicadura de 11 pasos; al acabar, vuelve arriba (Y - IDESP, DESP 0) y a Update_Gota_Ini
