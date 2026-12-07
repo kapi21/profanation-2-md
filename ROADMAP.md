@@ -31,17 +31,18 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] Pantallas 1-54 exportadas (menos la intro 27-29) (5-dic-2026, `2912792`)
 - [x] Pantallas **34 y 38** (supertiles a medio tile: desplazar 4 px o tiles mixtos)
 - [x] Objetos de la zona 1 (`statics_data.c`, comprobados contra el original) y la piedra que se deshace (`malos_data.c`)
-- [ ] Resto de enemigos de `H Malos.asm` y objetos de las demás zonas
+- [x] Resto de enemigos de `H Malos.asm` y objetos de las demás zonas (salas 1-54, 6-dic)
 - [ ] Sprites del resto (44 binarios) y máscaras; paletas por zona (`TINTAS_JUEGO*`)
 - [x] Tipografía del juego entera (51 glifos) y textos en inglés y castellano (`textos.c`, 7-dic)
-- [ ] Música y efectos: AY → FM con el método de OPA
+- [x] Música y efectos: AY → FM con el método de OPA (partida 6-dic, menú 7-dic)
 
 ## 4. Motor en SGDK
 - [x] H32 y 50 pasos/s (como OPA); pintado de pantallas y durezas; prota y cambio de pantalla; marcador con vidas; pausa (Start)
 - [x] Objetos de la zona 1: llaves al marcador, tramas y puertas (misma pantalla y escena con otra) (5-dic-2026, `d8d59e9`, `6105241`, `d2c8d60`)
 - [x] Primer enemigo: piedras que se deshacen, con el reparto de interrupciones del original (5-dic-2026, `fbedede`)
-- [ ] **Siguiente: puzle de la pantalla 13 y cambio de zona a la 14** (paso 4 de los objetos)
-- [ ] Resto de enemigos y trampas por tipo (`H Malos.asm`), teletransportes (objetos 34/35)
+- [x] Puzle de la pantalla 13 y cambio de zona a la 14; puzles 2 (sala 26) y 3 (sala 39) (6-dic)
+- [x] Resto de enemigos y trampas por tipo (`H Malos.asm`), teletransportes (objetos 34/35) (6-dic)
+- [ ] Zona 2 jugable de verdad (salas 14+) y enemigos de `muere_por_puzzle` (SPRITE2/3/5, hoy sin efecto)
 - [x] **Menú, fase 1 (7-dic, probado en consola, en `master`)**: presentación KAP/4MHz, título con cursor (sala 0), elegir zona, opciones (idioma, volúmenes, botones, cruceta, colores, MODO MD), SRAM `PRF2`, bucle título → partida
 - [ ] **Menú, fase 2 (siguiente):** pausa con mapa (botón C) y salir al menú
 - [ ] Menú, fase 3: intro (salas 27-29) y «ver intro»
