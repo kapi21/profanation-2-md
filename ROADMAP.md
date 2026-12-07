@@ -51,6 +51,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [ ] Mapa: en la pausa, con el botón C (decidido el 6-dic: el modo pasa a las opciones); fase 2 del menú
 - [x] Sonido de la partida (música y 8 efectos, 6-dic, `d0b8174`); música del menú y volúmenes en la fase 1 (7-dic)
 
+- [x] Editor de efectos en la ROM de pruebas, muerte reforzada y niveles afinados en consola (7-dic, `164f44e`)
 - [ ] Easter egg: la pantalla de pruebas de sonido (`md/src/prueba_sonido.c`, hoy solo con `-DTEST_SONIDO`) escondida en el juego normal; cabe de sobra. Falta el codigo de acceso y pasarla a la tipografia del juego (la fuente de SGDK la pisan los tiles)
 
 ## 5. Cierre

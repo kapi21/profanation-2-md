@@ -8,6 +8,18 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 ---
 
+## 2026-12-07 — Séptima sesión: afinar el sonido
+
+**La muerte.** El efecto original termina con un chirrido muy agudo que, con la síntesis FM de la Mega Drive, no sonaba limpio. Pasó al generador de tonos secundario, de onda cuadrada como el chip del CPC. La versión fiel sonaba corta en la consola, así que quedó una versión alargada con una caída de tono: es un añadido de este port y no está en el original.
+
+**Un editor de efectos.** La ROM de pruebas permite cambiar el tono, la duración, el volumen, el ruido y el timbre de cada efecto, oírlo al momento y guardarlo en la memoria del cartucho. La idea es esconderlo más adelante como secreto.
+
+**Ajustes.** Probando con el mando quedaron un salto algo más agudo y con otro timbre, una muerte un poco más corta y todos los efectos más altos respecto a la música.
+
+**Curiosidad del original.** El sonido de aterrizar está programado pero no llega a sonar nunca; el port lo respeta.
+
+Probado en la consola.
+
 ## 2026-12-07 — Sexta sesión: el menú
 
 **Presentación.** Al encender salen dos pantallas con fundido, como en las consolas de la época: el logo de Kapitostes con «presenta» y «un juego de» con el logo de 4MHz. Los textos van con la tipografía del propio Profanation 2. A, B o C pasan a la siguiente y START se las salta.
