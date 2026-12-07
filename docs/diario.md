@@ -8,6 +8,22 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 ---
 
+## 2026-12-07 — Sexta sesión: el menú
+
+**Presentación.** Al encender salen dos pantallas con fundido, como en las consolas de la época: el logo de Kapitostes con «presenta» y «un juego de» con el logo de 4MHz. Los textos van con la tipografía del propio Profanation 2. A, B o C pasan a la siguiente y START se las salta.
+
+**El título, como en el original.** Es la sala del menú del juego, con sus dos gotas cayendo (sin sonido, como en el original) y los créditos pasando por la parte de arriba a su ritmo, medido en el emulador del original: un carácter cada siete cuadros. Una sorpresa: el logo de PROFANATION 2 no forma parte de esa sala; el original copia encima la imagen del marcador y borra unas filas. En lugar de reescribir esa rutina, el fondo del título se ha sacado del propio original en el emulador, y como las gotas se pintan sobre la pantalla, se combinan cinco capturas en momentos distintos para quedarse con el fondo limpio. En vez de las teclas 1, 2 y 3 hay una lista con cursor (JUGAR y OPCIONES) en las mismas filas del original, y suena la música del menú, convertida a FM igual que la de la partida.
+
+**Elegir zona.** Si ya se han abierto zonas, al jugar se elige entre templo, selva, hielo y fuego, como en el menú que el original enseña en ese caso, con su texto de los puntos de control en los créditos. Una mejora de la Mega Drive: las zonas abiertas se guardan en la memoria del cartucho y no se pierden al apagar.
+
+**Opciones.** Idioma (español o inglés, con los textos del original en los dos), volumen de la música y de los efectos (de 0 a 7), el orden de los botones de salto, si la cruceta también salta, colores del CPC o suavizados y el MODO MD. Todo se guarda en la memoria del cartucho. El botón C deja de cambiar el modo en la partida y queda libre para el mapa.
+
+**MODO MD.** Con él activado, los fundidos del menú ondulan y un brillo recorre el logo cada pocos segundos, como en el port de *Operation Alexandra*.
+
+**De la partida al título.** Al quedarse sin vidas o al llegar al final provisional se vuelve al título, y la partida siguiente empieza desde cero (objetos, vidas y la combinación al azar), conservando las zonas abiertas.
+
+Todo esto se ha probado en el emulador; falta la prueba en la consola.
+
 ## 2026-12-06 — Quinta sesión: la zona 2 empieza a tener objetos
 
 **Objetos de la zona 2.** El exportador ya lee los objetos de las salas 1 a 54. Los de la zona 2 que cambian según la combinación al azar de la partida (diamante, mosca, bombona, cucaracha, hoz, omega, pájaro, dólar) llevan ahora una tabla con su dibujo para cada una de las cuatro combinaciones, igual que hace el original al arrancar.
