@@ -3,6 +3,7 @@
 #include "opciones.h"
 
 // Música: canales FM 1-3 (YM2612, parte 0); efectos: canales FM 4-5 (parte 1); el ruido de ambos, al canal 3 del PSG.
+// La muerte (fxPatch = FX_PSG) va al canal de tono 0 del PSG.
 // Port del reproductor de OPA (sound.c): la HInt (cada 48 líneas) lleva un acumulador que da 50 Hz exactos en PAL y NTSC, y
 // el YM solo se toca desde soundTick, con el bus del Z80 pedido (si no, en consola no suena). Las demás funciones solo encolan.
 static const SongDef* sSong = NULL;
@@ -32,6 +33,8 @@ static const FxDef* fmFx[2] = { NULL, NULL };
 static u16 fmPos[2] = { 0, 0 };
 static bool fmKeyOn[2] = { FALSE, FALSE };
 static u8 fmPat[2] = { 0, 0 };
+static const FxDef* volatile psgFx = NULL;
+static u16 psgPos = 0;
 static volatile u8 fmQ[4];
 static volatile u8 fmQh = 0, fmQt = 0;
 
@@ -49,11 +52,14 @@ static volatile u8 vMus = 7, vFx = 7;
 
 void soundVolume(u8 musica, u8 fx) { vMus = musica > 7 ? 7 : musica; vFx = fx > 7 ? 7 : fx; }
 
-static u8 attNoise(u8 nz, u8 vol)        // ruido del PSG: atenuación en el nibble alto (15 = callado)
+static u8 attPsg(u8 att, u8 vol)         // atenuación del PSG (15 = callado) con el volumen de opciones
 {
-    u8 att = nz >> 4;
-    att = vol == 0 ? 15 : att + (7 - vol) > 15 ? 15 : att + (7 - vol);
-    return (att << 4) | (nz & 15);
+    return vol == 0 ? 15 : att + (7 - vol) > 15 ? 15 : att + (7 - vol);
+}
+
+static u8 attNoise(u8 nz, u8 vol)        // ruido del PSG: atenuación en el nibble alto
+{
+    return (attPsg(nz >> 4, vol) << 4) | (nz & 15);
 }
 
 static void fmInit(void)
@@ -89,6 +95,7 @@ static void soundTick(void)          // un paso de 50 Hz (lo llama la HInt con u
     while (fmQt != fmQh)
     {
         u8 id = fmQ[fmQt]; fmQt = (fmQt + 1) & 3;
+        if (fxPatch[id] == FX_PSG) { psgFx = &fxs[id]; psgPos = 0; continue; }
         u8 c = !fmFx[0] ? 0 : !fmFx[1] ? 1 : (fmPos[0] >= fmPos[1] ? 0 : 1);        // canal libre o el que lleva más tiempo sonando
         YM2612_writeReg(0, 0x28, 0x04 + c);
         fmLoadP(1, c, fxPatch[id]);
@@ -151,6 +158,17 @@ static void soundTick(void)          // un paso de 50 Hz (lo llama la HInt con u
         if (++fmPos[c] >= fmFx[c]->frames) { YM2612_writeReg(0, 0x28, 0x04 + c); fmFx[c] = NULL; }
     }
     if (!bus) Z80_releaseBus();
+    // --- efecto de tono del PSG ---
+    if (psgFx)
+    {
+        if (psgPos < psgFx->frames)
+        {
+            const u8* f = psgFx->data + (u32)psgPos++ * 4;
+            PSG_setTone(0, f[0] | (f[1] << 8)); PSG_setEnvelope(0, attPsg(f[2], vFx));
+            if ((f[3] >> 4) != 0xF) nz = attNoise(f[3], vFx);
+        }
+        else { PSG_setEnvelope(0, 15); psgFx = NULL; }
+    }
     PSG_setNoise((nz & 4) ? PSG_NOISE_TYPE_WHITE : PSG_NOISE_TYPE_PERIODIC, nz & 3); PSG_setEnvelope(3, nz >> 4);
 }
 
@@ -176,6 +194,7 @@ void soundInit(void)
     sSong = sSongReq = NULL;                  // SYS_reset no pone a cero las estaticas
     sSongStop = FALSE;
     fmFx[0] = fmFx[1] = NULL;
+    psgFx = NULL;
     fmQh = fmQt = 0;
     for (u8 c = 0; c < 3; c++) { mKeyed[c] = FALSE; mFr[c] = 0xFFFF; mTl[c] = 0xFF; }
     PSG_reset();

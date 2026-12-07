@@ -7,6 +7,9 @@ Python (OPA_SMS/tools/arkos.py), fotograma a fotograma (50 Hz), y los registros 
   el bit 7 = volver a disparar la nota) + 1 byte de ruido PSG.
   Efectos (SONIDOS de H Data.asm: canal en los bits 7-6 y nota en los 5-0, instrumento = número de SND_*): 4 bytes por
   fotograma (frecuencia u16, TL, ruido).
+  La muerte (FX_PSG) va a un canal de tono del PSG, onda cuadrada como el AY: periodo u16, atenuación, ruido. En FM su
+  chirrido de 5,7 kHz distorsionaba.
+  Además va reforzada (NO es del original, que dura 0,66 s y se quedaba corta): ver muerte_reforzada.
 La música del menú (Pro2-Menu.bin, base detectada sola como en check_arkos.py) va igual, con los mismos parches: unos 38 KB.
 
 Uso:  py -3.11 tools/export_md_sound.py
@@ -20,7 +23,8 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FUENTE = os.path.join(RAIZ, 'original', 'Source-English-Spanish', 'Source-English-Spanish')
 SRC = os.path.join(RAIZ, 'md', 'src')
 NOMBRES = ['salto', 'muerte', 'gota', 'abrir', 'plataforma', 'coger', 'seleccion', 'suelo']
-FX_PATCH = [0, 1, 2, 1, 0, 2, 0, 1]            # parche FM de cada efecto (timbres de OPA: 0 lead, 1 grave, 2 campana)
+FX_PSG = 255                                   # "parche" de los efectos que van al tono del PSG
+FX_PATCH = [0, FX_PSG, 2, 1, 0, 2, 0, 1]       # parche FM de cada efecto (timbres de OPA: 0 lead, 1 grave, 2 campana)
 SONG_PATCH = '5,6,4'                           # parches de la música de la partida (como en OPA)
 
 
@@ -50,6 +54,23 @@ def musica(nombre):
     return datos, n, ini
 
 
+def psg_tono(per, vol):
+    """Periodo y volumen del AY (1 MHz, 3 dB por paso) -> PSG (3,58 MHz, 2 dB por paso; 15 = callado)."""
+    n = min(1023, max(1, round(per * 3579545 / 2000000)))
+    return n, min(14, round((15 - vol) * 1.5)) if vol > 0 else 15
+
+
+def muerte_reforzada(datos):
+    """Extra de la MD: el arranque del original (4 fotogramas) y una caída de tono trémula con golpe de ruido, 1,2 s."""
+    res = bytearray(datos[:16])
+    for i in range(56):
+        hz = 700 * 0.967 ** i * (1.0 if i % 4 < 2 else 0.75)
+        n = min(1023, round(3579545 / (32 * hz)))
+        ruido = (i // 2) << 4 | 4 if i < 16 else 0xF0      # blanco, N/512, apagándose
+        res += bytes((n & 255, n >> 8, min(14, round(i // 5 * 1.5)), ruido))
+    return res
+
+
 def efectos():
     sg = arkos.load(os.path.join(FUENTE, 'musica', 'Pro2-FX.bin'))
     res = []
@@ -62,7 +83,11 @@ def efectos():
             tono = not (r[7] >> ch) & 1 and vol[ch] > 0 and per > 7
             fr = opa.fm_freq(per) if tono else (datos[-4] | (datos[-3] << 8) if datos else opa.fm_freq(300))
             tl = opa.fm_tl(vol[ch], 0) if tono else 127
+            if FX_PATCH[i] == FX_PSG:
+                fr, tl = psg_tono(per, vol[ch] if tono else 0)
             datos += bytes((fr & 255, fr >> 8, tl, opa.noise_of(r, vol)))
+        if FX_PATCH[i] == FX_PSG:
+            datos = muerte_reforzada(datos); n = len(datos) // 4
         res.append((ch, n, datos))
     return res
 
@@ -83,7 +108,7 @@ def main():
                 '#ifndef SOUND_DATA_H\n#define SOUND_DATA_H\n#include <genesis.h>\n'
                 'typedef struct { const u8* data; u16 frames; u16 loopTo; u8 patch[3]; } SongDef;   // 10 bytes por fotograma\n'
                 'typedef struct { const u8* data; u16 frames; u8 ch; } FxDef;                       // 4 bytes por fotograma\n'
-                '#define NUM_FX %d\nextern const SongDef song_ingame;\nextern const SongDef song_menu;\nextern const FxDef fxs[NUM_FX];\n'
+                '#define FX_PSG 255\n#define NUM_FX %d\nextern const SongDef song_ingame;\nextern const SongDef song_menu;\nextern const FxDef fxs[NUM_FX];\n'
                 'extern const u8 fxPatch[NUM_FX];\n#endif\n' % len(fx))
     with open(os.path.join(SRC, 'sound_data.c'), 'w', encoding='utf-8') as c:
         c.write('// Generado por tools/export_md_sound.py: no editar (datos del original, fuera de git)\n#include "sound_data.h"\n')
