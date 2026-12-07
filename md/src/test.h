@@ -11,6 +11,7 @@
 //   TEST_TITULO      arranca en el titulo, sin la presentacion
 //   TEST_ZONAS=n     zonas liberadas (bit 0 selva, 1 hielo, 2 fuego): JUGAR pasa por elegir zona
 //   TEST_OPCIONES    arranca en la pantalla de opciones (sin presentacion)
+//   TEST_MODOMD      MODO MD en el menu (ondulacion y brillo del logo);  TEST_ONDA: el titulo ondulando sin parar
 //   TEST_VIDAS1      la partida empieza con una vida (sin vidas vuelve al titulo)
 //   TEST_AUTO        mando simulado: A cada 6 s y derecha el resto (con TEST_VIDAS1: titulo -> partida -> titulo)
 //   TEST_IDIOMA_EN   textos en ingles (sin tocar la SRAM)

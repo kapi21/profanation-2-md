@@ -707,6 +707,9 @@ int main(bool hardReset)
 #ifdef TEST_MODO_MD
     opMigraPrf1(&opt, 1);
 #endif
+#ifdef TEST_MODOMD                         /* pruebas: MODO MD (efectos del menu) sin tocar la SRAM */
+    opt.modoMD = 1;
+#endif
 #ifdef TEST_ZONAS                          /* pruebas: zonas liberadas (bits 0-2), sin tocar la SRAM hasta que cambien */
     opt.zonas = TEST_ZONAS & 7;
 #endif

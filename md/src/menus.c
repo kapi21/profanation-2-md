@@ -9,6 +9,7 @@
 #include "sound.h"
 #include "prota.h"
 #include "abu_data.h"
+#include "menufx.h"
 
 /* ---------------------------------------------------------------- ritmo y paletas */
 
@@ -149,6 +150,7 @@ u8 textoCentro(const char *s)
 void splashShow(void)
 {
     bool todas = FALSE;
+    menuFadeFx = NULL;
     menuEsperaSuelta();
     VDP_loadTileData(fuente_tiles, FUENTE_TILE, FUENTE_TILE_COUNT, CPU);
     menuPalSet(PAL2, marcador_palette);
@@ -247,6 +249,17 @@ static void tituloFondo(void)
     malosCargaSala(0);                      /* Coge_Supersprites de PANTALLA_MENU */
     menuPas = 0;
     creditosIni();
+    menuFadeFx = opt.modoMD ? waveFx : NULL;    /* MODO MD: fundidos ondulando y brillo en el logo */
+    shineStart();
+}
+
+static void tituloSale(void)                /* fundido de salida de las pantallas con el fondo del titulo */
+{
+    shineStop();
+    menuFadeOut();
+    menuFadeFx = NULL;
+    VDP_resetSprites();
+    VDP_updateSprites(1, CPU);
 }
 
 /* Un paso del fondo: enemigos y creditos; los sprites, en cada cuadro */
@@ -257,10 +270,13 @@ static void tituloCuadro(u8 tx)
     {
         malosUpdate(menuPas++);
         creditosPaso(tx);
+        shineTick();
     }
     VDP_setSpriteFull(0, -32, -32, SPRITE_SIZE(1, 1), 0, 1);   /* sin Abu: el sprite 0 solo enlaza con los enemigos */
     malosDraw();
-    VDP_updateSprites(1 + NUMERO_MALOS, DMA);
+    u8 n = shineSprites(1 + NUMERO_MALOS);  /* la franja del brillo, detras de las gotas */
+    if (n) VDP_setSpriteLink(NUMERO_MALOS, NUMERO_MALOS + 1);
+    VDP_updateSprites(1 + NUMERO_MALOS + n, DMA);
 }
 
 static void tituloLista(u8 sel)
@@ -282,6 +298,9 @@ u8 tituloMenu(void)
     soundVolume(opt.volMusica, opt.volFx);
     tituloLista(tituloSel);
     menuFadeIn();
+#ifdef TEST_ONDA
+    for (u8 k = 0;; k = (k + 1) & 15) { menuPaso(); waveFx(k < 8 ? k : 15 - k); }
+#endif
     menuEsperaSuelta();
     while (TRUE)
     {
@@ -301,9 +320,7 @@ u8 tituloMenu(void)
     fxPlay(SND_SELECCION);
     u8 r = TIT_ITEMS[tituloSel] == TX_JUGAR ? MENU_JUGAR : MENU_OPCIONES;
     for (u8 f = 0; f < 4; f++) tituloCuadro(TX_CREDITOS);
-    menuFadeOut();
-    VDP_resetSprites();
-    VDP_updateSprites(1, CPU);
+    tituloSale();
     return r;
 }
 
@@ -376,7 +393,11 @@ static void opCambia(u8 i, s8 d)
     case OP_BOTONES: opt.botones ^= 1; break;
     case OP_CRUCETA: opt.cruceta ^= 1; break;
     case OP_COLORES: opt.colores ^= 1; opPaletas(); break;
-    case OP_MODOMD: opt.modoMD ^= 1; break;
+    case OP_MODOMD:                         /* al momento: brillo y, al salir, la ondulacion */
+        opt.modoMD ^= 1;
+        menuFadeFx = opt.modoMD ? waveFx : NULL;
+        if (opt.modoMD) shineStart(); else shineStop();
+        break;
     default: break;
     }
 }
@@ -414,9 +435,7 @@ void opcionesMenu(void)
     opGuarda();
     fxPlay(SND_SELECCION);
     for (u8 f = 0; f < 4; f++) tituloCuadro(TX_CREDITOS);
-    menuFadeOut();
-    VDP_resetSprites();
-    VDP_updateSprites(1, CPU);
+    tituloSale();
 }
 
 /* ---------------------------------------------------------------- elegir zona */
@@ -461,9 +480,7 @@ bool zonaMenu(u8 *sala, u8 *x, u8 *y)
     }
     fxPlay(SND_SELECCION);
     for (u8 f = 0; f < 4; f++) tituloCuadro(TX_ELIGE_ZONA);
-    menuFadeOut();
-    VDP_resetSprites();
-    VDP_updateSprites(1, CPU);
+    tituloSale();
     u8 z = lista[sel];
     *sala = ZONA_SALA[z]; *x = ZONA_X[z]; *y = ZONA_Y[z];
     if (ok) menuSonando = FALSE;            /* a la partida: su musica */
