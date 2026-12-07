@@ -51,6 +51,8 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [ ] Mapa: en la pausa, con el botón C (decidido el 6-dic: el modo pasa a las opciones); fase 2 del menú
 - [x] Sonido de la partida (música y 8 efectos, 6-dic, `d0b8174`); música del menú y volúmenes en la fase 1 (7-dic)
 
+- [ ] Easter egg: la pantalla de pruebas de sonido (`md/src/prueba_sonido.c`, hoy solo con `-DTEST_SONIDO`) escondida en el juego normal; cabe de sobra. Falta el codigo de acceso y pasarla a la tipografia del juego (la fuente de SGDK la pisan los tiles)
+
 ## 5. Cierre
 - [ ] Permiso de 4MHz → si llega, publicación (itch.io + GitHub); si no, repo privado y como mucho vídeo
 - [ ] **Idea (5-dic-2026): cartucho recopilatorio OPA + PROFA.** Un proyecto aparte (carpeta nueva; no tocar `OPA_SMS`) con un menú inicial y cada juego como función de entrada (`opa_main`, `profa_main`), cambiando de juego con `SYS_hardReset()` y la elección en una variable que sobreviva al reinicio. Hay que renombrar lo que choque entre los dos proyectos; comparten driver MSU-MD, SRAM (cada uno con su marca) y la carga por USB. Cabe de sobra (OPA ~900 KB + PROFA ~128 KB, límite de 4 MB). **Derechos:** OPA es GPL v3 con visto bueno de 4MHz; PROFA no tiene licencia, así que solo es personal/privado salvo permiso de 4MHz, y entonces el conjunto iría bajo GPL v3. Hacerlo cuando PROFA sea jugable de principio a fin; sirve de argumento para el mensaje de permiso.

@@ -28,11 +28,17 @@ static const FmPatch fmPatches[7] = {      // timbres de OPA: 0 lead, 1 grave me
 // el que se dio por bueno): los parches 0 y 1 tienen las portadoras más bajas y se les quita esa diferencia.
 #define MUSICA_MAS    8
 static const u8 fxMas[7] = { 12, 14, 0, 0, 0, 0, 0 };
+// Subida de todos los efectos (7-dic, pedida en consola): unos 6 dB, en el FM (pasos de TL) y en el PSG (atenuacion)
+#define FX_MAS        8
+#define FX_PSG_MAS    3
 
 static const FxDef* fmFx[2] = { NULL, NULL };
 static u16 fmPos[2] = { 0, 0 };
 static bool fmKeyOn[2] = { FALSE, FALSE };
 static u8 fmPat[2] = { 0, 0 };
+static u8 fmId[2] = { 0, 0 };
+static u8 psgId = 0;
+FxAjuste fxAjustes[FXA_NUM];
 static const FxDef* volatile psgFx = NULL;
 static u16 psgPos = 0;
 static volatile u8 fmQ[4];
@@ -61,6 +67,13 @@ static u8 attNoise(u8 nz, u8 vol)        // ruido del PSG: atenuación en el nib
 {
     return (attPsg(nz >> 4, vol) << 4) | (nz & 15);
 }
+
+static u8 attFx(u8 att)                  // atenuación de un efecto en el PSG con la subida (15 sigue callado)
+{
+    return att >= 15 ? 15 : att > FX_PSG_MAS ? att - FX_PSG_MAS : 0;
+}
+
+static u8 ruidoFx(u8 nz) { return (attFx(nz >> 4) << 4) | (nz & 15); }
 
 static void fmInit(void)
 {
@@ -95,11 +108,12 @@ static void soundTick(void)          // un paso de 50 Hz (lo llama la HInt con u
     while (fmQt != fmQh)
     {
         u8 id = fmQ[fmQt]; fmQt = (fmQt + 1) & 3;
-        if (fxPatch[id] == FX_PSG) { psgFx = &fxs[id]; psgPos = 0; continue; }
+        if (fxPatch[id] == FX_PSG) { psgFx = &fxs[id]; psgId = id; psgPos = 0; continue; }
         u8 c = !fmFx[0] ? 0 : !fmFx[1] ? 1 : (fmPos[0] >= fmPos[1] ? 0 : 1);        // canal libre o el que lleva más tiempo sonando
         YM2612_writeReg(0, 0x28, 0x04 + c);
-        fmLoadP(1, c, fxPatch[id]);
-        fmFx[c] = &fxs[id]; fmPos[c] = 0; fmPat[c] = fxPatch[id];
+        u8 pat = fxAjustes[id].timbre;
+        fmLoadP(1, c, pat);
+        fmFx[c] = &fxs[id]; fmPos[c] = 0; fmPat[c] = pat; fmId[c] = id;
         fmKeyOn[c] = FALSE;
     }
     // --- música (FM canales 1-3 + ruido PSG) ---
@@ -141,31 +155,33 @@ static void soundTick(void)          // un paso de 50 Hz (lo llama la HInt con u
     for (u8 c = 0; c < 2; c++)
     {
         if (!fmFx[c]) continue;
-        const u8* f = fmFx[c]->data + (u32)fmPos[c] * 4;
-        u16 fr = f[0] | (f[1] << 8); u8 tl = f[2];
+        const FxAjuste* a = &fxAjustes[fmId[c]];
+        const u8* f = fmFx[c]->data + (u32)fxaFuente(fmPos[c], a->dur, fmFx[c]->frames) * 4;
+        u16 fr = fxaFm(f[0] | (f[1] << 8), a->tono); u8 tl = f[2];
         const FmPatch* p = &fmPatches[fmPat[c]];
         YM2612_writeReg(1, 0xA4 + c, fr >> 8); YM2612_writeReg(1, 0xA0 + c, fr & 255);
         s16 t2 = p->op[1][1] + tl, t4 = p->op[3][1] + tl;
         if (tl != 127)                  // fxMas puede pasar del TL de la nota: se resta de la suma, como antes del volumen
         {
-            s16 v = (s16)tlVolumen(0, vFx) - fxMas[fmPat[c]];      // (7 - vol) * 4, o 127 = mudo
+            s16 v = (s16)tlVolumen(tlVolumen(0, vFx), a->vol) - fxMas[fmPat[c]] - FX_MAS;    // 4 por paso de cada volumen, 127 = mudo
             t2 += v; t4 += v;
         }
-        if (vFx == 0) t2 = t4 = 127;           // volumen 0: TL 127 (mudo del todo)
+        if (vFx == 0 || a->vol == 0) t2 = t4 = 127;           // volumen 0: TL 127 (mudo del todo)
         YM2612_writeReg(1, 0x40 + 8 + c, t2 > 127 ? 127 : t2 < 0 ? 0 : t2); YM2612_writeReg(1, 0x40 + 12 + c, t4 > 127 ? 127 : t4 < 0 ? 0 : t4);
         if (!fmKeyOn[c]) { YM2612_writeReg(0, 0x28, 0xF4 + c); fmKeyOn[c] = TRUE; }
-        if ((f[3] >> 4) != 0xF) nz = attNoise(f[3], vFx);
-        if (++fmPos[c] >= fmFx[c]->frames) { YM2612_writeReg(0, 0x28, 0x04 + c); fmFx[c] = NULL; }
+        if (a->ruido && (f[3] >> 4) != 0xF) nz = attNoise(attNoise(ruidoFx(f[3]), a->vol), vFx);
+        if (++fmPos[c] >= fxaCuadros(fmFx[c]->frames, a->dur)) { YM2612_writeReg(0, 0x28, 0x04 + c); fmFx[c] = NULL; }
     }
     if (!bus) Z80_releaseBus();
     // --- efecto de tono del PSG ---
     if (psgFx)
     {
-        if (psgPos < psgFx->frames)
+        const FxAjuste* a = &fxAjustes[psgId];
+        if (psgPos < fxaCuadros(psgFx->frames, a->dur))
         {
-            const u8* f = psgFx->data + (u32)psgPos++ * 4;
-            PSG_setTone(0, f[0] | (f[1] << 8)); PSG_setEnvelope(0, attPsg(f[2], vFx));
-            if ((f[3] >> 4) != 0xF) nz = attNoise(f[3], vFx);
+            const u8* f = psgFx->data + (u32)fxaFuente(psgPos++, a->dur, psgFx->frames) * 4;
+            PSG_setTone(0, fxaPsg(f[0] | (f[1] << 8), a->tono)); PSG_setEnvelope(0, attPsg(attPsg(attFx(f[2]), a->vol), vFx));
+            if (a->ruido && (f[3] >> 4) != 0xF) nz = attNoise(attNoise(ruidoFx(f[3]), a->vol), vFx);
         }
         else { PSG_setEnvelope(0, 15); psgFx = NULL; }
     }
@@ -199,6 +215,7 @@ void soundInit(void)
     for (u8 c = 0; c < 3; c++) { mKeyed[c] = FALSE; mFr[c] = 0xFFFF; mTl[c] = 0xFF; }
     PSG_reset();
     fmInit();
+    for (u8 i = 0; i < FXA_NUM; i++) fxaDefecto(&fxAjustes[i], i, fxPatch[i]);     // antes de la HInt
     sHintRate = IS_PAL_SYSTEM ? 200 : 240;
     VDP_setHIntCounter(HINT_LINES - 1);
     SYS_setHIntCallback(hintCb);

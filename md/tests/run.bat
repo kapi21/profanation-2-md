@@ -26,6 +26,11 @@ gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_opciones.c ..\src\opciones.
 if errorlevel 1 exit /b 1
 out\test_opciones.exe
 if errorlevel 1 exit /b 1
+rem Ajustes de los efectos (editor de sonido): sin datos generados
+gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_fxajuste.c ..\src\fxajuste.c -o out\test_fxajuste.exe
+if errorlevel 1 exit /b 1
+out\test_fxajuste.exe
+if errorlevel 1 exit /b 1
 rem Textos: necesita md/src/fuente_data.c (tools/export_md_marcador.py) y textos_data.c (tools/export_md_textos.py)
 gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_textos.c ..\src\textos.c ..\src\opciones.c ..\src\fuente_data.c ..\src\textos_data.c -o out\test_textos.exe
 if errorlevel 1 exit /b 1

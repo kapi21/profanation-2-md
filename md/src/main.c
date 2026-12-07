@@ -14,6 +14,9 @@
 #include "fuente_data.h"
 #include "vram.h"
 #include "menus.h"
+#ifdef TEST_SONIDO
+void pruebaSonido(void);
+#endif
 
 /* Profanation 2 MD - prototipo 1, paso 5: la primera pantalla del templo con Abu moviéndose (md/src/prota.c).
 
@@ -181,6 +184,27 @@ static void puz2Debug(void)
    En la EverDrive, volver al menu con reset antes de apagar para que se escriba en la SD. */
 #define SRAM_PRF1   0x50524631UL
 #define SRAM_PRF2   16
+
+/* Ajustes de los efectos (editor de sonido): bloque SFX1 (fxajuste.c) en los bytes 32-79 */
+#define SRAM_SFX1   32
+
+void fxaCarga(void)
+{
+    u8 buf[FXA_SRAM_BYTES];
+    SRAM_enableRO();
+    for (u8 i = 0; i < FXA_SRAM_BYTES; i++) buf[i] = SRAM_readByte(SRAM_SFX1 + i);
+    SRAM_disable();
+    fxaLee(fxAjustes, buf, fxPatch);
+}
+
+void fxaGuarda(void)
+{
+    u8 buf[FXA_SRAM_BYTES];
+    fxaEscribe(fxAjustes, buf);
+    SRAM_enable();
+    for (u8 i = 0; i < FXA_SRAM_BYTES; i++) SRAM_writeByte(SRAM_SFX1 + i, buf[i]);
+    SRAM_disable();
+}
 
 static void opCarga(void)
 {
@@ -740,6 +764,10 @@ int main(bool hardReset)
     objMuerePuzzle = malosActivaPuzzle13;
     soundInit();
     soundVolume(opt.volMusica, opt.volFx);
+    fxaCarga();
+#ifdef TEST_SONIDO                          /* ROM de pruebas de sonido (prueba_sonido.c): no vuelve */
+    pruebaSonido();
+#endif
 
 #ifdef TEST_GAME                            /* modos de prueba de la partida: sin presentacion ni titulo */
 #ifdef TEST_SALA                            /* pruebas: empezar en la pantalla TEST_SALA (numero del original) en (TEST_X, TEST_Y) */
