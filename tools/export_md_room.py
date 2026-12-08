@@ -33,12 +33,12 @@ SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_en.sna')
 SRC = os.path.join(RAIZ, 'md', 'src')
 PREVIA = os.path.join(RAIZ, 'ref', 'out', 'md_previa')
 MD_NIVELES = np.array([0, 36, 73, 109, 146, 182, 219, 255])
-# Pantallas de la partida: 1-54 menos la 27-29 (intro).
+# Pantallas exportadas: 1-54. La 27-29 son las de la intro (sin navegación, fuera de las zonas).
 # Zonas (grupos conectados por los bordes): 1-13, 14-26, 30-41 y 42-54; se pasa de una a otra al resolver un puzle.
 # Las pantallas 34 y 38 tienen un supertile a medio tile (x = 140 y x = 172): las celdas que toca se exportan como
 # tiles combinados, sacados de los pixeles ya pintados (p.compuestas); las durezas del original van igual en la
 # rejilla de 8, así que la lógica no cambia.
-PANTALLAS_JUEGO = [n for n in range(1, 55) if n not in (27, 28, 29)]
+PANTALLAS_JUEGO = list(range(1, 55))
 
 
 def color_md(rgb):

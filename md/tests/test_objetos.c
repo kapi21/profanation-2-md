@@ -59,7 +59,7 @@ int main(void)
         for (int i = 0; i < 128; i++) if (fscanf(f, "%u", &dur[i]) != 1) return 1;
         for (int i = 0; i < ROOM_W * ROOM_H; i++) if (fscanf(f, "%u", &esp[i]) != 1) return 1;
         int r = indiceSala(n);
-        if (r < 0) { sinSala++; continue; }       // 27-29: intro, sin exportar
+        if (r < 0) { sinSala++; continue; }
         memcpy(mapa, room_maps[r], sizeof(mapa));
         objCargaSala((u8)n, room_durezas[r]);
         int md = 0, mm = 0;
@@ -69,7 +69,7 @@ int main(void)
         salas++;
     }
     fclose(f);
-    CHECK(salas == 51 && sinSala == 3, "%d pantallas comprobadas y %d sin exportar", salas, sinSala);
+    CHECK(salas == 54 && sinSala == 0,"%d pantallas comprobadas y %d sin exportar", salas, sinSala);
 
     // 2. Una llave ya cogida (estado 0) no se pinta ni pone durezas: pantalla 1, llave 0
     int r1 = indiceSala(1);
