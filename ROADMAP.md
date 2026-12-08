@@ -47,6 +47,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] **Menú, fase 2 (8-dic, probado en consola, en `master`):** pausa con mapa de la zona (Start o C) y salir al menú
 - [ ] Mapa, si se echa en falta: marcar llaves u objetos
 - [x] **Menú, fase 3 (8-dic, probado en consola, en `master`):** intro (salas 27-29), sola la primera vez y «ver intro»
+- [x] Crédito de la versión de MD en el título y «MD» sobre el logo (título y marcador) (8-dic, `5c721ec`)
 - [ ] Menú, fase 4: final del original (`Final_Trigger`, `OUTTRO`) y «ver final» desbloqueable
 - [x] Modo desarrollo (START 3 s): god mode, número de pantalla y START+izq/der para cambiar de pantalla (5-dic-2026, `b75f087`)
 - [x] Sonido de la partida (música y 8 efectos, 6-dic, `d0b8174`); música del menú y volúmenes en la fase 1 (7-dic)
