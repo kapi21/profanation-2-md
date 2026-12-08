@@ -193,7 +193,7 @@ void splashShow(void)
 /* inicio_menu_sm: la sala 0 (menu_data: con el logo que pone Vuelca_Marcador), el marcador en negro (TINTAS_NEGRO: en
    la MD, sin marcador), las dos gotas sin sonido y los creditos (Texto_Marcador) con Scroll_Texto en la fila 1 de la zona
    de juego (BC = #0800, 31 caracteres desde la columna 0). En vez de las teclas 1-3, una lista con cursor en las filas
-   del original (Y = #58, #68, #78; X = #58): JUGAR / OPCIONES. */
+   del original (Y = #58, #68, #78; X = #58): JUGAR / OPCIONES / VER INTRO. */
 #define TIT_FILA0       (ROOM_Y + 0x58 / 8)
 #define TIT_COL         (0x58 / 8)
 #define TIT_CURSOR      (TIT_COL - 2)
@@ -202,7 +202,7 @@ void splashShow(void)
 #define CREDITOS_CUADROS 7                  /* pasos por caracter (medido en el emulador del original: 6-7) */
 #define SND_SELECCION   7
 
-static const u8 TIT_ITEMS[] = {TX_JUGAR, TX_OPCIONES};
+static const u8 TIT_ITEMS[] = {TX_JUGAR, TX_OPCIONES, TX_VER_INTRO};
 #define TIT_NUM (sizeof(TIT_ITEMS))
 
 static char creditos[CREDITOS_ANCHO + 1];   /* Buffer_Scroll */
@@ -300,11 +300,16 @@ void menusReset(void)                       /* SYS_reset no pone a cero las esta
     menuFxReset();
 }
 
+void menuMusica(void)
+{
+    if (!menuSonando) { songPlay(&song_menu); menuSonando = TRUE; }
+    soundVolume(opt.volMusica, opt.volFx);
+}
+
 u8 tituloMenu(void)
 {
     tituloFondo();
-    if (!menuSonando) { songPlay(&song_menu); menuSonando = TRUE; }
-    soundVolume(opt.volMusica, opt.volFx);
+    menuMusica();
     tituloLista(tituloSel);
     menuFadeIn();
 #ifdef TEST_ONDA
@@ -327,7 +332,7 @@ u8 tituloMenu(void)
         if (e & (BUTTON_A | BUTTON_B | BUTTON_C | BUTTON_START)) break;
     }
     fxPlay(SND_SELECCION);
-    u8 r = TIT_ITEMS[tituloSel] == TX_JUGAR ? MENU_JUGAR : MENU_OPCIONES;
+    u8 r = TIT_ITEMS[tituloSel] == TX_JUGAR ? MENU_JUGAR : TIT_ITEMS[tituloSel] == TX_OPCIONES ? MENU_OPCIONES : MENU_INTRO;
     for (u8 f = 0; f < 4; f++) tituloCuadro(TX_CREDITOS);
     tituloSale();
     return r;

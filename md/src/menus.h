@@ -32,11 +32,15 @@ void palEstilo(u16 *dst, const u16 *src);
 
 // Título: la sala 0 del original (con el logo, las dos gotas y los créditos desplazándose) y una lista con cursor en las
 // filas del menú del original. Devuelve lo elegido.
-enum { MENU_JUGAR, MENU_OPCIONES };
+enum { MENU_JUGAR, MENU_OPCIONES, MENU_INTRO };
 u8 tituloMenu(void);
 void opcionesMenu(void);                    // pantalla de opciones (vuelve al título)
 // Elegir zona (nuevo_menu): sala y posición de salida de la zona elegida; FALSE = B (vuelve al título)
 bool zonaMenu(u8 *sala, u8 *x, u8 *y);
+
+// La intro (intro_md.c): la primera vez solo se pasa con A, de una en una; repetida, Start vuelve. Acaba en negro.
+void introShow(bool repetida);
+void menuMusica(void);                      // la musica del menu, sin reiniciarla si ya suena, y su volumen
 
 void malosDraw(void);
 void opGuarda(void);                        // main.c: las opciones a la SRAM (bloque PRF2)

@@ -8,7 +8,8 @@
 //   TEST_PUZ2        muestra en la fila de abajo variante, tramas y solucion del puzle 2 (pantalla 26)
 //   TEST_FINAL       la puerta final (objeto 63) ya abierta: la pantalla 53 enseña el objeto final
 //   TEST_LLAVES      las llaves de la zona 1 ya cogidas: tocar una trama abre su puerta
-//   TEST_TITULO      arranca en el titulo, sin la presentacion
+//   TEST_TITULO      arranca en el titulo, sin la presentacion ni la intro
+//   TEST_INTRO       la intro como la primera vez (presentacion e intro), sin leer ni escribir la marca de la SRAM
 //   TEST_ZONAS=n     zonas liberadas (bit 0 selva, 1 hielo, 2 fuego): JUGAR pasa por elegir zona
 //   TEST_OPCIONES    arranca en la pantalla de opciones (sin presentacion)
 //   TEST_MODOMD      MODO MD en el menu (ondulacion y brillo del logo);  TEST_ONDA: el titulo ondulando sin parar

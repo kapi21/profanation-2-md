@@ -228,6 +228,27 @@ void opGuarda(void)
     SRAM_disable();
 }
 
+/* Marca de «intro vista» (opciones.c) en los bytes 8-11: la primera vez que se arranca sale la intro entera */
+#define SRAM_INTRO  8
+
+static bool introYaVista(void)
+{
+    u8 buf[INTRO_SRAM_BYTES];
+    SRAM_enableRO();
+    for (u8 i = 0; i < INTRO_SRAM_BYTES; i++) buf[i] = SRAM_readByte(SRAM_INTRO + i);
+    SRAM_disable();
+    return introVista(buf);
+}
+
+static void introGuarda(void)
+{
+    u8 buf[INTRO_SRAM_BYTES];
+    introMarca(buf);
+    SRAM_enable();
+    for (u8 i = 0; i < INTRO_SRAM_BYTES; i++) SRAM_writeByte(SRAM_INTRO + i, buf[i]);
+    SRAM_disable();
+}
+
 /* ---------------------------------------------------------------- prota */
 
 static Prota protaBck;                      /* Bck_Sprite0 / Rst_Sprite0 */
@@ -808,6 +829,11 @@ int main(bool hardReset)
 #if !defined(TEST_TITULO) && !defined(TEST_OPCIONES)
     splashShow();
 #endif
+#ifdef TEST_INTRO                           /* pruebas: la intro como la primera vez, sin tocar la marca */
+    introShow(FALSE);
+#elif !defined(TEST_TITULO) && !defined(TEST_OPCIONES) && !defined(TEST_AUTO) && !defined(TEST_ONDA)
+    if (!introYaVista()) { introShow(FALSE); introGuarda(); }
+#endif
 #ifdef TEST_OPCIONES
     opcionesMenu();
 #endif
@@ -815,6 +841,7 @@ int main(bool hardReset)
     {
         u8 m = tituloMenu();
         if (m == MENU_OPCIONES) { opcionesMenu(); continue; }
+        if (m == MENU_INTRO) { introShow(TRUE); continue; }
         variante = vtimer & 3;              /* Inicializa_tramas_aleatorias: Pas_Interrupcion & 3 al pulsar empezar */
         sorteado = TRUE;
         u8 sala, x, y;                      /* sin zonas liberadas: PANTALLA_INICIO, BC = #0008 */
