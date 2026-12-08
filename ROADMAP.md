@@ -44,11 +44,11 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] Resto de enemigos y trampas por tipo (`H Malos.asm`), teletransportes (objetos 34/35) (6-dic)
 - [ ] Zona 2 jugable de verdad (salas 14+) y enemigos de `muere_por_puzzle` (SPRITE2/3/5, hoy sin efecto)
 - [x] **Menú, fase 1 (7-dic, probado en consola, en `master`)**: presentación KAP/4MHz, título con cursor (sala 0), elegir zona, opciones (idioma, volúmenes, botones, cruceta, colores, MODO MD), SRAM `PRF2`, bucle título → partida
-- [ ] **Menú, fase 2 (siguiente):** pausa con mapa (botón C) y salir al menú
-- [ ] Menú, fase 3: intro (salas 27-29) y «ver intro»
+- [x] **Menú, fase 2 (8-dic, probado en consola, en `master`):** pausa con mapa de la zona (Start o C) y salir al menú
+- [ ] Mapa, si se echa en falta: marcar llaves u objetos
+- [ ] **Menú, fase 3 (siguiente):** intro (salas 27-29) y «ver intro»
 - [ ] Menú, fase 4: final del original (`Final_Trigger`, `OUTTRO`) y «ver final» desbloqueable
 - [x] Modo desarrollo (START 3 s): god mode, número de pantalla y START+izq/der para cambiar de pantalla (5-dic-2026, `b75f087`)
-- [ ] Mapa: en la pausa, con el botón C (decidido el 6-dic: el modo pasa a las opciones); fase 2 del menú
 - [x] Sonido de la partida (música y 8 efectos, 6-dic, `d0b8174`); música del menú y volúmenes en la fase 1 (7-dic)
 
 - [x] Editor de efectos en la ROM de pruebas, muerte reforzada y niveles afinados en consola (7-dic, `164f44e`)

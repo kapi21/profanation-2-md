@@ -8,6 +8,16 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 ---
 
+## 2026-12-08 — Octava sesión: pausa y mapa
+
+**Una pausa que el original no tenía.** En el CPC la tecla ESC daba la partida por terminada y no había mapa. En la Mega Drive, START o C abren ahora una pantalla con el mapa de la zona y dos opciones: continuar o salir al menú, que pide confirmación porque la partida se pierde.
+
+**El mapa.** Cada sala aparece como una miniatura de 32×16 puntos, sacada de sus propias paredes, suelos y pinchos: un punto por cada casilla. Su sitio sale de las salidas de cada pantalla, y las cuatro zonas encajan en una rejilla sin choques. Las salas van apareciendo según se pisan y la actual parpadea. No marca llaves ni puertas: sirve para orientarse, sin dar las soluciones.
+
+**Sin tocar la partida.** La pantalla de pausa se dibuja en la parte que no se ve y se enseña desplazando la imagen, así que al volver todo está como estaba, puertas abiertas incluidas.
+
+Probado en el emulador y en la consola, y ya está en la rama principal.
+
 ## 2026-12-07 — Séptima sesión: afinar el sonido
 
 **La muerte.** El efecto original termina con un chirrido muy agudo que, con la síntesis FM de la Mega Drive, no sonaba limpio. Pasó al generador de tonos secundario, de onda cuadrada como el chip del CPC. La versión fiel sonaba corta en la consola, así que quedó una versión alargada con una caída de tono: es un añadido de este port y no está en el original.
