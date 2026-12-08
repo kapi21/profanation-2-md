@@ -25,6 +25,7 @@ from ref_emu import CPC, RAIZ, parse_teclas
 from cpc import HW, LUT
 from export_md_room import color_md, rgb_de_md, TINTA_A_MD, tile_md
 from profa_pantallas import tile_pens
+from logo_md import pon_md
 
 SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_en.sna')
 SRC = os.path.join(RAIZ, 'md', 'src')
@@ -64,6 +65,8 @@ def main():
     assert [0x40 | (v & 31) for v in mem[a + 1:a + 17]] == [i & 31 | 0x40 for i in ink[:16]], 'tintas del marcador != TINTAS_JUEGO'
     pens = pens_zona(mem, crtc)                          # 64 x 128
     assert pens.shape == (64, 128), pens.shape
+    # extra del port: «MD» entre el pergamino y las letras del logo (que aquí empiezan en la línea 38)
+    pens = pon_md(pens, [0x40 | (v & 31) for v in ink[:16]], 28, 38, 9)
     nvidas = mem[sym['SPRITE0'] + 19]
     print('marcador %dx%d píxeles de modo 0; vidas en el emulador: %d' % (pens.shape[1], pens.shape[0], nvidas))
 
@@ -101,7 +104,7 @@ def main():
             dec[fila * 8:fila * 8 + 8, col * 8:col * 8 + 8] = np.array(
                 [[(w >> (28 - 4 * i)) & 15 for i in range(8)] for w in t], np.uint8)
     esperado = np.array(TINTA_A_MD, np.uint8)[np.repeat(pens, 2, axis=1)]
-    print('exportado = emulador (pixel a pixel):', bool((dec == esperado).all()))
+    print('exportado = emulador + MD del port (pixel a pixel):', bool((dec == esperado).all()))
     assert (dec == esperado).all()
     pal_rgb = np.array([rgb_de_md(c) for c in paleta], np.uint8)
     os.makedirs(PREVIA, exist_ok=True)

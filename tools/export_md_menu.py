@@ -22,6 +22,7 @@ from cpc import HW
 from export_md_room import tile_md, color_md, rgb_de_md, TINTA_A_MD
 from export_md_marcador import pens_zona
 from profa_pantallas import pinta_pantalla, TINTA_FONDO
+from logo_md import pon_md
 
 SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_es.sna')
 SRC = os.path.join(RAIZ, 'md', 'src')
@@ -64,6 +65,8 @@ def main():
     a = sym['TINTAS_JUEGO']
     tintas = [0x40 | (v & 31) for v in mem[a + 1:a + 17]]
     paleta = [color_md(HW[tintas[TINTA_A_MD[i]]]) for i in range(16)]
+    # extra del port: «MD» centrado sobre el logo (sus letras pequeñas empiezan aquí en la línea 51)
+    pens = pon_md(pens, tintas, 32, 51, 13)
     vacio = tile_md(np.full((8, 4), TINTA_FONDO, np.uint8))
     tiles, indice, mapa = [vacio], {tuple(vacio): 0}, []
     for fila in range(16):

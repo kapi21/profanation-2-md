@@ -66,6 +66,16 @@ static void test_idioma(void)
     CHECK(strncmp(textoIdioma(TX_CREDITOS, IDIOMA_EN), "year 2017", 9) == 0);
 }
 
+static void test_credito_port(void)         /* tras el texto del original, el crédito de la versión de MD */
+{
+    static const char FIN[] = "Abu Simbel - md version by kapitostes 2026";
+    for (u8 idioma = 0; idioma < IDIOMA_NUM; idioma++)
+    {
+        const char *s = textoIdioma(TX_CREDITOS, idioma);
+        CHECK(strlen(s) > strlen(FIN) && strcmp(s + strlen(s) - strlen(FIN), FIN) == 0);
+    }
+}
+
 static void test_intro(void)
 {
     opDefecto(&opt);
@@ -102,6 +112,7 @@ int main(void)
     test_codigos();
     test_ancho();
     test_idioma();
+    test_credito_port();
     test_intro();
     if (fails) { printf("test_textos: %d fallos de %d\n", fails, total); return 1; }
     printf("test_textos: %d de %d pruebas bien\n", total, total);

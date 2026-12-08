@@ -22,6 +22,10 @@ SIMBOLOS = {'T_MA': 'A', 'T_ME': 'E', 'T_MP': 'P', 'T_MR': 'R', 'T_MS': 'S', 'T_
 SIMBOLOS.update({'T_%d' % d: str(d) for d in range(10)})
 
 
+# extra del port: va detrás de los créditos del original que se desplazan en el título, igual en los dos idiomas
+CREDITO_PORT = ' - md version by kapitostes 2026'
+
+
 def ramas():
     """Líneas de la rama española y de la inglesa."""
     lineas = open(FUENTE, encoding='latin-1').read().splitlines()
@@ -71,6 +75,7 @@ def main():
         for etiqueta, nombre in TEXTOS.items():
             for idioma, lineas in idiomas:
                 t = cadenas(lineas, etiqueta)[0]
+                if etiqueta == 'Texto_Marcador': t = t.rstrip() + CREDITO_PORT
                 print('%s (%s): %s' % (etiqueta, idioma, t))
                 c.write('const char %s_%s[] = "%s";\n' % (nombre, idioma, t))
         for idioma, lineas in idiomas:
