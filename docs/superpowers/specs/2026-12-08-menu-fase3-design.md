@@ -49,7 +49,7 @@ Marca propia de 4 bytes (`INTR`) en los bytes 8-11, libres y fuera del bloque `P
 - Pruebas en PC: orden de los pasos, reglas de A y Start en la primera vez y en la repetición, marca de SRAM.
 - Salas 27-29 comparadas con el original (`check_pantallas.py`).
 - Tiempos (esperas, desplazamiento, terremoto, caída) medidos en el emulador del original; los del código son estimaciones.
-- Antes de cada commit de código, prueba en consola y visto bueno de Jaime.
+- El código va en la rama `menu-fase3`; a `master` y a GitHub solo tras la prueba en consola y el visto bueno de Jaime (como en la fase 1).
 
 ## A criterio de quien lo haga
 Nombres, reparto de tiles y traducción de las coordenadas del CPC a tiles.
