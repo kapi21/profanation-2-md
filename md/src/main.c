@@ -520,7 +520,7 @@ static void finFundido(void)
 /* Final provisional (Final_Trigger): Abu se queda quieto, sale «END» en la fila de abajo y al pulsar un boton se reinicia.
    La secuencia del original (terremoto, textos, Camelot y Phantis, pantalla 55 y «GAME OVER») queda para cuando esten el
    menu y los textos. */
-enum { SIGUE, FIN_SIN_VIDAS, FIN_FINAL };
+enum { SIGUE, FIN_SIN_VIDAS, FIN_FINAL, FIN_SALIR };
 static u8 finPartida;                       /* SIGUE o como acaba la partida (vuelve al titulo) */
 static u8 finalSuelta;
 
@@ -659,7 +659,7 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
 #endif
 
     u16 padAnt = 0xFFFF;                    /* lo que venga pulsado del menu no cuenta como pulsacion nueva */
-#ifdef TEST_PAUSA
+#if defined(TEST_PAUSA) || defined(TEST_PAUSA_SALIR)
     u8 testPausa = 100;                     /* abre la pausa sola a los 2 s de partida */
 #endif
     u8 ciclo = 0;
@@ -690,15 +690,23 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
         }
         else if ((padAnt & BUTTON_START) && !startUsado) pidePausa = TRUE;
         padAnt = pad;
-#ifdef TEST_PAUSA
-        if (testPausa && !--testPausa) pidePausa = TRUE;
+#if defined(TEST_PAUSA) || defined(TEST_PAUSA_SALIR)
+        if (testPausa > 1) testPausa--;     /* a 1, la pide hasta que se pueda abrir */
+        else if (testPausa) pidePausa = TRUE;
 #endif
         /* pausa solo con la partida en juego: ni fundidos, ni muertes, ni el final */
         if (pidePausa && estado == JUGANDO && !mundo.final &&
             !(prota.checks & ((1 << CHECK_CAMBIO) | (1 << CHECK_MUERTE))) &&
             mapaZona(room_numbers[roomActual]) != MAPA_NO_ZONA)
         {
-            pausaMenu(room_numbers[roomActual], variante, devMode);
+#if defined(TEST_PAUSA) || defined(TEST_PAUSA_SALIR)
+            testPausa = 0;
+#endif
+            if (pausaMenu(room_numbers[roomActual], variante, devMode) == PAUSA_SALIR)
+            {
+                finPartida = FIN_SALIR;     /* ya en negro y sin sprites */
+                continue;
+            }
             cuadro();                       /* sprites otra vez, en el mismo vblank en que vuelve la vista */
             padAnt = 0xFFFF;
             startUsado = TRUE;
@@ -727,6 +735,7 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
     /* fin de la partida: fundido de salida y al titulo */
     spritesOcultos = TRUE;
     if (finPartida == FIN_SIN_VIDAS) palActual = PAL_BLANCO;    /* desde el blanco de la muerte */
+    if (finPartida == FIN_SALIR) palActual = PAL_NEGRO;         /* la pausa ya ha hecho el fundido */
     fadeoutBloq();
     soundStop();
     VDP_resetSprites();

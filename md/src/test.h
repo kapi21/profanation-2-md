@@ -18,6 +18,7 @@
 //   TEST_SONG_MENU   la musica del menu en la partida;  TEST_VOL=n  volumen de musica y efectos (0-7)
 //   TEST_SONIDO      pantalla de pruebas de sonido (efectos, musicas y volumen)
 //   TEST_PAUSA       abre la pausa (mapa) sola a los 2 s de partida;  TEST_PAUSA_CIERRA: y la cierra a los 3 s
+//   TEST_PAUSA_SALIR=n  pausa sola y salir al menu: 1 = se queda en la confirmacion, 2 = si (con TEST_AUTO, desde el titulo)
 //   TEST_LOOP        ejemplo: congela el bucle tras el primer frame (para capturas con capture_blastem.ps1)
 // Ideas de Toki y OPA: TEST_SECTION=n (empezar en una seccion), TEST_X/TEST_Y (posicion), invulnerable,
 // TEST_JUMP_AT=n, LAG_METER (frames perdidos y reparto por subsistema).
