@@ -14,6 +14,8 @@
 #include "fuente_data.h"
 #include "vram.h"
 #include "menus.h"
+#include "mapa.h"
+#include "pausa.h"
 #ifdef TEST_SONIDO
 void pruebaSonido(void);
 #endif
@@ -31,8 +33,8 @@ void pruebaSonido(void);
 
    Mando -> TECLADO0 del original: B (y arriba en modo CPC) = JOY_UP (salto largo), A (y abajo en modo CPC) = JOY_DOWN
    (salto corto), izquierda y
-   derecha = JOY_LEFT/JOY_RIGHT. Start = pausa (al soltarlo); mantenido 3 s, modo desarrollo
-   (ver devMode). C, libre (el mapa, mas adelante). Botones, cruceta y colores: pantalla de opciones (menus.c). */
+   derecha = JOY_LEFT/JOY_RIGHT. Start (al soltarlo) o C = pausa con el mapa (pausa.c); Start mantenido 3 s, modo
+   desarrollo (ver devMode). Botones, cruceta y colores: pantalla de opciones (menus.c). */
 
 /* Driver MSU-MD de Krikzz (src/msu_drv.s, MIT): 0 = hay MSU-MD. Se llama siempre, aunque no haya musica en CD:
    con el driver arrancado, la Mega EverDrive Pro sigue atendiendo el USB y megalink carga una ROM nueva
@@ -345,6 +347,7 @@ static void salaPinta(u8 r)
     objCargaSala(room_numbers[r], room_durezas[r]);
     mundo.durezas = obj.durezas;
     malosCargaSala(room_numbers[r]);        /* Coge_Supersprites */
+    mapaVisita(room_numbers[r]);            /* mapa de la pausa (salaSE no pasa por aqui: solo ensena) */
     memcpy(mundo.nav, room_nav[r], 4);
 }
 
@@ -641,6 +644,7 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
 #endif
     mundo.invulnerable = devMode;
     roomActual = roomIndice(sala);
+    mapaNueva();
     salaPinta(roomActual);
     prota.x = prota.antx = x;
     prota.y = prota.anty = y;
@@ -655,7 +659,9 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
 #endif
 
     u16 padAnt = 0xFFFF;                    /* lo que venga pulsado del menu no cuenta como pulsacion nueva */
-    bool pausa = FALSE;
+#ifdef TEST_PAUSA
+    u8 testPausa = 100;                     /* abre la pausa sola a los 2 s de partida */
+#endif
     u8 ciclo = 0;
     u8 startCuenta = 0;                     /* cuadros con START pulsado */
     bool startUsado = TRUE;                 /* START se ha usado para el modo desarrollo: al soltarlo no pausa */
@@ -664,6 +670,7 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
     {
         u16 pad = READ_PAD();
         if (!sorteado && pad) { variante = vtimer & 3; sorteado = TRUE; obj.variante = variante; }   /* puzle de colores (ver variante) */
+        bool pidePausa = (pad & BUTTON_C) && !(padAnt & BUTTON_C);
         if (pad & BUTTON_START)             /* START: pausa al soltar; 3 s = modo desarrollo; ver devMode */
         {
             if (!(padAnt & BUTTON_START)) { startCuenta = 0; startUsado = FALSE; }
@@ -681,11 +688,24 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
                 if ((pad & BUTTON_LEFT) && !(padAnt & BUTTON_LEFT)) { devSalta(-1); startUsado = TRUE; }
             }
         }
-        else if ((padAnt & BUTTON_START) && !startUsado) pausa = !pausa;
-        /* C queda libre (el mapa, en la fase 2): colores, cruceta y botones van en las opciones */
+        else if ((padAnt & BUTTON_START) && !startUsado) pidePausa = TRUE;
         padAnt = pad;
+#ifdef TEST_PAUSA
+        if (testPausa && !--testPausa) pidePausa = TRUE;
+#endif
+        /* pausa solo con la partida en juego: ni fundidos, ni muertes, ni el final */
+        if (pidePausa && estado == JUGANDO && !mundo.final &&
+            !(prota.checks & ((1 << CHECK_CAMBIO) | (1 << CHECK_MUERTE))) &&
+            mapaZona(room_numbers[roomActual]) != MAPA_NO_ZONA)
+        {
+            pausaMenu(room_numbers[roomActual], variante, devMode);
+            cuadro();                       /* sprites otra vez, en el mismo vblank en que vuelve la vista */
+            padAnt = 0xFFFF;
+            startUsado = TRUE;
+            continue;
+        }
 
-        if (!pausa && !(pad & BUTTON_START))  /* con START pulsado el juego se para (ver devMode) */
+        if (!(pad & BUTTON_START))          /* con START pulsado el juego se para (ver devMode) */
         {
             /* 50 pasos de logica por segundo: en NTSC se salta uno de cada 6 cuadros */
             bool toca = TRUE;

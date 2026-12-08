@@ -128,7 +128,7 @@ void textoPinta(VDPPlane plano, u8 col, u8 fila, const char *s, u16 pal)
 {
     u16 row[32];
     u8 n = 0;
-    for (; s[n] && col + n < 32; n++)
+    for (; s[n] && n < 32 && col + n < 64; n++)    /* 32-63: la pantalla de pausa (pausa.c) */
     {
         u16 t = textoTile(s[n]);
         if (t == TEXTO_NO_HAY) t = textoTile(' ');

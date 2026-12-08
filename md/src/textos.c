@@ -23,6 +23,7 @@ static const char *const TEXTOS[IDIOMA_NUM][TX_NUM] = {
         [TX_MODO_MD] = "modo md", [TX_VOLVER] = "volver",
         [TX_TEMPLO] = "templo", [TX_SELVA] = "selva", [TX_HIELO] = "hielo", [TX_FUEGO] = "fuego",
         [TX_CREDITOS] = tx_creditos_es, [TX_ELIGE_ZONA] = tx_elige_zona_es,
+        [TX_CONTINUAR] = "continuar",
     },
     [IDIOMA_EN] = {
         [TX_JUGAR] = "start", [TX_OPCIONES] = "options", [TX_VER_INTRO] = "watch intro",
@@ -35,6 +36,7 @@ static const char *const TEXTOS[IDIOMA_NUM][TX_NUM] = {
         [TX_MODO_MD] = "md mode", [TX_VOLVER] = "back",
         [TX_TEMPLO] = "temple", [TX_SELVA] = "jungle", [TX_HIELO] = "ice", [TX_FUEGO] = "fire",
         [TX_CREDITOS] = tx_creditos_en, [TX_ELIGE_ZONA] = tx_elige_zona_en,
+        [TX_CONTINUAR] = "continue",
     },
 };
 

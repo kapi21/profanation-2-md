@@ -36,3 +36,8 @@ gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_textos.c ..\src\textos.c ..
 if errorlevel 1 exit /b 1
 out\test_textos.exe
 if errorlevel 1 exit /b 1
+rem Mapa de la pausa: necesita md/src/room_data.c (tools/export_md_room.py)
+gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_mapa.c ..\src\mapa.c ..\src\room_data.c -o out\test_mapa.exe
+if errorlevel 1 exit /b 1
+out\test_mapa.exe
+if errorlevel 1 exit /b 1
