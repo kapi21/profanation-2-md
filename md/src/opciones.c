@@ -33,6 +33,20 @@ void opEscribe(const Opciones *o, u8 buf[OP_SRAM_BYTES])
     buf[13] = buf[14] = buf[15] = 0;
 }
 
+static const u8 MARCA_INTRO[INTRO_SRAM_BYTES] = {'I', 'N', 'T', 'R'};
+
+bool introVista(const u8 buf[INTRO_SRAM_BYTES])
+{
+    for (u8 i = 0; i < INTRO_SRAM_BYTES; i++)
+        if (buf[i] != MARCA_INTRO[i]) return FALSE;
+    return TRUE;
+}
+
+void introMarca(u8 buf[INTRO_SRAM_BYTES])
+{
+    for (u8 i = 0; i < INTRO_SRAM_BYTES; i++) buf[i] = MARCA_INTRO[i];
+}
+
 bool opLee(Opciones *o, const u8 buf[OP_SRAM_BYTES])
 {
     u8 suma = 0;

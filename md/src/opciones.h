@@ -50,6 +50,11 @@ bool opLee(Opciones *o, const u8 buf[OP_SRAM_BYTES]);
 // Bloque viejo PRF1 (modo del boton C): modo MD = colores suavizados y sin cruceta; modo CPC = colores CPC y cruceta
 void opMigraPrf1(Opciones *o, u8 modoMD);
 
+// Marca de «intro vista» en la SRAM (fuera del bloque PRF2: guardar las opciones no la borra): 'INTR'
+#define INTRO_SRAM_BYTES    4
+bool introVista(const u8 buf[INTRO_SRAM_BYTES]);
+void introMarca(u8 buf[INTRO_SRAM_BYTES]);
+
 // Mando (bits BUTTON_*) -> TECLADO0: 1 << JOY_UP salto largo, 1 << JOY_DOWN salto corto, izquierda y derecha
 u8 opTeclado(const Opciones *o, u16 pad);
 

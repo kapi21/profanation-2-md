@@ -128,6 +128,18 @@ static void test_zonas_ofrecidas(void)
     CHECK(zonasOfrecidas(7, l) == 4 && l[3] == ZONA_FUEGO);
 }
 
+static void test_intro_vista(void)
+{
+    u8 b[INTRO_SRAM_BYTES] = {0, 0, 0, 0};
+    CHECK(!introVista(b));                  /* SRAM sin estrenar: a ceros o a unos */
+    memset(b, 0xFF, sizeof(b));
+    CHECK(!introVista(b));
+    introMarca(b);
+    CHECK(introVista(b) && memcmp(b, "INTR", 4) == 0);
+    b[3] ^= 1;
+    CHECK(!introVista(b));
+}
+
 int main(void)
 {
     test_defecto();
@@ -138,6 +150,7 @@ int main(void)
     test_teclado();
     test_tl_volumen();
     test_zonas_ofrecidas();
+    test_intro_vista();
     if (fails) { printf("test_opciones: %d fallos de %d\n", fails, total); return 1; }
     printf("test_opciones: %d de %d pruebas bien\n", total, total);
     return 0;
