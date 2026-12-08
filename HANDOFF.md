@@ -4,7 +4,7 @@ _Última sesión: 2026-12-08: **menú, fase 2** (pausa con mapa de la zona con S
 
 ## Estado
 - Port de *Profanation 2: Escape from Abu Simbel* (Amstrad CPC, 2017; 4MHz y LordFred) a Mega Drive con SGDK 2.11.
-- **Solo privado** (repo https://github.com/kapi21/profa-md, `master`, al día con origin tras `ccfe8ba` y el commit de documentación del 6-dic) hasta tener permiso de 4MHz. No hay versión oficial de MD (Jaime lo comprobó el 5-dic-2026). No se distribuye la ROM.
+- **Solo privado** (repo https://github.com/kapi21/profa-md, `master`, al día con origin a 8-dic-2026). ROM de 384 KB; la consola tiene cargada la última (con la pausa y el mapa) hasta tener permiso de 4MHz. No hay versión oficial de MD (Jaime lo comprobó el 5-dic-2026). No se distribuye la ROM.
 - Plantilla del kit (`md/`, `tools/fix_rom_header.py`, `.gitignore`): `md\tests\run.bat` pasa (prota: 996/996 pasos iguales al original) y `md\build.bat` compila. Carga por USB con el juego en marcha (`md\deploy.bat`) y SRAM funcionan en la Mega EverDrive Pro.
 - Git con identidad `kapi21` + noreply. Commits del 5-dic: `0e7a3d2` … `fef0548` (prototipo 1, 13), y por la tarde `8948d03` (zona 1) y `b75f087` (modo desarrollo); por la noche `2912792` (salas 1-54 exportadas), `d8d59e9` (objetos), `6105241` (llaves), `fbedede` (piedras) y `d2c8d60` (puertas). Todo probado en consola con visto bueno de Jaime.
 - **Diario de desarrollo:** [docs/diario.md](docs/diario.md), una entrada por sesión, en tono compartible con 4MHz (pedido por Jaime el 5-dic-2026). Añadir la entrada del día al cerrar cada sesión.
