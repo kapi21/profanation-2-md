@@ -46,7 +46,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] **Menú, fase 1 (7-dic, probado en consola, en `master`)**: presentación KAP/4MHz, título con cursor (sala 0), elegir zona, opciones (idioma, volúmenes, botones, cruceta, colores, MODO MD), SRAM `PRF2`, bucle título → partida
 - [x] **Menú, fase 2 (8-dic, probado en consola, en `master`):** pausa con mapa de la zona (Start o C) y salir al menú
 - [ ] Mapa, si se echa en falta: marcar llaves u objetos
-- [ ] **Menú, fase 3 (siguiente):** intro (salas 27-29) y «ver intro»
+- [x] **Menú, fase 3 (8-dic, probado en consola, en `master`):** intro (salas 27-29), sola la primera vez y «ver intro»
 - [ ] Menú, fase 4: final del original (`Final_Trigger`, `OUTTRO`) y «ver final» desbloqueable
 - [x] Modo desarrollo (START 3 s): god mode, número de pantalla y START+izq/der para cambiar de pantalla (5-dic-2026, `b75f087`)
 - [x] Sonido de la partida (música y 8 efectos, 6-dic, `d0b8174`); música del menú y volúmenes en la fase 1 (7-dic)

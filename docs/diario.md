@@ -8,6 +8,16 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 ---
 
+## 2026-12-08 — Novena sesión: la intro
+
+**La intro del original, entera.** El año, el templo, el telegrama que pasa sobre la estatua, el terremoto y los créditos mientras Abu cae por el pozo, hasta el recuerdo a Alfonso Azpiri. Los textos y las salas salen del propio juego, en español o en inglés, y suena la música del menú.
+
+**Los tiempos.** Se midieron ejecutando el original en el emulador: unos 73 segundos en total, con una letra de telegrama cada 7 cuadros y la caída en menos de un segundo.
+
+**Cómo se ve.** La primera vez que se arranca sale sola y solo se puede avanzar pantalla a pantalla con A. Cuando termina queda anotado en la memoria del cartucho, y desde el título se puede repetir con «ver intro», donde START vuelve al menú. Es una decisión de este port: en el original la intro se pide desde el menú.
+
+Probada en el emulador y en la consola.
+
 ## 2026-12-08 — Octava sesión: pausa y mapa
 
 **Una pausa que el original no tenía.** En el CPC la tecla ESC daba la partida por terminada y no había mapa. En la Mega Drive, START o C abren ahora una pantalla con el mapa de la zona y dos opciones: continuar o salir al menú, que pide confirmación porque la partida se pierde.
