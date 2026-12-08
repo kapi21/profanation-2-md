@@ -41,3 +41,8 @@ gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_mapa.c ..\src\mapa.c ..\src
 if errorlevel 1 exit /b 1
 out\test_mapa.exe
 if errorlevel 1 exit /b 1
+rem Guion de la intro: sin datos generados
+gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_intro.c ..\src\intro.c -o out\test_intro.exe
+if errorlevel 1 exit /b 1
+out\test_intro.exe
+if errorlevel 1 exit /b 1
