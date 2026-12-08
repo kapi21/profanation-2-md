@@ -18,6 +18,8 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 Probada en el emulador y en la consola.
 
+**La firma de la versión.** Al final de los créditos que pasan por el título se añade ahora «md version by kapitostes 2026», y el logo lleva un «MD»: grande en el título, centrado sobre las letras, y pequeño en el marcador, bajo el pergamino. El logo original no tiene M ni D, así que se dibujaron copiando sus colores. Son añadidos de este port.
+
 ## 2026-12-08 — Octava sesión: pausa y mapa
 
 **Una pausa que el original no tenía.** En el CPC la tecla ESC daba la partida por terminada y no había mapa. En la Mega Drive, START o C abren ahora una pantalla con el mapa de la zona y dos opciones: continuar o salir al menú, que pide confirmación porque la partida se pierde.
