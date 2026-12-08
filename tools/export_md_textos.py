@@ -1,4 +1,4 @@
-"""Textos del original (H DataSup.asm, español e inglés) -> md/src/textos_data.c/.h (fuera de git: son del original).
+"""Textos del original (H DataSup.asm, español e inglés, y H Data.asm, comunes) -> md/src/textos_data.c/.h (fuera de git: son del original).
 
 Se leen las etiquetas de TEXTOS en las dos ramas de `If Espanol` / `else` y se pasan a cadenas de C con la codificación de
 md/src/textos.c (la de FUENTE en tools/export_md_marcador.py): letras normales en minúscula, mayúsculas de dibujo T_MA..T_MS
@@ -10,8 +10,12 @@ import os, re
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FUENTE = os.path.join(RAIZ, 'original', 'Source-English-Spanish', 'Source-English-Spanish', 'H DataSup.asm')
+COMUN = os.path.join(os.path.dirname(FUENTE), 'H Data.asm')
 SRC = os.path.join(RAIZ, 'md', 'src')
-TEXTOS = {'Texto_Marcador': 'tx_creditos', 'Texto_NuevoMenu': 'tx_elige_zona'}
+TEXTOS = {'Texto_Marcador': 'tx_creditos', 'Texto_NuevoMenu': 'tx_elige_zona', 'Texto_Intro0': 'tx_intro_fecha',
+          'Texto_Intro01': 'tx_intro_templo', 'Texto_Intro1': 'tx_intro_telegrama1', 'Texto_Intro2': 'tx_intro_telegrama2'}
+# créditos de la intro, en el orden en que salen (H Intro.asm): tres líneas cada uno
+CREDITOS = ['Texto_Intro%s' % n for n in ('3', '4', '5', '6', '7', '71', '72')]
 SIMBOLOS = {'T_MA': 'A', 'T_ME': 'E', 'T_MP': 'P', 'T_MR': 'R', 'T_MS': 'S', 'T_A': '{', 'T_O': '|', 'T_U': '}',
             'T_ENIE': '~', 'T_PUNTO': '.', 'T_COMA': ',', 'T_GUION': '-', 'T_EXCLAMACION': '!', 'T_INTERROGACION': '?',
             'T_ESPACIO': ' '}
@@ -31,9 +35,9 @@ def ramas():
     return es, en
 
 
-def texto(lineas, etiqueta):
-    """Cadena codificada de una etiqueta: sus DM hasta el 255."""
-    res, dentro = '', False
+def cadenas(lineas, etiqueta, n=1):
+    """Las n cadenas codificadas que empiezan en una etiqueta: sus DM, cada una hasta su 255."""
+    res, actual, dentro = [], '', False
     for l in lineas:
         l = l.split(';')[0]
         m = re.match(r'\s*(\w+)?\s*DM\s+(.*)$', l, re.I)
@@ -43,26 +47,39 @@ def texto(lineas, etiqueta):
             dentro = m.group(1) == etiqueta
         if not dentro: continue
         for item in re.findall(r'"[^"]*"|[^,\s]+', m.group(2)):
-            if item.startswith('"'): res += item[1:-1].lower()
-            elif item == '255': return res
-            else: res += SIMBOLOS[item]
+            if item.startswith('"'): actual += item[1:-1].lower()
+            elif item == '255':
+                res.append(actual); actual = ''
+                if len(res) == n: return res
+            else: actual += SIMBOLOS[item]
     raise ValueError('sin 255: %s' % etiqueta)
 
 
 def main():
     es, en = ramas()
+    comun = open(COMUN, encoding='latin-1').read().splitlines()   # sin ramas: igual en los dos idiomas
+    idiomas = (('es', es + comun), ('en', en + comun))
     with open(os.path.join(SRC, 'textos_data.h'), 'w', encoding='utf-8') as h:
         h.write('// Generado por tools/export_md_textos.py: no editar (textos del original, fuera de git)\n#pragma once\n')
         for nombre in TEXTOS.values():
             h.write('extern const char %s_es[];\nextern const char %s_en[];\n' % (nombre, nombre))
+        for idioma, _ in idiomas:
+            h.write('extern const char *const tx_intro_creditos_%s[%d][3];\n' % (idioma, len(CREDITOS)))
     with open(os.path.join(SRC, 'textos_data.c'), 'w', encoding='utf-8') as c:
         c.write('// Generado por tools/export_md_textos.py: no editar (textos del original, fuera de git)\n'
                 '#include "textos_data.h"\n\n')
         for etiqueta, nombre in TEXTOS.items():
-            for idioma, lineas in (('es', es), ('en', en)):
-                t = texto(lineas, etiqueta)
+            for idioma, lineas in idiomas:
+                t = cadenas(lineas, etiqueta)[0]
                 print('%s (%s): %s' % (etiqueta, idioma, t))
                 c.write('const char %s_%s[] = "%s";\n' % (nombre, idioma, t))
+        for idioma, lineas in idiomas:
+            c.write('\nconst char *const tx_intro_creditos_%s[%d][3] = {\n' % (idioma, len(CREDITOS)))
+            for etiqueta in CREDITOS:
+                t = cadenas(lineas, etiqueta, 3)
+                print('%s (%s): %r' % (etiqueta, idioma, t))
+                c.write('    {%s},\n' % ', '.join('"%s"' % x for x in t))
+            c.write('};\n')
 
 
 if __name__ == '__main__':

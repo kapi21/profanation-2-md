@@ -66,12 +66,43 @@ static void test_idioma(void)
     CHECK(strncmp(textoIdioma(TX_CREDITOS, IDIOMA_EN), "year 2017", 9) == 0);
 }
 
+static void test_intro(void)
+{
+    opDefecto(&opt);
+    CHECK(strcmp(texto(TX_INTRO_FECHA), "1985") == 0);
+    CHECK(strcmp(texto(TX_INTRO_TEMPLO), "templo de Ramses ii") == 0);
+    CHECK(strncmp(texto(TX_INTRO_TELEGRAMA1), "enhorabuena. stop. ", 19) == 0);
+    CHECK(strcmp(textoCredito(0, 0), "4mhz.es-lordfred") == 0);
+    CHECK(strcmp(textoCredito(0, 1), "") == 0);
+    CHECK(strcmp(textoCredito(0, 2), "   presentan") == 0);
+    CHECK(strcmp(textoCredito(1, 0), "Profanation 2") == 0);
+    CHECK(strcmp(textoCredito(6, 2), "Alfonso Azpiri") == 0);
+    CHECK(strcmp(textoCredito(7, 0), "") == 0);
+    for (u8 idioma = 0; idioma < IDIOMA_NUM; idioma++)
+    {
+        opt.idioma = idioma;
+        for (u8 n = 0; n < 7; n++)
+            for (u8 l = 0; l < 3; l++)
+            {
+                const char *s = textoCredito(n, l);
+                CHECK(strlen(s) <= 17);      /* cabe desde la columna 15 */
+                for (; *s; s++) CHECK(textoTile(*s) != TEXTO_NO_HAY);
+            }
+    }
+    CHECK(strcmp(texto(TX_INTRO_TEMPLO), "temple of Ramses ii") == 0);
+    char buf[4] = "   ";
+    textoDesplaza(buf, 3, "ab", 0); CHECK(strcmp(buf, "  a") == 0);
+    textoDesplaza(buf, 3, "ab", 1); CHECK(strcmp(buf, " ab") == 0);
+    textoDesplaza(buf, 3, "ab", 2); CHECK(strcmp(buf, "ab ") == 0);
+}
+
 int main(void)
 {
     test_todos_los_caracteres();
     test_codigos();
     test_ancho();
     test_idioma();
+    test_intro();
     if (fails) { printf("test_textos: %d fallos de %d\n", fails, total); return 1; }
     printf("test_textos: %d de %d pruebas bien\n", total, total);
     return 0;

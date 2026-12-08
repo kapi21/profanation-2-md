@@ -13,6 +13,7 @@ enum
     TX_CRUCETA, TX_SI, TX_NO, TX_COLORES, TX_CPC, TX_SUAVES, TX_MODO_MD, TX_VOLVER,
     TX_TEMPLO, TX_SELVA, TX_HIELO, TX_FUEGO, TX_CREDITOS, TX_ELIGE_ZONA,
     TX_CONTINUAR, TX_SALIR_MENU, TX_SEGURO,
+    TX_INTRO_FECHA, TX_INTRO_TEMPLO, TX_INTRO_TELEGRAMA1, TX_INTRO_TELEGRAMA2,
     TX_NUM
 };
 
@@ -21,3 +22,6 @@ enum
 u16 textoTile(char c);              // índice en fuente_tiles; TEXTO_NO_HAY si la tipografía no lo tiene
 const char *texto(u8 id);           // en el idioma de opt.idioma
 const char *textoIdioma(u8 id, u8 idioma);
+const char *textoCredito(u8 n, u8 linea);   // créditos de la intro (n 0-6, línea 0-2); fuera de rango ""
+// Scroll_Texto: corre buf una letra a la izquierda y mete la letra pos de t (o un espacio si se ha acabado)
+void textoDesplaza(char *buf, u8 ancho, const char *t, u16 pos);

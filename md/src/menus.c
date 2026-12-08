@@ -226,8 +226,7 @@ static void creditosPaso(u8 tx)
     credCuenta = CREDITOS_CUADROS - 1;
     const char *t = texto(tx);
     u16 n = strlen(t);
-    for (u8 i = 0; i + 1 < CREDITOS_ANCHO; i++) creditos[i] = creditos[i + 1];
-    creditos[CREDITOS_ANCHO - 1] = credPos < n ? t[credPos] : ' ';
+    textoDesplaza(creditos, CREDITOS_ANCHO, t, credPos);
     if (++credPos >= n + CREDITOS_ANCHO) credPos = 0;
     textoPinta(BG_A, 0, CREDITOS_FILA, creditos, PAL2);
 }

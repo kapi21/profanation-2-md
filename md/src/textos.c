@@ -24,6 +24,8 @@ static const char *const TEXTOS[IDIOMA_NUM][TX_NUM] = {
         [TX_TEMPLO] = "templo", [TX_SELVA] = "selva", [TX_HIELO] = "hielo", [TX_FUEGO] = "fuego",
         [TX_CREDITOS] = tx_creditos_es, [TX_ELIGE_ZONA] = tx_elige_zona_es,
         [TX_CONTINUAR] = "continuar", [TX_SALIR_MENU] = "salir al men}", [TX_SEGURO] = "seguro?",
+        [TX_INTRO_FECHA] = tx_intro_fecha_es, [TX_INTRO_TEMPLO] = tx_intro_templo_es,
+        [TX_INTRO_TELEGRAMA1] = tx_intro_telegrama1_es, [TX_INTRO_TELEGRAMA2] = tx_intro_telegrama2_es,
     },
     [IDIOMA_EN] = {
         [TX_JUGAR] = "start", [TX_OPCIONES] = "options", [TX_VER_INTRO] = "watch intro",
@@ -37,6 +39,8 @@ static const char *const TEXTOS[IDIOMA_NUM][TX_NUM] = {
         [TX_TEMPLO] = "temple", [TX_SELVA] = "jungle", [TX_HIELO] = "ice", [TX_FUEGO] = "fire",
         [TX_CREDITOS] = tx_creditos_en, [TX_ELIGE_ZONA] = tx_elige_zona_en,
         [TX_CONTINUAR] = "continue", [TX_SALIR_MENU] = "quit to menu", [TX_SEGURO] = "are you sure?",
+        [TX_INTRO_FECHA] = tx_intro_fecha_en, [TX_INTRO_TEMPLO] = tx_intro_templo_en,
+        [TX_INTRO_TELEGRAMA1] = tx_intro_telegrama1_en, [TX_INTRO_TELEGRAMA2] = tx_intro_telegrama2_en,
     },
 };
 
@@ -47,3 +51,17 @@ const char *textoIdioma(u8 id, u8 idioma)
 }
 
 const char *texto(u8 id) { return textoIdioma(id, opt.idioma); }
+
+const char *textoCredito(u8 n, u8 linea)
+{
+    if (n >= 7 || linea >= 3) return "";
+    return (opt.idioma == IDIOMA_EN ? tx_intro_creditos_en : tx_intro_creditos_es)[n][linea];
+}
+
+void textoDesplaza(char *buf, u8 ancho, const char *t, u16 pos)
+{
+    u16 n = 0;
+    while (n < pos && t[n]) n++;            /* sin strlen: se compila igual con SGDK y en PC */
+    for (u8 i = 0; i + 1 < ancho; i++) buf[i] = buf[i + 1];
+    buf[ancho - 1] = n == pos && t[n] ? t[n] : ' ';
+}
