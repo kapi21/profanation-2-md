@@ -124,6 +124,8 @@ void menuLimpia(void)
     VDP_updateSprites(1, CPU);
 }
 
+u16 textoTileBase = FUENTE_TILE;
+
 void textoPinta(VDPPlane plano, u8 col, u8 fila, const char *s, u16 pal)
 {
     u16 row[32];
@@ -132,7 +134,7 @@ void textoPinta(VDPPlane plano, u8 col, u8 fila, const char *s, u16 pal)
     {
         u16 t = textoTile(s[n]);
         if (t == TEXTO_NO_HAY) t = textoTile(' ');
-        row[n] = TILE_ATTR_FULL(pal, TRUE, FALSE, FALSE, FUENTE_TILE + t);
+        row[n] = TILE_ATTR_FULL(pal, TRUE, FALSE, FALSE, textoTileBase + t);
     }
     if (n) VDP_setTileMapDataRow(plano, row, fila, col, n, CPU);
 }
@@ -202,8 +204,17 @@ void splashShow(void)
 #define CREDITOS_CUADROS 7                  /* pasos por caracter (medido en el emulador del original: 6-7) */
 #define SND_SELECCION   7
 
-static const u8 TIT_ITEMS[] = {TX_JUGAR, TX_OPCIONES, TX_VER_INTRO};
-#define TIT_NUM (sizeof(TIT_ITEMS))
+static u8 titItems[4];
+static u8 titNum;
+
+static void titArma(void)
+{
+    titNum = 0;
+    titItems[titNum++] = TX_JUGAR;
+    titItems[titNum++] = TX_OPCIONES;
+    titItems[titNum++] = TX_VER_INTRO;
+    if (finalDesbloqueado()) titItems[titNum++] = TX_VER_FINAL;
+}
 
 static char creditos[CREDITOS_ANCHO + 1];   /* Buffer_Scroll */
 static u16 credPos;                         /* siguiente caracter del texto; mas alla del final, espacios */
@@ -280,10 +291,10 @@ static void tituloCuadro(u8 tx)
 
 static void tituloLista(u8 sel)
 {
-    for (u8 i = 0; i < TIT_NUM; i++)
+    for (u8 i = 0; i < titNum; i++)
     {
         textoPinta(BG_A, TIT_CURSOR, TIT_FILA0 + i * 2, i == sel ? "-" : " ", PAL2);
-        textoPinta(BG_A, TIT_COL, TIT_FILA0 + i * 2, texto(TIT_ITEMS[i]), PAL2);
+        textoPinta(BG_A, TIT_COL, TIT_FILA0 + i * 2, texto(titItems[i]), PAL2);
     }
 }
 
@@ -308,6 +319,8 @@ void menuMusica(void)
 
 u8 tituloMenu(void)
 {
+    titArma();
+    if (tituloSel >= titNum) tituloSel = 0;
     tituloFondo();
     menuMusica();
     tituloLista(tituloSel);
@@ -321,8 +334,8 @@ u8 tituloMenu(void)
         tituloCuadro(TX_CREDITOS);
         u16 e = menuPulsado();
         u8 ant = tituloSel;
-        if (e & BUTTON_UP) tituloSel = tituloSel ? tituloSel - 1 : (u8)(TIT_NUM - 1);
-        if (e & BUTTON_DOWN) tituloSel = (tituloSel + 1) % TIT_NUM;
+        if (e & BUTTON_UP) tituloSel = tituloSel ? tituloSel - 1 : (u8)(titNum - 1);
+        if (e & BUTTON_DOWN) tituloSel = (tituloSel + 1) % titNum;
         if (ant != tituloSel)               /* solo las dos lineas del cursor */
         {
             textoPinta(BG_A, TIT_CURSOR, TIT_FILA0 + ant * 2, " ", PAL2);
@@ -332,7 +345,9 @@ u8 tituloMenu(void)
         if (e & (BUTTON_A | BUTTON_B | BUTTON_C | BUTTON_START)) break;
     }
     fxPlay(SND_SELECCION);
-    u8 r = TIT_ITEMS[tituloSel] == TX_JUGAR ? MENU_JUGAR : TIT_ITEMS[tituloSel] == TX_OPCIONES ? MENU_OPCIONES : MENU_INTRO;
+    u8 tx = titItems[tituloSel];
+    u8 r = tx == TX_JUGAR ? MENU_JUGAR : tx == TX_OPCIONES ? MENU_OPCIONES
+         : tx == TX_VER_FINAL ? MENU_FINAL : MENU_INTRO;
     for (u8 f = 0; f < 4; f++) tituloCuadro(TX_CREDITOS);
     tituloSale();
     return r;

@@ -13,7 +13,10 @@ FUENTE = os.path.join(RAIZ, 'original', 'Source-English-Spanish', 'Source-Englis
 COMUN = os.path.join(os.path.dirname(FUENTE), 'H Data.asm')
 SRC = os.path.join(RAIZ, 'md', 'src')
 TEXTOS = {'Texto_Marcador': 'tx_creditos', 'Texto_NuevoMenu': 'tx_elige_zona', 'Texto_Intro0': 'tx_intro_fecha',
-          'Texto_Intro01': 'tx_intro_templo', 'Texto_Intro1': 'tx_intro_telegrama1', 'Texto_Intro2': 'tx_intro_telegrama2'}
+          'Texto_Intro01': 'tx_intro_templo', 'Texto_Intro1': 'tx_intro_telegrama1', 'Texto_Intro2': 'tx_intro_telegrama2',
+          'Texto_End1': 'tx_end1', 'Texto_End2': 'tx_end2', 'Texto_End21': 'tx_end21',
+          'Texto_End5': 'tx_end5', 'Texto_End6': 'tx_end6', 'Texto_End7': 'tx_end7', 'Texto_End8': 'tx_end8',
+          'Texto_Outtro10': 'tx_outtro', 'Texto_Outtro2': 'tx_outtro2'}
 # créditos de la intro, en el orden en que salen (H Intro.asm): tres líneas cada uno
 CREDITOS = ['Texto_Intro%s' % n for n in ('3', '4', '5', '6', '7', '71', '72')]
 SIMBOLOS = {'T_MA': 'A', 'T_ME': 'E', 'T_MP': 'P', 'T_MR': 'R', 'T_MS': 'S', 'T_A': '{', 'T_O': '|', 'T_U': '}',
@@ -40,15 +43,23 @@ def ramas():
 
 
 def cadenas(lineas, etiqueta, n=1):
-    """Las n cadenas codificadas que empiezan en una etiqueta: sus DM, cada una hasta su 255."""
+    """Las n cadenas codificadas que empiezan en una etiqueta: sus DM, cada una hasta su 255.
+
+    Si hay más etiquetas a mitad de cadena (p. ej. Texto_Outtro10..15), se siguen leyendo hasta el 255:
+    en el original son solo marcas de dirección dentro del mismo texto.
+    """
     res, actual, dentro = [], '', False
     for l in lineas:
         l = l.split(';')[0]
         m = re.match(r'\s*(\w+)?\s*DM\s+(.*)$', l, re.I)
         if not m: continue
         if m.group(1):
-            if dentro: break
-            dentro = m.group(1) == etiqueta
+            if not dentro:
+                dentro = m.group(1) == etiqueta
+            elif actual == '' and res:
+                # Nueva etiqueta tras un 255: fin de los datos de esta etiqueta
+                break
+            # Si no: etiqueta intermedia a mitad de cadena (Outtro11..) — seguir
         if not dentro: continue
         for item in re.findall(r'"[^"]*"|[^,\s]+', m.group(2)):
             if item.startswith('"'): actual += item[1:-1].lower()

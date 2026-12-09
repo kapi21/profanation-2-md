@@ -47,6 +47,20 @@ void introMarca(u8 buf[INTRO_SRAM_BYTES])
     for (u8 i = 0; i < INTRO_SRAM_BYTES; i++) buf[i] = MARCA_INTRO[i];
 }
 
+static const u8 MARCA_FINAL[FINAL_SRAM_BYTES] = {'F', 'I', 'N', 'L'};
+
+bool finalVista(const u8 buf[FINAL_SRAM_BYTES])
+{
+    for (u8 i = 0; i < FINAL_SRAM_BYTES; i++)
+        if (buf[i] != MARCA_FINAL[i]) return FALSE;
+    return TRUE;
+}
+
+void finalMarca(u8 buf[FINAL_SRAM_BYTES])
+{
+    for (u8 i = 0; i < FINAL_SRAM_BYTES; i++) buf[i] = MARCA_FINAL[i];
+}
+
 bool opLee(Opciones *o, const u8 buf[OP_SRAM_BYTES])
 {
     u8 suma = 0;

@@ -230,6 +230,8 @@ void opGuarda(void)
 
 /* Marca de «intro vista» (opciones.c) en los bytes 8-11: la primera vez que se arranca sale la intro entera */
 #define SRAM_INTRO  8
+/* Marca de «final visto» en los bytes 12-15 (libres entre INTR y PRF2) */
+#define SRAM_FINAL  12
 
 static bool introYaVista(void)
 {
@@ -246,6 +248,24 @@ static void introGuarda(void)
     introMarca(buf);
     SRAM_enable();
     for (u8 i = 0; i < INTRO_SRAM_BYTES; i++) SRAM_writeByte(SRAM_INTRO + i, buf[i]);
+    SRAM_disable();
+}
+
+bool finalDesbloqueado(void)
+{
+    u8 buf[FINAL_SRAM_BYTES];
+    SRAM_enableRO();
+    for (u8 i = 0; i < FINAL_SRAM_BYTES; i++) buf[i] = SRAM_readByte(SRAM_FINAL + i);
+    SRAM_disable();
+    return finalVista(buf);
+}
+
+static void finalGuarda(void)
+{
+    u8 buf[FINAL_SRAM_BYTES];
+    finalMarca(buf);
+    SRAM_enable();
+    for (u8 i = 0; i < FINAL_SRAM_BYTES; i++) SRAM_writeByte(SRAM_FINAL + i, buf[i]);
     SRAM_disable();
 }
 
@@ -409,6 +429,8 @@ static void fadeoutBloq(void)               /* fadeout: no hace nada si ya esta 
    desplazamiento del CRTC (Offset_Terremoto: la zona de juego se mueve 8 pixeles a la izquierda): al acabar el paso
    queda movida si d es impar. Entre pasos, espera_mucho: unos 1,6 cuadros por paso (medido en el emulador: 31 pasos en
    49 cuadros). El bloque se dibuja con tiles propios (PUERTA_TILE) hechos en RAM a partir del plano B. */
+static bool puertaInstante;                 /* la puerta queda abierta de golpe (fondo del final), sin fundido ni espera */
+
 static void animPuerta(const Static *s)
 {
     static u32 lineas[PUERTA_MAX * 8 + 4];  /* filas de pixeles del bloque: nc palabras por linea */
@@ -418,8 +440,7 @@ static void animPuerta(const Static *s)
     if (c0 + nc > ROOM_W) nc = ROOM_W - c0;
     if (r0 + nr > ROOM_H) nr = ROOM_H - r0;
     if (!nc || !nr || nc * nr > PUERTA_MAX) return;
-    fadeinBloq();
-    mundo.fx = 4;                           /* SND_ABRIR (TODO: sonido) */
+    if (!puertaInstante) { fadeinBloq(); mundo.fx = 4; }   /* SND_ABRIR (TODO: sonido) */
     for (u8 f = 0; f < nr; f++)
         for (u8 c = 0; c < nc; c++)
         {
@@ -444,11 +465,13 @@ static void animPuerta(const Static *s)
     for (u8 d = alto - 1; d > 0; d--)
     {
         objScrollPaso(lineas, nc, d);
+        if (puertaInstante && d > 1) continue;
         for (u8 f = 0; f < nr; f++)
             for (u8 c = 0; c < nc; c++)
                 for (u8 l = 0; l < 8; l++)
                     tiles[(f * nc + c) * 8 + l] = lineas[(f * 8 + l) * nc + c];
         VDP_loadTileData(tiles, PUERTA_TILE, nr * nc, CPU);
+        if (puertaInstante) break;
         if (d & 1) desplazada = !desplazada;
         VDP_setHorizontalScroll(BG_B, desplazada ? -8 : 0);
         acc += 8;                           /* 1,6 cuadros por paso */
@@ -456,6 +479,28 @@ static void animPuerta(const Static *s)
         acc %= 5;
     }
     VDP_setHorizontalScroll(BG_B, 0);       /* Offset_Terremoto a 0 */
+}
+
+/* Fondo del final (Final_Trigger): la pantalla 53 como queda al coger la bombona: puerta final abierta (ya subida) y
+   sin el objeto final (Borro_Objeto). Para final_md.c: sin fundidos ni sonido. */
+void finalFondo53(void)
+{
+    u8 r = roomBusca(53);
+    if (r == 255) return;
+    roomDraw(r);
+    obj.estado[63] = 0;
+    puertaInstante = TRUE;
+    objPintaSala(53);
+    puertaInstante = FALSE;
+    for (u8 i = 0; i < MAX_STATICS; i++)
+    {
+        const Static *s = &obj.st[i];
+        if (s->id == 255 || s->cons != CONS_FINAL) continue;
+        u8 cab = stile_cab[s->stile];
+        for (u8 f = 0; f < (cab & 15); f++)
+            for (u8 c = 0; c < ((cab >> 4) & 7); c++)
+                objTile((s->x >> 3) + c, (s->y >> 3) + f, 0);
+    }
 }
 
 /* Pinta_Pantalla_SE: fundido de salida, la pantalla n sin enemigos ni durezas (sus objetos: si tiene la puerta que se
@@ -538,27 +583,13 @@ static void finFundido(void)
     estado = JUGANDO;
 }
 
-/* Final provisional (Final_Trigger): Abu se queda quieto, sale «END» en la fila de abajo y al pulsar un boton se reinicia.
-   La secuencia del original (terremoto, textos, Camelot y Phantis, pantalla 55 y «GAME OVER») queda para cuando esten el
-   menu y los textos. */
+/* Final del original (Final_Trigger) y OUTTRO: la partida sale y main llama a finalShow / outtroShow. */
 enum { SIGUE, FIN_SIN_VIDAS, FIN_FINAL, FIN_SALIR };
 static u8 finPartida;                       /* SIGUE o como acaba la partida (vuelve al titulo) */
-static u8 finalSuelta;
-
-static void finalProvisional(u8 tec)
-{
-    if (!finalSuelta)
-    {
-        textoA(14, MODO_Y, "end");
-        finalSuelta = 1;
-    }
-    else if (finalSuelta == 1 && !tec) finalSuelta = 2;         /* hay que soltar y volver a pulsar */
-    else if (finalSuelta == 2 && tec) finPartida = FIN_FINAL;
-}
 
 static void logica(u8 tec)
 {
-    if (mundo.final) { finalProvisional(tec); mundo.pas_interrupcion++; return; }
+    if (mundo.final) { finPartida = FIN_FINAL; return; }
     switch (estado)
     {
     case JUGANDO:
@@ -628,7 +659,6 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
     fase = 0;
     cuenta = FADE_CUADROS[0];
     finPartida = SIGUE;
-    finalSuelta = 0;
 
     SYS_doVBlankProcess();
     static const u16 NEGRO[64];
@@ -820,11 +850,16 @@ int main(bool hardReset)
 #endif
 
 #ifdef TEST_GAME                            /* modos de prueba de la partida: sin presentacion ni titulo */
+    while (TRUE)
+    {
 #ifdef TEST_SALA                            /* pruebas: empezar en la pantalla TEST_SALA (numero del original) en (TEST_X, TEST_Y) */
-    while (TRUE) partidaJuega(TEST_SALA, TEST_X, TEST_Y);
+        u8 fin = partidaJuega(TEST_SALA, TEST_X, TEST_Y);
 #else
-    while (TRUE) partidaJuega(1, 8, 0);
+        u8 fin = partidaJuega(1, 8, 0);
 #endif
+        if (fin == FIN_FINAL) { finalShow(FALSE); finalGuarda(); }
+        else if (fin == FIN_SIN_VIDAS) outtroShow();
+    }
 #else
 #if !defined(TEST_TITULO) && !defined(TEST_OPCIONES)
     splashShow();
@@ -842,11 +877,14 @@ int main(bool hardReset)
         u8 m = tituloMenu();
         if (m == MENU_OPCIONES) { opcionesMenu(); continue; }
         if (m == MENU_INTRO) { introShow(TRUE); continue; }
+        if (m == MENU_FINAL) { finalShow(TRUE); continue; }
         variante = vtimer & 3;              /* Inicializa_tramas_aleatorias: Pas_Interrupcion & 3 al pulsar empezar */
         sorteado = TRUE;
         u8 sala, x, y;                      /* sin zonas liberadas: PANTALLA_INICIO, BC = #0008 */
         if (!zonaMenu(&sala, &x, &y)) continue;
-        partidaJuega(sala, x, y);
+        u8 fin = partidaJuega(sala, x, y);
+        if (fin == FIN_FINAL) { finalShow(FALSE); finalGuarda(); }
+        else if (fin == FIN_SIN_VIDAS) outtroShow();
     }
 #endif
     return 0;

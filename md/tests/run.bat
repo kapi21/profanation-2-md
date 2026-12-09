@@ -46,3 +46,8 @@ gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_intro.c ..\src\intro.c -o o
 if errorlevel 1 exit /b 1
 out\test_intro.exe
 if errorlevel 1 exit /b 1
+rem Guion del final: necesita textos_data (TX_END*) y fuente
+gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_final.c ..\src\final.c ..\src\textos.c ..\src\opciones.c ..\src\fuente_data.c ..\src\textos_data.c -o out\test_final.exe
+if errorlevel 1 exit /b 1
+out\test_final.exe
+if errorlevel 1 exit /b 1

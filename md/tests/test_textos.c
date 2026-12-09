@@ -106,6 +106,25 @@ static void test_intro(void)
     textoDesplaza(buf, 3, "ab", 2); CHECK(strcmp(buf, "ab ") == 0);
 }
 
+static void test_final(void)
+{
+    opDefecto(&opt);
+    CHECK(strncmp(texto(TX_END1), "enhorabuena .stop. del templo de Abu Simbel", 43) == 0);
+    CHECK(strcmp(texto(TX_END2), "por fin mi sue~o hecho realidad!") == 0);
+    CHECK(strstr(texto(TX_END21), "no quiero despertar!") != NULL);
+    CHECK(strncmp(texto(TX_END5), "uy perd|n .stop.", 16) == 0);
+    CHECK(strcmp(texto(TX_END6), "bueno, va...no est{ mal...") == 0);
+    CHECK(strstr(texto(TX_END7), "camelot?") != NULL);
+    CHECK(strstr(texto(TX_END8), "game over") != NULL);
+    CHECK(strcmp(texto(TX_OUTTRO), "ja ja ja... has sucumbido al poder de Abu Simbel. eres muy malo .stop.") == 0);
+    CHECK(strcmp(texto(TX_OUTTRO2), "game over") == 0);
+    opt.idioma = IDIOMA_EN;
+    CHECK(strncmp(texto(TX_END1), "congratulations .stop. from the Abu Simbel", 42) == 0);
+    CHECK(strcmp(texto(TX_OUTTRO), "ha ha ha... you felt under the power of Abu Simbel. you suck .stop.") == 0);
+    CHECK(strcmp(texto(TX_OUTTRO2), "game over") == 0);
+    CHECK(strstr(texto(TX_END7), "camelot?") != NULL);   /* typo del original: wich */
+}
+
 int main(void)
 {
     test_todos_los_caracteres();
@@ -114,6 +133,7 @@ int main(void)
     test_idioma();
     test_credito_port();
     test_intro();
+    test_final();
     if (fails) { printf("test_textos: %d fallos de %d\n", fails, total); return 1; }
     printf("test_textos: %d de %d pruebas bien\n", total, total);
     return 0;

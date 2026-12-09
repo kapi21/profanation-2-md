@@ -140,6 +140,18 @@ static void test_intro_vista(void)
     CHECK(!introVista(b));
 }
 
+static void test_final_vista(void)
+{
+    u8 b[FINAL_SRAM_BYTES] = {0, 0, 0, 0};
+    CHECK(!finalVista(b));
+    memset(b, 0xFF, sizeof(b));
+    CHECK(!finalVista(b));
+    finalMarca(b);
+    CHECK(finalVista(b) && memcmp(b, "FINL", 4) == 0);
+    b[0] ^= 1;
+    CHECK(!finalVista(b));
+}
+
 int main(void)
 {
     test_defecto();
@@ -151,6 +163,7 @@ int main(void)
     test_tl_volumen();
     test_zonas_ofrecidas();
     test_intro_vista();
+    test_final_vista();
     if (fails) { printf("test_opciones: %d fallos de %d\n", fails, total); return 1; }
     printf("test_opciones: %d de %d pruebas bien\n", total, total);
     return 0;

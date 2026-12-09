@@ -14,6 +14,7 @@ u16 textoTile(char c)
 static const char *const TEXTOS[IDIOMA_NUM][TX_NUM] = {
     [IDIOMA_ES] = {
         [TX_JUGAR] = "jugar", [TX_OPCIONES] = "opciones", [TX_VER_INTRO] = "ver intro",
+        [TX_VER_FINAL] = "ver final",
         [TX_PRESENTA] = "presenta", [TX_UN_JUEGO_DE] = "un juego de",
         [TX_IDIOMA] = "idioma", [TX_ESPANOL] = "espa~ol", [TX_INGLES] = "english",
         [TX_MUSICA] = "m}sica", [TX_EFECTOS] = "efectos", [TX_BOTONES] = "botones",
@@ -26,9 +27,13 @@ static const char *const TEXTOS[IDIOMA_NUM][TX_NUM] = {
         [TX_CONTINUAR] = "continuar", [TX_SALIR_MENU] = "salir al men}", [TX_SEGURO] = "seguro?",
         [TX_INTRO_FECHA] = tx_intro_fecha_es, [TX_INTRO_TEMPLO] = tx_intro_templo_es,
         [TX_INTRO_TELEGRAMA1] = tx_intro_telegrama1_es, [TX_INTRO_TELEGRAMA2] = tx_intro_telegrama2_es,
+        [TX_END1] = tx_end1_es, [TX_END2] = tx_end2_es, [TX_END21] = tx_end21_es,
+        [TX_END5] = tx_end5_es, [TX_END6] = tx_end6_es, [TX_END7] = tx_end7_es, [TX_END8] = tx_end8_es,
+        [TX_OUTTRO] = tx_outtro_es, [TX_OUTTRO2] = tx_outtro2_es,
     },
     [IDIOMA_EN] = {
         [TX_JUGAR] = "start", [TX_OPCIONES] = "options", [TX_VER_INTRO] = "watch intro",
+        [TX_VER_FINAL] = "watch ending",
         [TX_PRESENTA] = "presents", [TX_UN_JUEGO_DE] = "a game by",
         [TX_IDIOMA] = "language", [TX_ESPANOL] = "espa~ol", [TX_INGLES] = "english",
         [TX_MUSICA] = "music", [TX_EFECTOS] = "effects", [TX_BOTONES] = "buttons",
@@ -41,6 +46,9 @@ static const char *const TEXTOS[IDIOMA_NUM][TX_NUM] = {
         [TX_CONTINUAR] = "continue", [TX_SALIR_MENU] = "quit to menu", [TX_SEGURO] = "are you sure?",
         [TX_INTRO_FECHA] = tx_intro_fecha_en, [TX_INTRO_TEMPLO] = tx_intro_templo_en,
         [TX_INTRO_TELEGRAMA1] = tx_intro_telegrama1_en, [TX_INTRO_TELEGRAMA2] = tx_intro_telegrama2_en,
+        [TX_END1] = tx_end1_en, [TX_END2] = tx_end2_en, [TX_END21] = tx_end21_en,
+        [TX_END5] = tx_end5_en, [TX_END6] = tx_end6_en, [TX_END7] = tx_end7_en, [TX_END8] = tx_end8_en,
+        [TX_OUTTRO] = tx_outtro_en, [TX_OUTTRO2] = tx_outtro2_en,
     },
 };
 

@@ -33,12 +33,13 @@ SNA = os.path.join(RAIZ, 'ref', 'out', 'profa2_en.sna')
 SRC = os.path.join(RAIZ, 'md', 'src')
 PREVIA = os.path.join(RAIZ, 'ref', 'out', 'md_previa')
 MD_NIVELES = np.array([0, 36, 73, 109, 146, 182, 219, 255])
-# Pantallas exportadas: 1-54. La 27-29 son las de la intro (sin navegación, fuera de las zonas).
+# Pantallas exportadas: 1-55. La 27-29 son las de la intro (sin navegación, fuera de las zonas).
+# La 55 es la del final (PANTALLA_55 / pantallafinal.txt; nav ARR=53; sin enemigos ni objetos).
 # Zonas (grupos conectados por los bordes): 1-13, 14-26, 30-41 y 42-54; se pasa de una a otra al resolver un puzle.
 # Las pantallas 34 y 38 tienen un supertile a medio tile (x = 140 y x = 172): las celdas que toca se exportan como
 # tiles combinados, sacados de los pixeles ya pintados (p.compuestas); las durezas del original van igual en la
 # rejilla de 8, así que la lógica no cambia.
-PANTALLAS_JUEGO = list(range(1, 55))
+PANTALLAS_JUEGO = list(range(1, 56))
 
 
 def color_md(rgb):
@@ -181,7 +182,7 @@ def main():
 
 
 # ---- Objetos (statics) -> md/src/statics_data.c/.h
-SALAS_OBJETOS = range(1, 55)                     # zonas 1 y 2 (puzles 2 y 3 y final: más adelante, se omiten)
+SALAS_OBJETOS = range(1, 56)                     # 1-54 juego + 55 final (sin objetos)
 CONS = {'OBJETO_NORMAL_CONS': 'CONS_NORMAL', 'OBJETO_TRAMA_CONS': 'CONS_TRAMA', 'OBJETO_TT_CONS': 'CONS_TRAMA',
         'OBJETO_TRAMAPUZZLE_CONS': 'CONS_TRAMAPUZZLE', 'OBJETO_PUZZLE_CONS': 'CONS_PUZZLE',
         'OBJETO_PUERTA_CONS': 'CONS_PUERTA',

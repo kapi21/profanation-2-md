@@ -69,7 +69,7 @@ int main(void)
         salas++;
     }
     fclose(f);
-    CHECK(salas == 54 && sinSala == 0,"%d pantallas comprobadas y %d sin exportar", salas, sinSala);
+    CHECK(salas == 55 && sinSala == 0,"%d pantallas comprobadas y %d sin exportar", salas, sinSala);
 
     // 2. Una llave ya cogida (estado 0) no se pinta ni pone durezas: pantalla 1, llave 0
     int r1 = indiceSala(1);

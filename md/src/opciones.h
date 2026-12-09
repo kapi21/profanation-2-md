@@ -55,6 +55,11 @@ void opMigraPrf1(Opciones *o, u8 modoMD);
 bool introVista(const u8 buf[INTRO_SRAM_BYTES]);
 void introMarca(u8 buf[INTRO_SRAM_BYTES]);
 
+// Marca de «final visto» (bytes 12-15, libres entre INTR y PRF2): 'FINL'
+#define FINAL_SRAM_BYTES    4
+bool finalVista(const u8 buf[FINAL_SRAM_BYTES]);
+void finalMarca(u8 buf[FINAL_SRAM_BYTES]);
+
 // Mando (bits BUTTON_*) -> TECLADO0: 1 << JOY_UP salto largo, 1 << JOY_DOWN salto corto, izquierda y derecha
 u8 opTeclado(const Opciones *o, u16 pad);
 
