@@ -18,6 +18,8 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **El original como juez.** Se compararon con el original, fotograma a fotograma, el movimiento de los enemigos de 46 salas, las colisiones de Abu con ellos y los cambios de pantalla en 51 salas (84 casos cada una, con saltos en diagonal y caídas). Cero diferencias. Cada comprobación se probó metiendo errores a propósito en el código, para saber que de verdad los detecta. De paso salió que la puerta cerrada de una sala cuenta como suelo y que el sprite en reposo depende de si el contador del juego es par o impar. También se revisaron las 18 llamadas a sonido del original: el port suena donde él suena, y respeta los dos sitios donde el original nunca llega a sonar (aterrizar y la pieza mala del puzle de la sala 13).
 
+**Preparando la publicación.** Queda anotado en la hoja de ruta lo que haría falta si 4MHz da permiso: página de itch.io, README y el mensaje de solicitud. Además se escribió una guía reutilizable con el método y las herramientas de estos ports.
+
 **La ROM ya se llama por su nombre.** La cabecera decía «SAMPLE PROGRAM»; ahora dice «PROFANATION 2: ESCAPE FROM ABU SIMBEL» y el copyright de este port. La ROM ocupa ya 512 KB.
 
 

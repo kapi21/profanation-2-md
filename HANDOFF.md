@@ -14,6 +14,7 @@ _Última sesión: 2026-12-09 (cerrada): **menú, fase 4** (final real del origin
 **Siguiente:** una partida completa de principio a fin en consola con el modo dev (zonas 2-4 recorridas, objetos y puzles). Jaime decidió el 9-dic dejar la verificación de objetos contra el original para eso, no para pruebas automáticas (`CURSOR_TAREA_5.md`, sin usar).
 
 - Lo que falta (9-dic): partida completa en consola; permiso de 4MHz; opcional: mapa con llaves y objetos (aparcado, no convenció el diseño), comparar rasm con WinAPE, fotogramas sueltos de `check_arkos.py`, cartucho OPA+PROFA. Ver `ROADMAP.md`.
+- Publicación en borrador (anotada en `ROADMAP.md` el 9-dic, solo si 4MHz da permiso): itch.io (kit de `OPA_SMS\itchio`), README de GitHub ES/EN y texto de solicitud a 4MHz. Skill nueva `cpc-a-megadrive` (en `~/.claude/skills`) con el método y las herramientas de port CPC → MD.
 - Confirmado en consola el 9-dic: la intro no vuelve a salir tras apagar y encender ni tras resetear al menú de la EverDrive; el final real (último objeto, puerta final, bombona) funciona jugando.
 - Trucos del 8-dic: las capturas de BlastEm van de una en una (en paralelo salen vacías) y abren ventanas que Jaime ve (en español: al cerrarlo a la fuerza no guarda opciones). `deploy.bat` falla en «Load game» con la consola apagada.
 
