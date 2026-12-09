@@ -58,7 +58,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 
 - [x] Editor de efectos en la ROM de pruebas, muerte reforzada y niveles afinados en consola (7-dic, `164f44e`)
 - [x] Easter egg (9-dic, probado en consola, `689249d`): el editor de efectos de sonido (`prueba_sonido.c`) se abre en el título con el código Konami (`codigo.c`), usa la tipografía del juego y START vuelve al título
-- [ ] Auditoría de los efectos de sonido: cada `Toca_FX` del original (unos 18 sitios) contra lo que pide el port; en curso con Cursor (`CURSOR_TAREA_6.md`), resuelve la duda «¿los enemigos distintos de la gota suenan?»
+- [x] **Auditoría de los efectos de sonido (9-dic, `docs/auditoria-sonido.md`):** las 18 llamadas a `Toca_FX` del original contra el port; el port suena donde el original suena y calla donde el original no llega (aterrizar y la pieza mala del puzle 13). En los enemigos solo suenan la gota y la piedra al activarse: no falta ningún efecto
 - [x] Nombre del port en la cabecera de la ROM (9-dic): «PROFANATION 2: ESCAPE FROM ABU SIMBEL» y «(C)KAP  2026.DEC», escritos por `tools/fix_rom_header.py` tras compilar (`md/src/boot/` está fuera de git); el checksum no cambia (0x16EF)
 
 ## 5. Cierre
