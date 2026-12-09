@@ -21,6 +21,11 @@ gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_malos.c ..\src\malos.c ..\s
 if errorlevel 1 exit /b 1
 out\test_malos.exe
 if errorlevel 1 exit /b 1
+rem Choque Abu-enemigos: ref/out/trazas/choque_sala<n>.txt (tools/trace_choque.py)
+gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_choque.c ..\src\malos.c ..\src\malos_data.c ..\src\objetos.c ..\src\statics_data.c ..\src\prota.c ..\src\prota_data.c -o out\test_choque.exe
+if errorlevel 1 exit /b 1
+out\test_choque.exe
+if errorlevel 1 exit /b 1
 rem Opciones y SRAM (PRF2), mando, volumen y zonas: sin datos generados
 gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_opciones.c ..\src\opciones.c -o out\test_opciones.exe
 if errorlevel 1 exit /b 1
