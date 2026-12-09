@@ -166,9 +166,10 @@ def traza(n):
         f.write('# dir x y teclado checks path ofs | sig x antx y anty mirada checks dspr spr spr_a\n')
         for caso in casos():
             prepara(cpc, caso)
+            pas = mem[sym['PAS_INTERRUPCION']]   # Estado_Reposo avanza el sprite segun su paridad
             llama(cpc)
             assert mem[sym['PANTALLA_ACTUAL']] == n, 'la llamada cambió de pantalla'
-            nums = [dirs[caso[0]], caso[1], caso[2], caso[3], caso[4], caso[5], caso[6]] + resultado(cpc)
+            nums = [dirs[caso[0]], caso[1], caso[2], caso[3], caso[4], caso[5], caso[6]] + resultado(cpc) + [pas]
             f.write(' '.join(map(str, nums)) + '\n')
     print('escrito', os.path.relpath(ruta, RAIZ), 'nav', nav, 'casos', len(casos()))
 

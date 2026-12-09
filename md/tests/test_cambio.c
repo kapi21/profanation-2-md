@@ -36,9 +36,9 @@ static void traza(int sala)
     int casos = 0, mal = 0;
     while (fgets(lin, sizeof lin, f))
     {
-        int dir, x, y, tecla, checks, path, ofs, sig, ox, oantx, oy, oanty, mirada, ochecks, dspr, spr, spra;
-        if (sscanf(lin, "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d",
-                   &dir, &x, &y, &tecla, &checks, &path, &ofs, &sig, &ox, &oantx, &oy, &oanty, &mirada, &ochecks, &dspr, &spr, &spra) != 17)
+        int dir, x, y, tecla, checks, path, ofs, sig, ox, oantx, oy, oanty, mirada, ochecks, dspr, spr, spra, pas;
+        if (sscanf(lin, "%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d",
+                   &dir, &x, &y, &tecla, &checks, &path, &ofs, &sig, &ox, &oantx, &oy, &oanty, &mirada, &ochecks, &dspr, &spr, &spra, &pas) != 18)
             continue;
         memset(&prota, 0, sizeof prota);
         memset(&mundo, 0, sizeof mundo);
@@ -49,6 +49,7 @@ static void traza(int sala)
         mundo.teclado0 = (u8)tecla;
         mundo.dificultad = mundo.semaforo = 2;
         mundo.pantalla_siguiente = 255;
+        mundo.pas_interrupcion = (u8)pas;           /* el del original en esa llamada: Estado_Reposo mira su paridad */
         memcpy(mundo.nav, room_nav[ix], 4);
         objNuevaPartida();                           /* todos los objetos en su sitio (puertas cerradas) */
         objCargaSala((u8)sala, room_durezas[ix]);   /* como main.c: durezas de la sala + las de sus objetos (puertas...) */
@@ -71,9 +72,12 @@ static void traza(int sala)
 
 int main(void)
 {
-    /* Prototipo: sala 1 (solo sale abajo), sala 2 (derecha, arriba y abajo) y sala 5 (izquierda y derecha).
-       Ninguna sala del juego tiene las cuatro salidas. */
-    static const int salas[] = {1, 2, 5};
+    /* Salas portadas 1-54, sin la intro (27-29) ni la 55. La 255 de una salida también se compara. */
+    static const int salas[] = {
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+        21, 22, 23, 24, 25, 26, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
+        41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54
+    };
     for (unsigned i = 0; i < sizeof salas / sizeof salas[0]; i++) traza(salas[i]);
     printf("test_cambio: %d de %d pruebas bien\n", pruebas - fallos, pruebas);
     return fallos != 0;
