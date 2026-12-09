@@ -68,7 +68,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] **Corregir la página de itch.io con lo nuevo** (9-dic): sonido en PSG, pantalla de carga, captura `carga.png`, descripciones ES/EN y `LEEME_itchio.md`. Pendiente solo repetir capturas si se quiere, y el permiso
 - [x] **Ordenar el repo** (9-dic): `CURSOR_TAREA*.md` a `docs/cursor/` (local), `.gitignore` con `itchio/archivos/` (ahí hay una ROM de prueba), `.claude/`, `.superpowers/` y `docs/cursor/`; carpeta `out/` vacía fuera; ramas `easter-sfx` y `menu-fase4` borradas (ya fusionadas)
 - [x] **Actualizar todo** (HANDOFF, ROADMAP, diario) **y hacer push** (9-dic). El README de GitHub sigue pendiente, junto con el permiso de 4MHz
-- [ ] Permiso de 4MHz → si llega, publicación (itch.io + GitHub); si no, repo privado y como mucho vídeo
+- [ ] **Solicitud de permiso enviada a 4MHz (9-dic-2026, por Jaime); esperando respuesta.** Permiso de 4MHz → si llega, publicación (itch.io + GitHub); si no, repo privado y como mucho vídeo
 - [ ] **Publicación, borrador (anotado el 9-dic; solo si 4MHz da permiso):**
   - [ ] Todo lo necesario para itch.io: página en borrador (Visibility: Draft) copiando el kit de `OPA_SMS\itchio` (`LEEME_itchio.md`, descripciones ES/EN, tagline, tags `sega-genesis`, `mega-drive`, `amstrad-cpc`…), portada 630×500, banner 960×300, 5-6 capturas de BlastEm, archivos (ROM; sin donaciones ni cobro, el juego es de 4MHz y LordFred), créditos y aviso de port no oficial
   - [ ] README de GitHub dejado hecho: ES/EN con insignias, carátula, capturas, controles, cómo cargarlo (EverDrive/emulador), cómo compilar, créditos a 4MHz y LordFred y a Alfonso Azpiri, licencia según lo que conteste 4MHz (el repo sigue privado hasta entonces)

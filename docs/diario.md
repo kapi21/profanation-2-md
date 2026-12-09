@@ -16,6 +16,8 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **Un código para el modo de desarrollo.** Ya no se abre manteniendo START: hay que teclear una secuencia en el título.
 
+**Permiso.** Jaime envió a 4MHz la solicitud de permiso por escrito, con franqueza sobre cómo se hizo el port; no se publica nada hasta que contesten.
+
 **Detalles.** Los créditos de la intro que caen a la izquierda estaban casi fuera de pantalla y se desplazaron unas columnas hacia dentro. La portada de itch.io lleva el «MD» centrado y la página está al día con todo lo nuevo. El repositorio quedó ordenado (carpeta de trabajo, ramas ya fusionadas y lo que no debe subirse).
 
 ## 2026-12-09 — Décima sesión: el final y las comprobaciones
