@@ -26,6 +26,11 @@ gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_choque.c ..\src\malos.c ..\
 if errorlevel 1 exit /b 1
 out\test_choque.exe
 if errorlevel 1 exit /b 1
+rem Cambios de pantalla: ref/out/trazas/cambio_sala<n>.txt (tools/trace_cambio.py)
+gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_cambio.c ..\src\prota.c ..\src\prota_data.c ..\src\room_data.c ..\src\objetos.c ..\src\statics_data.c -o out\test_cambio.exe
+if errorlevel 1 exit /b 1
+out\test_cambio.exe
+if errorlevel 1 exit /b 1
 rem Opciones y SRAM (PRF2), mando, volumen y zonas: sin datos generados
 gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_opciones.c ..\src\opciones.c -o out\test_opciones.exe
 if errorlevel 1 exit /b 1
