@@ -25,7 +25,7 @@ void menuLimpia(void);                      // planos A y B vacíos, scroll a 0,
 void textoPinta(VDPPlane plano, u8 col, u8 fila, const char *s, u16 pal);
 u8 textoCentro(const char *s);              // columna para centrarlo en los 32 tiles
 
-void splashShow(void);                      // KAP «presenta» / «un juego de» 4MHz; A/B/C pasa, START salta las dos
+void splashShow(void);                      // KAP «presenta» / «un juego de» 4MHz / pantalla de carga con el MD; A/B/C pasa, START salta todas
 
 // Paleta con la opción de colores: CPC tal cual o suavizada (75 % el color propio, 25 % gris). La usan partida y menús.
 void palEstilo(u16 *dst, const u16 *src);
@@ -34,6 +34,7 @@ void palEstilo(u16 *dst, const u16 *src);
 // filas del menú del original. Devuelve lo elegido.
 enum { MENU_JUGAR, MENU_OPCIONES, MENU_INTRO, MENU_FINAL, MENU_SONIDO };
 u8 tituloMenu(void);
+extern bool devDesbloqueado;                // modo desarrollo desbloqueado con el codigo del titulo (codigo.c); dura hasta apagar
 void pruebaSonido(void);                    // editor de efectos (easter egg / -DTEST_SONIDO); START vuelve
 bool finalDesbloqueado(void);               // main.c: marca de «final visto» en la SRAM
 void opcionesMenu(void);                    // pantalla de opciones (vuelve al título)

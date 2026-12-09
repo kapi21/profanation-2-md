@@ -143,11 +143,12 @@ static void marcadorDraw(void)
 static void textoA(u8 col, u8 fila, const char *s) { textoPinta(BG_A, col, fila, s, PAL2); }
 
 
-/* Modo desarrollo (extra de la MD, no esta en el original): START mantenido 3 segundos lo activa o lo quita.
+/* Modo desarrollo (extra de la MD, no esta en el original): se desbloquea en el titulo con un codigo de 12 pulsaciones
+   (codigo.c, SECUENCIA_DEV; el mismo codigo lo quita) y la partida siguiente ya empieza con el. Antes era START 3 s.
    - God mode: las durezas que matan son pared (mundo.invulnerable, ver prota.c) y los enemigos no matan.
    - START + izquierda/derecha: pantalla anterior/siguiente de las exportadas. Abu entra por arriba en la misma X.
    - Indicador en la fila de abajo (la del modo CPC/MD): «DEV» a la izquierda y «PANT nn» a la derecha.
-   Mientras START esta pulsado el juego se para; la pausa se hace al soltarlo, si no se ha usado para otra cosa. */
+   Mientras START esta pulsado el juego se para; la pausa se hace al soltarlo, si no se ha usado para cambiar de pantalla. */
 static bool devMode;
 static u8 roomActual;                       /* indice en room_data de la pantalla actual */
 #define DEV_X       1
@@ -691,7 +692,7 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
 #ifdef TEST_DEV
     devMode = TRUE;
 #else
-    devMode = FALSE;
+    devMode = devDesbloqueado;              /* con el codigo del titulo (codigo.c); no hay otra forma de activarlo */
 #endif
     mundo.invulnerable = devMode;
     roomActual = roomIndice(sala);
@@ -714,25 +715,15 @@ static u8 partidaJuega(u8 sala, u8 x, u8 y)
     u8 testPausa = 100;                     /* abre la pausa sola a los 2 s de partida */
 #endif
     u8 ciclo = 0;
-    u8 startCuenta = 0;                     /* cuadros con START pulsado */
-    bool startUsado = TRUE;                 /* START se ha usado para el modo desarrollo: al soltarlo no pausa */
-    const u8 DEV_CUADROS = IS_PAL_SYSTEM ? 150 : 180;   /* 3 segundos */
+    bool startUsado = TRUE;                 /* START se ha usado para cambiar de pantalla (modo desarrollo): al soltarlo no pausa */
     while (finPartida == SIGUE)
     {
         u16 pad = READ_PAD();
         if (!sorteado && pad) { variante = vtimer & 3; sorteado = TRUE; obj.variante = variante; }   /* puzle de colores (ver variante) */
         bool pidePausa = (pad & BUTTON_C) && !(padAnt & BUTTON_C);
-        if (pad & BUTTON_START)             /* START: pausa al soltar; 3 s = modo desarrollo; ver devMode */
+        if (pad & BUTTON_START)             /* START: pausa al soltar; con el modo desarrollo, + izquierda/derecha cambia de pantalla */
         {
-            if (!(padAnt & BUTTON_START)) { startCuenta = 0; startUsado = FALSE; }
-            if (startCuenta < 255) startCuenta++;
-            if (startCuenta == DEV_CUADROS)
-            {
-                devMode = !devMode;
-                mundo.invulnerable = devMode;
-                devDraw();
-                startUsado = TRUE;
-            }
+            if (!(padAnt & BUTTON_START)) startUsado = FALSE;
             if (devMode && estado == JUGANDO)
             {
                 if ((pad & BUTTON_RIGHT) && !(padAnt & BUTTON_RIGHT)) { devSalta(1); startUsado = TRUE; }

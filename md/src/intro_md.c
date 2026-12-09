@@ -15,7 +15,10 @@
 #define TEL_FILA        (ROOM_Y + 1)        /* BC = #0800 */
 #define TEL_ANCHO       31
 #define CRED_FILA       (ROOM_Y + 6)        /* #30, #38, #40 */
-#define CRED_COL        15                  /* X = 120, con Abu a la izquierda; si no, 0 */
+#define CRED_COL        15                  /* X = 120, con Abu a la izquierda; si no, 0 en el original */
+#define CRED_COL_IZQ    3                   /* y aqui 3 (extra de la MD, visto bueno de Jaime): en la columna 0 pegaba al borde y casi
+                                               salia de pantalla. Con Abu a la derecha (X = 192, columna 24) el texto mas largo
+                                               (15 letras) acaba en la 17 */
 
 static void salaPintaIntro(u8 n)
 {
@@ -96,7 +99,7 @@ void introShow(bool repetida)
             {
                 u8 n = in.paso - INTRO_CREDITO0;
                 for (u8 l = 0; l < 3; l++)
-                    textoPinta(BG_A, (n & 1) ? 0 : CRED_COL, CRED_FILA + l, textoCredito(n, l), PAL2);
+                    textoPinta(BG_A, (n & 1) ? CRED_COL_IZQ : CRED_COL, CRED_FILA + l, textoCredito(n, l), PAL2);
             }
             if (ev & INTRO_EV_PASO)
             {

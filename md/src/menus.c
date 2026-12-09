@@ -148,8 +148,10 @@ u8 textoCentro(const char *s)
 
 /* ---------------------------------------------------------------- presentacion */
 
-/* Como en OPA (intro.c): dos pantallas con fundido (8 pasos de 3), ~3 s cada una. El logo (splash_data, PAL0) en el
-   plano B y el texto con la tipografia del juego (PAL2, tintas del marcador) en el plano A. */
+/* Como en OPA (intro.c): tres pantallas con fundido (8 pasos de 3), ~3 s cada una: KAP «presenta», «un juego de» 4MHz y la
+   pantalla de carga del disco original (con el «MD» sobre el logo). La imagen (splash_data, PAL0) va en el plano B y el texto
+   con la tipografia del juego (PAL2, tintas del marcador) en el plano A. La de carga es de 40 columnas (pixeles de modo 0 a
+   doble de ancho, como en el CPC) y no lleva texto: la MD pasa a H40 solo mientras se ve. */
 void splashShow(void)
 {
     bool todas = FALSE;
@@ -163,10 +165,14 @@ void splashShow(void)
         menuNegro();
         menuFrame();
         menuLimpia();
+        if (s->ancho == 40) VDP_setScreenWidth320(); else VDP_setScreenWidth256();      /* con la pantalla en negro */
         VDP_loadTileData(s->tiles, MENU_TILE, s->ntiles, CPU);
-        VDP_setTileMapDataRectEx(BG_B, s->map, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, MENU_TILE), 0, 0, 32, 28, 32, CPU);
-        const char *t = texto(n == 0 ? TX_PRESENTA : TX_UN_JUEGO_DE);
-        textoPinta(BG_A, textoCentro(t), s->filaTexto, t, PAL2);
+        VDP_setTileMapDataRectEx(BG_B, s->map, TILE_ATTR_FULL(PAL0, FALSE, FALSE, FALSE, MENU_TILE), 0, 0, s->ancho, 28, s->ancho, CPU);
+        if (s->filaTexto != SPLASH_SIN_TEXTO)
+        {
+            const char *t = texto(n == 0 ? TX_PRESENTA : TX_UN_JUEGO_DE);
+            textoPinta(BG_A, textoCentro(t), s->filaTexto, t, PAL2);
+        }
         menuPalSet(PAL0, s->pal);
         bool salta = FALSE;
         for (u8 k = 1; k <= 8 && !salta; k++)
@@ -187,6 +193,7 @@ void splashShow(void)
         }
         menuFadeOut();
     }
+    VDP_setScreenWidth256();                        /* de vuelta a H32 (ya en negro) */
     menuLimpia();
     menuEsperaSuelta();
 }
@@ -204,6 +211,8 @@ void splashShow(void)
 #define CREDITOS_ANCHO  31
 #define CREDITOS_CUADROS 7                  /* pasos por caracter (medido en el emulador del original: 6-7) */
 #define SND_SELECCION   7
+#define SND_DEV_SI      6                   /* SND_COGER: modo desarrollo activado */
+#define SND_DEV_NO      8                   /* el del suelo: desactivado */
 
 static u8 titItems[4];
 static u8 titNum;
@@ -301,9 +310,11 @@ static void tituloLista(u8 sel)
 
 static u8 tituloSel;
 static bool menuSonando;                    /* la musica del menu ya suena (de titulo a opciones no vuelve a empezar) */
+bool devDesbloqueado;                       /* modo desarrollo desbloqueado con el codigo del titulo (no se guarda: dura hasta apagar) */
 
 void menusReset(void)                       /* SYS_reset no pone a cero las estaticas */
 {
+    devDesbloqueado = FALSE;
     tituloSel = 0;
     menuSonando = FALSE;
     brillo = 0;
@@ -336,8 +347,9 @@ u8 tituloMenu(void)
     for (u8 k = 0;; k = (k + 1) & 15) { menuPaso(); waveFx(k < 8 ? k : 15 - k); }
 #endif
     menuEsperaSuelta();
-    Codigo codigo;
+    Codigo codigo, codigoDev;
     codigoIni(&codigo);
+    codigoIni(&codigoDev);
     while (TRUE)
     {
         tituloCuadro(TX_CREDITOS);
@@ -348,12 +360,20 @@ u8 tituloMenu(void)
         for (u16 m = 1; m; m <<= 1)
             if (e & m) { b = m; break; }
         u8 cr = codigoPaso(&codigo, b);
+        u8 crDev = codigoDevPaso(&codigoDev, b);
         if (cr == CODIGO_OK)
         {
             for (u8 f = 0; f < 4; f++) tituloCuadro(TX_CREDITOS);
             tituloSale();
             return MENU_SONIDO;
         }
+        if (crDev == CODIGO_OK)             /* modo desarrollo: se alterna; suena el efecto de coger (si se activa) o el del suelo */
+        {
+            devDesbloqueado = !devDesbloqueado;
+            fxPlay(devDesbloqueado ? SND_DEV_SI : SND_DEV_NO);
+            continue;
+        }
+        if (crDev == CODIGO_AVANCE && cr != CODIGO_AVANCE) cr = CODIGO_AVANCE;     /* el codigo en marcha tampoco confirma el menu */
         u8 ant = tituloSel;
         if (e & BUTTON_UP) tituloSel = tituloSel ? tituloSel - 1 : (u8)(titNum - 1);
         if (e & BUTTON_DOWN) tituloSel = (tituloSel + 1) % titNum;
