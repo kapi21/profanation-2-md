@@ -45,6 +45,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] Enemigos de `muere_por_puzzle` (SPRITE2/3/5 reciben `CHECK_ACTIVAR`, `malosActivaPuzzle13`)
 - [x] **Enemigos de las zonas 2-4 comparados con el original (9-dic, `1317790`):** `test_malos` con trazas de 46 salas (1-25 y 30-52 con enemigos), 0 diferencias, comprobado que detecta errores. Solo mide el movimiento con Abu parado
 - [x] **Colisiones Abu ↔ enemigos comparadas con el original (9-dic):** `test_choque` en las 46 salas, 500 fotogramas, rejilla y bordes de cada enemigo, excepción de la sala 13; 0 diferencias y detecta fallos metidos a propósito
+- [x] **Cambios de pantalla comparados con el original (9-dic):** `test_cambio` en 51 salas, 84 casos cada una (saltos en diagonal, caídas, salidas a pared), sala de destino, X/Y y estado de Abu al entrar; 0 diferencias y las siete asignaciones de X/Y de entrada de `prota.c` detectadas con mutaciones. Quedan sin cubrir las salas 27-29 y 55
 - [ ] Zona 2 jugable de verdad (salas 14+): recorrerla jugando en consola
 - [x] **Menú, fase 1 (7-dic, probado en consola, en `master`)**: presentación KAP/4MHz, título con cursor (sala 0), elegir zona, opciones (idioma, volúmenes, botones, cruceta, colores, MODO MD), SRAM `PRF2`, bucle título → partida
 - [x] **Menú, fase 2 (8-dic, probado en consola, en `master`):** pausa con mapa de la zona (Start o C) y salir al menú
