@@ -136,7 +136,30 @@ static int fase(int n, int s, int nl, const LineaS *ls, const int *vivo)
             }
         if (!bien)
         {
-            if (malF < 4) printf("  sala %d fotograma %d: sin ninguna fase que reproduzca el estado (Pas %u -> %u)\n", n, l->k, a->pas, l->pas);
+            if (malF < 4)
+            {
+                printf("  sala %d fotograma %d: sin ninguna fase que reproduzca el estado (Pas %u -> %u)\n", n, l->k, a->pas, l->pas);
+                // detalle del mejor intento (fase off=0, cuenta=6, alt=0) para la tabla de diferencias
+                malosCargaSala((u8)n);
+                sincroniza(a, vivo, 0);
+                u8 pas = (u8)a->pas;
+                for (int j = 0; j < 6; j++)
+                {
+                    int in = j % 6;
+                    if (in >= 3) malosUpdateInt((u8)(in - 3), pas);
+                    if (in == 5) pas = (u8)(pas + 1);
+                }
+                static const char *cam[] = {"x", "y", "spr", "spr_a", "desp", "cad", "mirada", "checks", "idesp"};
+                for (int i = 0; i < 6; i++) if (vivo[i] && !igualesS(&malos[i], l->v[i]))
+                {
+                    const unsigned *v = l->v[i];
+                    unsigned port[9] = {malos[i].x, malos[i].y, malos[i].spr, malos[i].spr_a, malos[i].desp,
+                                        malos[i].cad, malos[i].mirada, malos[i].checks, malos[i].idesp};
+                    printf("    SPRITE%d upd=%d:", i + 1, malos[i].upd);
+                    for (int j = 0; j < 9; j++) if (port[j] != v[j]) printf(" %s port=%u orig=%u", cam[j], port[j], v[j]);
+                    printf("\n");
+                }
+            }
             malF++;
         }
     }
@@ -148,7 +171,7 @@ static void trazaSala(int n)
     char ruta[64], cab[256];
     sprintf(ruta, "../../ref/out/trazas/malos_sala%d.txt", n);
     FILE *f = fopen(ruta, "r");
-    if (!f) { printf("falta %s (tools/trace_malos.py)\n", ruta); fallos++; return; }
+    if (!f) { printf("falta traza sala %d (%s); se sigue con las demas\n", n, ruta); fallos++; return; }
     if (!fgets(cab, sizeof(cab), f)) { fclose(f); return; }
     static LineaS ls[1024];
     int nl = 0;
@@ -233,10 +256,19 @@ int main(void)
     malosUpdate(3);
     CHECK(malos[1].upd == UPD_PIEDRA_CAYENDO && malos[1].spr == 25 && maloFrame(&malos[1]) == 0, "impar: se activa");
 
-    // 5. Las trazas del original, fotograma a fotograma
+    // 5. Las trazas del original, fotograma a fotograma.
+    // Zonas 1-4 con enemigos. Excluidas (dependen del jugador o no tienen sentido sin el guion):
+    //   26 puzle 2; 27-29 intro; 39 puzle 3; 53 final; 54 sin enemigos; 55 final.
+    // Si falta un fichero, trazaSala lo dice y sigue.
+    static const int salas[] = {
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+        14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
+        30, 31, 32, 33, 34, 35, 36, 37, 38,
+        40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52
+    };
     traza(2);
     traza(3);
-    for (int n = 1; n <= 13; n++) trazaSala(n);
+    for (unsigned i = 0; i < sizeof salas / sizeof salas[0]; i++) trazaSala(salas[i]);
 
     printf("test_malos: %d de %d pruebas bien\n", pruebas - fallos, pruebas);
     return fallos != 0;
