@@ -10,7 +10,7 @@ if len(d) & 1: d.append(0)
 
 # Cabecera: copyright (16 bytes en 0x110) y nombre nacional y exterior (48 bytes en 0x120 y 0x150), rellenos con espacios.
 # Va antes del checksum, que suma desde 0x200 pero conviene que la cabecera quede ya completa.
-CABECERA = ((0x110, 16, '(C)KAPI 2026.DEC'),
+CABECERA = ((0x110, 16, '(C)KAP  2026.DEC'),
             (0x120, 48, 'PROFANATION 2: ESCAPE FROM ABU SIMBEL'),
             (0x150, 48, 'PROFANATION 2: ESCAPE FROM ABU SIMBEL'))
 for ofs, n, texto in CABECERA:
