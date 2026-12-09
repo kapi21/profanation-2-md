@@ -48,12 +48,12 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [ ] Mapa, si se echa en falta: marcar llaves u objetos
 - [x] **Menú, fase 3 (8-dic, probado en consola, en `master`):** intro (salas 27-29), sola la primera vez y «ver intro»
 - [x] Crédito de la versión de MD en el título y «MD» sobre el logo (título y marcador) (8-dic, `5c721ec`)
-- [ ] Menú, fase 4: final del original (`Final_Trigger`, `OUTTRO`) y «ver final» desbloqueable
+- [x] **Menú, fase 4 (9-dic, probado en consola, `9ec1355`):** final del original (`Final_Trigger`, sala 53 con la puerta abierta, textos sobre fondo negro), OUTTRO sin vidas / ESC y «ver final» desbloqueable (marca en SRAM)
 - [x] Modo desarrollo (START 3 s): god mode, número de pantalla y START+izq/der para cambiar de pantalla (5-dic-2026, `b75f087`)
 - [x] Sonido de la partida (música y 8 efectos, 6-dic, `d0b8174`); música del menú y volúmenes en la fase 1 (7-dic)
 
 - [x] Editor de efectos en la ROM de pruebas, muerte reforzada y niveles afinados en consola (7-dic, `164f44e`)
-- [ ] Easter egg: la pantalla de pruebas de sonido (`md/src/prueba_sonido.c`, hoy solo con `-DTEST_SONIDO`) escondida en el juego normal; cabe de sobra. Falta el codigo de acceso y pasarla a la tipografia del juego (la fuente de SGDK la pisan los tiles)
+- [x] Easter egg (9-dic, probado en consola, `689249d`): el editor de efectos de sonido (`prueba_sonido.c`) se abre en el título con el código Konami (`codigo.c`), usa la tipografía del juego y START vuelve al título
 
 ## 5. Cierre
 - [ ] Permiso de 4MHz → si llega, publicación (itch.io + GitHub); si no, repo privado y como mucho vídeo
