@@ -25,6 +25,8 @@ _Última sesión: 2026-12-09 (cerrada, segunda parte): **sonido por PSG** por de
 ## Pendiente / próximos pasos
 **Solicitud de permiso enviada a 4MHz el 9-dic-2026 (Jaime); esperar respuesta, sin publicar nada antes. Si dice que sí: preguntar a quién más pedir permiso (la ilustración de portada es de Lorena Azpiri), subir `md\outom.bin` a itch.io y hacer el README de GitHub. Las ROM de `itchio/archivos/` no se publican.**
 
+Código del modo dev verificado en consola por Jaime (9-dic).
+
 **Siguiente:** una partida completa de principio a fin en consola con el modo dev (zonas 2-4 recorridas, objetos y puzles). Jaime decidió el 9-dic dejar la verificación de objetos contra el original para eso, no para pruebas automáticas (`docs/cursor/CURSOR_TAREA_5.md`, sin usar).
 
 - Lo que falta (9-dic): partida completa en consola; permiso de 4MHz; opcional: mapa con llaves y objetos (aparcado, no convenció el diseño), comparar rasm con WinAPE, fotogramas sueltos de `check_arkos.py`, cartucho OPA+PROFA. Ver `ROADMAP.md`.

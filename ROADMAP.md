@@ -53,7 +53,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] **Menú, fase 3 (8-dic, probado en consola, en `master`):** intro (salas 27-29), sola la primera vez y «ver intro»
 - [x] Crédito de la versión de MD en el título y «MD» sobre el logo (título y marcador) (8-dic, `5c721ec`)
 - [x] **Menú, fase 4 (9-dic, probado en consola, `9ec1355`):** final del original (`Final_Trigger`, sala 53 con la puerta abierta, textos sobre fondo negro), OUTTRO sin vidas / ESC y «ver final» desbloqueable (marca en SRAM)
-- [x] Modo desarrollo (desde el 9-dic se desbloquea con un código en el título; antes, START 3 s): god mode, número de pantalla y START+izq/der para cambiar de pantalla (5-dic-2026, `b75f087`)
+- [x] Modo desarrollo (desde el 9-dic se desbloquea con un código en el título, verificado en consola el 9-dic; antes, START 3 s): god mode, número de pantalla y START+izq/der para cambiar de pantalla (5-dic-2026, `b75f087`)
 - [x] Sonido de la partida (música y 8 efectos, 6-dic, `d0b8174`); música del menú y volúmenes en la fase 1 (7-dic)
 
 - [x] Editor de efectos en la ROM de pruebas, muerte reforzada y niveles afinados en consola (7-dic, `164f44e`)
