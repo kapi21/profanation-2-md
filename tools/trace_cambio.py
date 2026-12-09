@@ -3,9 +3,9 @@
 Arranca la partida, fuerza la pantalla y, sin seguir el bucle del juego, llama a Update_Prota con Abu
 colocado en el borde. Graba Pantalla_Siguiente y el SPRITE0 que deja esa llamada.
 
-Un caso: dirección, X, Y, teclado, checks de entrada, camino (id y desplazamiento). El de arriba lleva
-CHECK_PATH y el primer paso de PATH_SALTO_VERTICAL (sube 8): así sale en una sola llamada. Izquierda y
-derecha van andando; abajo, cayendo. Si la salida es 255, el original no pone CHECK_CAMBIO.
+Un caso: dirección, X, Y, teclado, checks de entrada, camino (id y desplazamiento). Andar y caer cubren
+los bordes; además, cada borde se cruza con CHECK_PATH al principio, en medio y al final del salto
+(vertical, diagonal y corto). Si la salida es 255, el original no pone CHECK_CAMBIO.
 
 Uso:  py -3.11 tools/trace_cambio.py n [n ...]
 Salida: ref/out/trazas/cambio_sala<n>.txt (fuera de git)
@@ -27,8 +27,33 @@ IZQ, DER, ARR, ABA = 1 << 2, 1 << 3, 1 << 0, 1 << 1
 CHECK_PATH = 1
 
 
+def _bytes_caminos():
+    """Los 6 caminos de prota_data.c, en el orden de PATHS. Cada paso: horizontal, vertical; 255 acaba."""
+    import re
+    texto = open(os.path.join(RAIZ, 'md', 'src', 'prota_data.c'), encoding='utf-8').read()
+    out = []
+    for nombre in PATHS:
+        m = re.search(r'%s\[\] = \{([^}]+)\}' % nombre, texto)
+        out.append([int(x) for x in m.group(1).split(',') if x.strip()])
+    return out
+
+
+PATH_BYTES = _bytes_caminos()
+
+
+def pasos(path, quiere):
+    """Desplazamientos (principio, medio y final) cuyo paso cumple quiere(horizontal, vertical)."""
+    b = PATH_BYTES[path]
+    hits = [i for i in range(0, len(b) - 1, 2) if b[i] != 255 and quiere(b[i], b[i + 1])]
+    if not hits:
+        return []
+    elegidos = [hits[0], hits[len(hits) // 2], hits[-1]]
+    return list(dict.fromkeys(elegidos))
+
+
 def casos():
-    """Cuatro alturas por lado, el borde exacto de la derecha (X=60 y 61) y el de abajo (Y=105 y 112)."""
+    """Andar y caer como la fase 1, más saltos con CHECK_PATH que cruzan cada borde
+    al principio, en medio y al final del camino."""
     ys, xs = (16, 40, 64, 96), (0, 16, 32, 48)
     c = [('izq', 0, y, IZQ, 0, 255, 0) for y in ys]
     c += [('der', x, 40, DER, 0, 255, 0) for x in (60, 61)]
@@ -36,6 +61,25 @@ def casos():
     c += [('aba', x, 112, 0, 0, 255, 0) for x in xs]
     c += [('aba', 8, 105, 0, 0, 255, 0)]          # y+gravedad+alto == 129: el borde justo
     c += [('arr', x, 0, 0, CHECK_PATH, 0, 0) for x in xs]
+    # Salto diagonal: el paso horizontal cruza el borde (Haz_Camino, antes que la vertical).
+    for pid, nombre in ((1, 'izq'), (4, 'izq')):
+        for ofs in pasos(pid, lambda h, v: h >> 4):
+            for y in (16, 64):
+                c.append((nombre, 0, y, 0, CHECK_PATH, pid, ofs))
+    for pid, nombre in ((2, 'der'), (5, 'der')):
+        for ofs in pasos(pid, lambda h, v: h & 15):
+            for y in (16, 64):
+                c.append((nombre, 60, y, 0, CHECK_PATH, pid, ofs))
+    # Caer durante el salto (vertical puro, y lateral lejos del borde para no salir de lado antes).
+    for pid in (0, 3, 1, 2):
+        for ofs in pasos(pid, lambda h, v: v & 15):
+            for x in (16, 40):
+                c.append(('aba', x, 112, 0, CHECK_PATH, pid, ofs))
+    # Subir con salto lateral, en una X que el paso horizontal no se lleva del mapa.
+    for pid in (1, 2, 4, 5):
+        for ofs in pasos(pid, lambda h, v: v >> 4):
+            for x in (16, 40):
+                c.append(('arr', x, 0, 0, CHECK_PATH, pid, ofs))
     return c
 
 
