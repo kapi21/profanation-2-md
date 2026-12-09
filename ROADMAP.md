@@ -53,15 +53,21 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] **Menú, fase 3 (8-dic, probado en consola, en `master`):** intro (salas 27-29), sola la primera vez y «ver intro»
 - [x] Crédito de la versión de MD en el título y «MD» sobre el logo (título y marcador) (8-dic, `5c721ec`)
 - [x] **Menú, fase 4 (9-dic, probado en consola, `9ec1355`):** final del original (`Final_Trigger`, sala 53 con la puerta abierta, textos sobre fondo negro), OUTTRO sin vidas / ESC y «ver final» desbloqueable (marca en SRAM)
-- [x] Modo desarrollo (START 3 s): god mode, número de pantalla y START+izq/der para cambiar de pantalla (5-dic-2026, `b75f087`)
+- [x] Modo desarrollo (desde el 9-dic se desbloquea con un código en el título; antes, START 3 s): god mode, número de pantalla y START+izq/der para cambiar de pantalla (5-dic-2026, `b75f087`)
 - [x] Sonido de la partida (música y 8 efectos, 6-dic, `d0b8174`); música del menú y volúmenes en la fase 1 (7-dic)
 
 - [x] Editor de efectos en la ROM de pruebas, muerte reforzada y niveles afinados en consola (7-dic, `164f44e`)
 - [x] Easter egg (9-dic, probado en consola, `689249d`): el editor de efectos de sonido (`prueba_sonido.c`) se abre en el título con el código Konami (`codigo.c`), usa la tipografía del juego y START vuelve al título
 - [x] **Auditoría de los efectos de sonido (9-dic, `docs/auditoria-sonido.md`):** las 18 llamadas a `Toca_FX` del original contra el port; el port suena donde el original suena y calla donde el original no llega (aterrizar y la pieza mala del puzle 13). En los enemigos solo suenan la gota y la piedra al activarse: no falta ningún efecto
 - [x] Nombre del port en la cabecera de la ROM (9-dic): «PROFANATION 2: ESCAPE FROM ABU SIMBEL» y «(C)KAP  2026.DEC», escritos por `tools/fix_rom_header.py` tras compilar (`md/src/boot/` está fuera de git); el checksum no cambia (0x16EF)
+- [x] **Sonido en PSG (9-dic, visto bueno de Jaime en consola):** música y efectos por el PSG como el AY del original (suena «mucho más parecido al CPC»); FM disponible compilando con `-DMUSICA_FM` / `-DEFECTOS_FM`
+- [x] **Modo desarrollo oculto (9-dic):** START 3 s fuera; se desbloquea en el título con un código de 12 pulsaciones (`codigo.c`)
+- [x] **Pantalla de carga del CPC con el «MD» (9-dic, probada en consola, visto bueno de Jaime):** tercera pantalla de presentación, tras «un juego de 4MHz» y antes de la intro, siempre como las otras dos (fundido, 3 s, A/B/C pasa, START salta todas). Sale de `SCREEN.SCR` del disco original (Sad1942), a 40 columnas (H40) con los píxeles de modo 0 al doble de ancho, y el «MD» con las letras del logo sobre el hueco negro; `tools/export_md_splash.py`
 
 ## 5. Cierre
+- [x] **Corregir la página de itch.io con lo nuevo** (9-dic): sonido en PSG, pantalla de carga, captura `carga.png`, descripciones ES/EN y `LEEME_itchio.md`. Pendiente solo repetir capturas si se quiere, y el permiso
+- [x] **Ordenar el repo** (9-dic): `CURSOR_TAREA*.md` a `docs/cursor/` (local), `.gitignore` con `itchio/archivos/` (ahí hay una ROM de prueba), `.claude/`, `.superpowers/` y `docs/cursor/`; carpeta `out/` vacía fuera; ramas `easter-sfx` y `menu-fase4` borradas (ya fusionadas)
+- [x] **Actualizar todo** (HANDOFF, ROADMAP, diario) **y hacer push** (9-dic). El README de GitHub sigue pendiente, junto con el permiso de 4MHz
 - [ ] Permiso de 4MHz → si llega, publicación (itch.io + GitHub); si no, repo privado y como mucho vídeo
 - [ ] **Publicación, borrador (anotado el 9-dic; solo si 4MHz da permiso):**
   - [ ] Todo lo necesario para itch.io: página en borrador (Visibility: Draft) copiando el kit de `OPA_SMS\itchio` (`LEEME_itchio.md`, descripciones ES/EN, tagline, tags `sega-genesis`, `mega-drive`, `amstrad-cpc`…), portada 630×500, banner 960×300, 5-6 capturas de BlastEm, archivos (ROM; sin donaciones ni cobro, el juego es de 4MHz y LordFred), créditos y aviso de port no oficial

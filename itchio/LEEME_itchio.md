@@ -18,7 +18,7 @@ En itch.io: **Dashboard → Create new project**.
 
 ## Archivos (Uploads)
 
-**Todavía no hay archivos.** Cuando 4MHz dé el permiso, subir la ROM (`profanation-2-md.bin`, 512 KB) y el código fuente (`profanation-2-md-source.zip`, que hay que generar). Sin permiso, la página no lleva archivos.
+**Todavía no hay archivos que subir.** `archivos/` está fuera de git (ahí puede haber ROMs de prueba, que no se publican). Cuando 4MHz dé el permiso, subir la ROM compilada (`md\out\rom.bin`, 512 KB, como `profanation-2-md.bin`) y el código fuente (`profanation-2-md-source.zip`, que hay que generar sin datos extraídos del original). Sin permiso, la página no lleva archivos.
 
 ## Descripción
 
@@ -44,7 +44,7 @@ Al recibir el permiso de 4MHz, añadir la frase «Publicado con el permiso de 4M
 |---|---|
 | **Cover image** (630×500) | `portada_630x500.png` (carátula de 4MHz con «MD», como la de OPA) |
 | **Edit theme → Banner** | `banner_960x300.png` |
-| **Screenshots** | `capturas/` (640×480, de BlastEm, en este orden): `titulo.png`, `juego1_selva.png`, `juego2_selva.png`, `juego3_hielo.png`, `juego4_fuego.png`, `pausa_mapa.png`. Las de las pantallas 20, 33 y 51 salen del modo desarrollo (invulnerable) con la línea «dev / pant» tapada en negro. |
+| **Screenshots** | `capturas/` (640×480, de BlastEm, en este orden): `carga.png` (la pantalla de carga con el MD), `titulo.png`, `juego1_selva.png`, `juego2_selva.png`, `juego3_hielo.png`, `juego4_fuego.png`, `pausa_mapa.png`. Las de las pantallas 20, 33 y 51 salen del modo desarrollo (invulnerable) con la línea «dev / pant» tapada en negro. |
 
 **Ojo:** la ilustración de portada es de Lorena Azpiri (según la web de 4MHz). Mencionarla en los créditos y pedir su permiso junto con el de 4MHz.
 

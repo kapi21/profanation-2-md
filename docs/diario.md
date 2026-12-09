@@ -8,6 +8,16 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 ---
 
+## 2026-12-09 (noche) — Undécima sesión: el sonido del CPC, la carga y el orden
+
+**El sonido, por el chip que toca.** La música y los ocho efectos pasan del chip FM al PSG de la consola, el más parecido al AY del CPC: tres tonos y ruido, y cada efecto en el canal que usa el original. Probado en consola: «mucho más parecido al CPC». El FM sigue disponible al compilar.
+
+**La pantalla de carga.** Detrás de «un juego de 4MHz» sale ahora la pantalla de carga del disco original, con el «MD» sobre el logo, y se comporta como las otras presentaciones. Usa 40 columnas para mantener la proporción del CPC.
+
+**Un código para el modo de desarrollo.** Ya no se abre manteniendo START: hay que teclear una secuencia en el título.
+
+**Detalles.** Los créditos de la intro que caen a la izquierda estaban casi fuera de pantalla y se desplazaron unas columnas hacia dentro. La portada de itch.io lleva el «MD» centrado y la página está al día con todo lo nuevo. El repositorio quedó ordenado (carpeta de trabajo, ramas ya fusionadas y lo que no debe subirse).
+
 ## 2026-12-09 — Décima sesión: el final y las comprobaciones
 
 **El final del original.** La secuencia entera: la puerta abierta de la sala 53, los terremotos, Phantis y Camelot, la sala 55 y el «GAME OVER». Los textos y el guion salen del propio juego, con los tiempos medidos en el emulador. Quedó marcada en el cartucho: «ver final» solo aparece en el título cuando se ha llegado de verdad al final. Si Abu se queda sin vidas o se pulsa ESC, sale el cierre de «eres muy malo» del original. Probado en consola jugando de verdad, hasta coger la bombona.

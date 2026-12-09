@@ -37,3 +37,9 @@ images/
 
 # catalogo de sonidos generado (datos del original)
 catalogo/
+
+# Material de trabajo local
+itchio/archivos/
+docs/cursor/
+.claude/
+.superpowers/

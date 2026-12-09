@@ -105,7 +105,7 @@ def main():
     # Portada 630x500: franja superior de la carátula; «MD» en el hueco oscuro bajo el título
     recorte = base.crop((0, 0, w, round(w * 500 / 630)))
     portada = recorte.resize((630, 500), Image.LANCZOS)
-    portada = pon_md(portada, 262, 118, 78)
+    portada = pon_md(portada, 315, 118, 78)
     portada.convert('RGB').save(os.path.join(SALIDA, 'portada_630x500.png'))
 
     # Banner 960x300: franja del logo, escalada a ancho 960; «MD» en el hueco bajo el subtítulo

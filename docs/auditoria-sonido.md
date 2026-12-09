@@ -1,6 +1,6 @@
 # Auditoría de sonido: catálogo de `Toca_FX`
 
-Paso 1 de `CURSOR_TAREA_6.md`. Una fila por cada llamada del original. Los números son los de `H Constantes.asm`: 1 salto, 2 muerte, 3 gota, 4 abrir, 5 plataforma (piedra), 6 coger, 7 selección, 8 suelo.
+Paso 1 de `docs/cursor/CURSOR_TAREA_6.md` (local). Una fila por cada llamada del original. Los números son los de `H Constantes.asm`: 1 salto, 2 muerte, 3 gota, 4 abrir, 5 plataforma (piedra), 6 coger, 7 selección, 8 suelo.
 
 En los enemigos el original solo pide dos efectos: la gota (3) y la piedra al activarse (5). No hay otra llamada a `Toca_FX` desde `H Malos.asm`.
 
