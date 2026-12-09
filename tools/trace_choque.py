@@ -5,10 +5,13 @@ fotograma se llama a la rutina del original con varias cajas de Abu y se anota, 
   bit 7 = muerte (carry: el primer enemigo activo con CHECK_MATA que solapa)
   bits 0-5 = SPRITE1-6 a los que el original puso CHECK_ACTIVAR (piedra; se restaura después, no cae)
 
-La caja de Abu es la que tiene SPRITE0 al salir de Pinta_Pantalla (ancho en bytes, alto en líneas).
+La caja de Abu no cambia en toda la partida: Inicializa_Sprite la fija con DE=#0410
+(H Ppal.asm) y Rst_Sprite0 solo la copia desde SPRITEB. Salto, agachado y caída cambian el dibujo, no _ANCHO/_ALTO.
 
 Uso:  py -3.11 tools/trace_choque.py n [n ...] [-f fotogramas]
-Salida: ref/out/trazas/choque_sala<n>.txt (fuera de git)
+Salida: ref/out/trazas/choque_sala<n>.txt (fuera de git).
+Cabecera: caja de Abu y la rejilla (carga). Cada fotograma: estado de SPRITE1-6, máscaras de la rejilla,
+y los bordes de ese fotograma que la rejilla no trae (nextra, y x y máscara por cada uno).
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -46,11 +49,33 @@ def posiciones(mem, sym):
     return unicas
 
 
+def bordes_ciclo(mem, sym, fijas):
+    """Bordes de solape de cada enemigo activo AHORA que no están ya en la rejilla de la carga."""
+    base = sym['SPRITE1']
+    visto = set(fijas)
+    out = []
+    for i in range(6):
+        if not (mem[sym['SPRITE%d_INT' % (i + 1)]] & BIT_UPD):
+            continue
+        b = base + 22 * i
+        x, y, an, al = mem[b + X], mem[b + Y], mem[b + ANCHO], mem[b + ALTO]
+        if an == 0 or al == 0:
+            continue
+        for dx, dy in ((0, 0), (-1, 0), (0, -1), (an, 0), (0, al), (an - 1, 0), (0, al - 1)):
+            p = ((x + dx) & 255, (y + dy) & 255)
+            if p not in visto:
+                visto.add(p)
+                out.append(p)
+    return out
+
+
 def llama(cpc, iy):
     """Ejecuta rectangles_collide (IX=SPRITE0, IY=enemigo) y devuelve si el carry quedó puesto."""
     m = cpc.m
     mem = m.memory
-    guarda = (m.pc, m.sp, m.ix, m.iy, m.af, m.bc, m.de, m.hl, mem[RET], mem[RET + 1])
+    # La llamada no puede dejar rastro: R entra en el azar y el prefijo IX/IY se queda activo.
+    vista = m.get_state_view()
+    cpu = bytes(vista)
     m.ix = cpc.sym['SPRITE0']
     m.iy = iy
     m.sp = RET
@@ -64,9 +89,12 @@ def llama(cpc, iy):
         if m.pc == RET:
             break
         m.step_over_breakpoint()
+    # El estado del Z80 incluye los 64 KB: al restaurarlo se desharía el SET CHECK_ACTIVAR.
     carry = m.f & 1
+    checks = mem[iy + CHECKS]
+    vista[:] = cpu
     m.clear_breakpoint(RET)
-    m.pc, m.sp, m.ix, m.iy, m.af, m.bc, m.de, m.hl, mem[RET], mem[RET + 1] = guarda
+    mem[iy + CHECKS] = checks
     return carry
 
 
@@ -120,6 +148,7 @@ def traza(n, fotogramas):
 
     s0 = sym['SPRITE0']
     aw, ah = mem[s0 + ANCHO], mem[s0 + ALTO]
+    parque = (mem[s0 + X], mem[s0 + Y])   # la sonda lo mueve; si se queda en una salida, la sala cambia
     pos = posiciones(mem, sym)
     os.makedirs(OUT, exist_ok=True)
     ruta = os.path.join(OUT, 'choque_sala%d.txt' % n)
@@ -128,6 +157,7 @@ def traza(n, fotogramas):
         f.write('# ' + ' '.join('%d,%d' % p for p in pos) + '\n')
         for k in range(fotogramas):
             mem[sym['SPRITE0_INT']] &= ~BIT_UPD & 0xFF
+            mem[s0 + X], mem[s0 + Y] = parque
             cpc.run_frame()
             assert mem[sym['PANTALLA_ACTUAL']] == n, 'cambió de pantalla en el fotograma %d' % k
             base = sym['SPRITE1']
@@ -137,7 +167,13 @@ def traza(n, fotogramas):
                 activo = 1 if mem[sym['SPRITE%d_INT' % (i + 1)]] & BIT_UPD else 0
                 grupos += [activo, mem[b + X], mem[b + Y], mem[b + ANCHO], mem[b + ALTO], mem[b + CHECKS]]
             masks = [sonda(cpc, p) for p in pos]
-            f.write(' '.join(map(str, [k, mem[sym['PAS_INTERRUPCION']]] + grupos + masks)) + '\n')
+            extra = bordes_ciclo(mem, sym, pos)
+            emasks = [sonda(cpc, p) for p in extra]
+            cola = [len(extra)]
+            for p, msk in zip(extra, emasks):
+                cola += [p[0], p[1], msk]
+            mem[s0 + X], mem[s0 + Y] = parque
+            f.write(' '.join(map(str, [k, mem[sym['PAS_INTERRUPCION']]] + grupos + masks + cola)) + '\n')
     print('escrito', os.path.relpath(ruta, RAIZ), 'abu', aw, ah, 'posiciones', len(pos))
 
 

@@ -8,6 +8,7 @@
 #include "malos_data.h"
 #include "objetos.h"
 #include "prota.h"
+#include "salas_enemigos.h"
 
 static int fallos, pruebas;
 #define CHECK(c, ...) do { pruebas++; if (!(c)) { fallos++; printf("FALLO: " __VA_ARGS__); printf("\n"); } } while (0)
@@ -256,19 +257,11 @@ int main(void)
     malosUpdate(3);
     CHECK(malos[1].upd == UPD_PIEDRA_CAYENDO && malos[1].spr == 25 && maloFrame(&malos[1]) == 0, "impar: se activa");
 
-    // 5. Las trazas del original, fotograma a fotograma.
-    // Zonas 1-4 con enemigos. Excluidas (dependen del jugador o no tienen sentido sin el guion):
-    //   26 puzle 2; 27-29 intro; 39 puzle 3; 53 final; 54 sin enemigos; 55 final.
+    // 5. Las trazas del original, fotograma a fotograma (misma lista que test_choque).
     // Si falta un fichero, trazaSala lo dice y sigue.
-    static const int salas[] = {
-        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
-        14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25,
-        30, 31, 32, 33, 34, 35, 36, 37, 38,
-        40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52
-    };
     traza(2);
     traza(3);
-    for (unsigned i = 0; i < sizeof salas / sizeof salas[0]; i++) trazaSala(salas[i]);
+    for (unsigned i = 0; i < SALAS_ENEMIGOS_N; i++) trazaSala(SALAS_ENEMIGOS[i]);
 
     printf("test_malos: %d de %d pruebas bien\n", pruebas - fallos, pruebas);
     return fallos != 0;
