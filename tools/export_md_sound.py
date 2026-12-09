@@ -51,12 +51,35 @@ def musica(nombre):
         filas.append((r, list(p.vol)))
         if len(filas) > 20000: raise RuntimeError('la canción no cierra el bucle')
     datos, n = opa.music_rows(filas)
-    return datos, n, ini
+    psg, plegados = musica_psg(filas)
+    return datos, n, ini, psg, plegados
+
+
+def musica_psg(filas):
+    """La misma canción para el PSG (SN76489): 7 bytes por fotograma = 3 tonos (periodo en los bits 0-9, atenuación en los
+    10-13, u16) + 1 byte de ruido. Los tonos que bajan de 109 Hz no caben en el PSG y suben una octava (opa.tone_of);
+    se cuentan los fotogramas-canal así plegados."""
+    psg, plegados = bytearray(), 0
+    for r, vol in filas:
+        for ch in range(3):
+            w = opa.tone_of(r, vol, ch)
+            psg += bytes((w & 255, w >> 8))
+            per = r[2 * ch] | (r[2 * ch + 1] << 8)
+            if not (r[7] >> ch) & 1 and vol[ch] > 0 and per > 2 and round(per * opa.RATIO) > 1023: plegados += 1
+        psg.append(opa.noise_of(r, vol))
+    return psg, plegados
 
 
 def psg_tono(per, vol):
     """Periodo y volumen del AY (1 MHz, 3 dB por paso) -> PSG (3,58 MHz, 2 dB por paso; 15 = callado)."""
     n = min(1023, max(1, round(per * 3579545 / 2000000)))
+    return n, min(14, round((15 - vol) * 1.5)) if vol > 0 else 15
+
+
+def psg_tono_plegado(per, vol):
+    """Como psg_tono, pero lo que baja de 109 Hz (periodo > 1023) sube una octava en vez de recortarse."""
+    n = max(1, round(per * 3579545 / 2000000))
+    while n > 1023: n = (n + 1) // 2
     return n, min(14, round((15 - vol) * 1.5)) if vol > 0 else 15
 
 
@@ -76,7 +99,7 @@ def efectos():
     res = []
     for i, (ch, nota) in enumerate(sonidos()):
         p = arkos.Player(sg); p.init_sfx(); p.sfx_play(ch, i + 1, 15, nota)
-        datos = bytearray(); n = 0
+        datos = bytearray(); psg = bytearray(); n = 0
         while p.sfx[ch]['instr'] and n < 600:
             r = p.frame(); vol = list(p.vol); n += 1
             per = r[2 * ch] | (r[2 * ch + 1] << 8)
@@ -86,9 +109,11 @@ def efectos():
             if FX_PATCH[i] == FX_PSG:
                 fr, tl = psg_tono(per, vol[ch] if tono else 0)
             datos += bytes((fr & 255, fr >> 8, tl, opa.noise_of(r, vol)))
+            pn, pa = psg_tono_plegado(per, vol[ch]) if tono else (1, 15)       # el mismo efecto para el tono del PSG
+            psg += bytes((pn & 255, pn >> 8, pa, opa.noise_of(r, vol)))
         if FX_PATCH[i] == FX_PSG:
-            datos = muerte_reforzada(datos); n = len(datos) // 4
-        res.append((ch, n, datos))
+            datos = muerte_reforzada(datos); n = len(datos) // 4; psg = datos
+        res.append((ch, n, datos, psg))
     return res
 
 
@@ -98,27 +123,37 @@ def carr(nombre, datos, tipo='u8'):
 
 def main():
     fx = efectos()
-    d, n, ini = musica('Pro2-Ingame.bin')
-    print('Pro2-Ingame: %d fotogramas (%.1f s), bucle en %d, %d bytes' % (n, n / 50, ini, len(d)))
-    dm, nm, inim = musica('Pro2-Menu.bin')
-    print('Pro2-Menu: %d fotogramas (%.1f s), bucle en %d, %d bytes' % (nm, nm / 50, inim, len(dm)))
-    print('efectos (canal, fotogramas):', [(NOMBRES[i], ch, nf) for i, (ch, nf, _) in enumerate(fx)])
+    d, n, ini, psg, plg = musica('Pro2-Ingame.bin')
+    print('Pro2-Ingame: %d fotogramas (%.1f s), bucle en %d, %d bytes (PSG: %d bytes, %d tonos subidos una octava)'
+          % (n, n / 50, ini, len(d), len(psg), plg))
+    dm, nm, inim, psgm, plgm = musica('Pro2-Menu.bin')
+    print('Pro2-Menu: %d fotogramas (%.1f s), bucle en %d, %d bytes (PSG: %d bytes, %d tonos subidos una octava)'
+          % (nm, nm / 50, inim, len(dm), len(psgm), plgm))
+    os.makedirs(os.path.join(RAIZ, 'ref', 'out'), exist_ok=True)
+    for nombre, datos in (('ingame', psg), ('menu', psgm)):
+        with open(os.path.join(RAIZ, 'ref', 'out', 'psg_%s.bin' % nombre), 'wb') as f: f.write(datos)
+    print('efectos (canal, fotogramas):', [(NOMBRES[i], ch, nf) for i, (ch, nf, _, _) in enumerate(fx)])
     with open(os.path.join(SRC, 'sound_data.h'), 'w', encoding='utf-8') as h:
         h.write('// Generado por tools/export_md_sound.py: no editar (datos del original, fuera de git)\n'
                 '#ifndef SOUND_DATA_H\n#define SOUND_DATA_H\n#include <genesis.h>\n'
-                'typedef struct { const u8* data; u16 frames; u16 loopTo; u8 patch[3]; } SongDef;   // 10 bytes por fotograma\n'
+                'typedef struct { const u8* data; u16 frames; u16 loopTo; u8 patch[3]; const u8* psg; } SongDef;   // data: 10 bytes por fotograma (FM); psg: 7 (PSG)\n'
                 'typedef struct { const u8* data; u16 frames; u8 ch; } FxDef;                       // 4 bytes por fotograma\n'
                 '#define FX_PSG 255\n#define NUM_FX %d\nextern const SongDef song_ingame;\nextern const SongDef song_menu;\nextern const FxDef fxs[NUM_FX];\n'
+                'extern const FxDef fxsPsg[NUM_FX];     // los mismos efectos para el tono del PSG: periodo u16, atenuacion, ruido\n'
                 'extern const u8 fxPatch[NUM_FX];\n#endif\n' % len(fx))
     with open(os.path.join(SRC, 'sound_data.c'), 'w', encoding='utf-8') as c:
         c.write('// Generado por tools/export_md_sound.py: no editar (datos del original, fuera de git)\n#include "sound_data.h"\n')
         c.write(carr('song_ingame_data', d))
-        c.write('const SongDef song_ingame = { song_ingame_data, %d, %d, {%s} };\n' % (n, ini, SONG_PATCH))
+        c.write(carr('song_ingame_psg', psg))
+        c.write('const SongDef song_ingame = { song_ingame_data, %d, %d, {%s}, song_ingame_psg };\n' % (n, ini, SONG_PATCH))
         c.write(carr('song_menu_data', dm))
-        c.write('const SongDef song_menu = { song_menu_data, %d, %d, {%s} };\n' % (nm, inim, SONG_PATCH))
-        for i, (ch, nf, dd) in enumerate(fx): c.write(carr('fx%d_data' % i, dd))
+        c.write(carr('song_menu_psg', psgm))
+        c.write('const SongDef song_menu = { song_menu_data, %d, %d, {%s}, song_menu_psg };\n' % (nm, inim, SONG_PATCH))
+        for i, (ch, nf, dd, pd) in enumerate(fx):
+            c.write(carr('fx%d_data' % i, dd)); c.write(carr('fx%d_psg' % i, pd))
         c.write('const u8 fxPatch[NUM_FX] = {%s};\n' % ','.join(map(str, FX_PATCH)))
-        c.write('const FxDef fxs[NUM_FX] = {%s};\n' % ','.join('{fx%d_data,%d,%d}' % (i, nf, ch) for i, (ch, nf, _) in enumerate(fx)))
+        c.write('const FxDef fxs[NUM_FX] = {%s};\n' % ','.join('{fx%d_data,%d,%d}' % (i, nf, ch) for i, (ch, nf, _, _) in enumerate(fx)))
+        c.write('const FxDef fxsPsg[NUM_FX] = {%s};\n' % ','.join('{fx%d_psg,%d,%d}' % (i, nf, ch) for i, (ch, nf, _, _) in enumerate(fx)))
 
 
 if __name__ == '__main__':

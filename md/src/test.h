@@ -18,6 +18,9 @@
 //   TEST_IDIOMA_EN   textos en ingles (sin tocar la SRAM)
 //   TEST_SONG_MENU   la musica del menu en la partida;  TEST_VOL=n  volumen de musica y efectos (0-7)
 //   TEST_SONIDO      arranca en el editor de efectos (easter egg); START vuelve al titulo
+//   MUSICA_FM        la musica (partida y menu) en FM como antes; por defecto va en los 3 tonos del PSG (como el AY del original)
+//   EFECTOS_FM       los efectos en FM (canales 4-5; solo la muerte en el PSG) como antes; por defecto todos van en el tono del PSG
+//                    que usan en el original. Con los dos flags, el sonido de antes. Tras cambiarlos: limpia.bat antes y despues.
 //   TEST_PAUSA       abre la pausa (mapa) sola a los 2 s de partida;  TEST_PAUSA_CIERRA: y la cierra a los 3 s
 //   TEST_PAUSA_SALIR=n  pausa sola y salir al menu: 1 = se queda en la confirmacion, 2 = si (con TEST_AUTO, desde el titulo)
 //   TEST_LOOP        ejemplo: congela el bucle tras el primer frame (para capturas con capture_blastem.ps1)
