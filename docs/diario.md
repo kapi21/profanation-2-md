@@ -8,6 +8,19 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 ---
 
+## 2026-12-09 — Décima sesión: el final y las comprobaciones
+
+**El final del original.** La secuencia entera: la puerta abierta de la sala 53, los terremotos, Phantis y Camelot, la sala 55 y el «GAME OVER». Los textos y el guion salen del propio juego, con los tiempos medidos en el emulador. Quedó marcada en el cartucho: «ver final» solo aparece en el título cuando se ha llegado de verdad al final. Si Abu se queda sin vidas o se pulsa ESC, sale el cierre de «eres muy malo» del original. Probado en consola jugando de verdad, hasta coger la bombona.
+
+**Dos detalles que solo se veían en la consola.** El fondo de la sala 53 salía con la puerta cerrada, y los sprites no cuadraban; y los textos se perdían sobre la imagen porque en la Mega Drive el fondo de las letras es transparente, así que ahora llevan fondo negro como en el original. También faltaba el «GAME OVER» final.
+
+**Un secreto.** Con el código de siempre en el título se abre el editor de efectos de sonido, ya con la tipografía del juego. Mientras se tecleaba el código el cursor dejaba de sonar: se arregló.
+
+**El original como juez.** Se compararon con el original, fotograma a fotograma, el movimiento de los enemigos de 46 salas, las colisiones de Abu con ellos y los cambios de pantalla en 51 salas (84 casos cada una, con saltos en diagonal y caídas). Cero diferencias. Cada comprobación se probó metiendo errores a propósito en el código, para saber que de verdad los detecta. De paso salió que la puerta cerrada de una sala cuenta como suelo y que el sprite en reposo depende de si el contador del juego es par o impar. También se revisaron las 18 llamadas a sonido del original: el port suena donde él suena, y respeta los dos sitios donde el original nunca llega a sonar (aterrizar y la pieza mala del puzle de la sala 13).
+
+**La ROM ya se llama por su nombre.** La cabecera decía «SAMPLE PROGRAM»; ahora dice «PROFANATION 2: ESCAPE FROM ABU SIMBEL» y el copyright de este port. La ROM ocupa ya 512 KB.
+
+
 ## 2026-12-08 — Novena sesión: la intro
 
 **La intro del original, entera.** El año, el templo, el telegrama que pasa sobre la estatua, el terremoto y los créditos mientras Abu cae por el pozo, hasta el recuerdo a Alfonso Azpiri. Los textos y las salas salen del propio juego, en español o en inglés, y suena la música del menú.
