@@ -12,7 +12,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 ## 1. Referencia completa
 - [x] Afinar `ref_emu.py`: juego + marcador compuestos (render lógico por interrupciones) y teclas para llegar al menú y jugar
 - [x] Música de la partida en `check_arkos.py` (canal A coincide; B/C con efectos)
-- [ ] Grabar partidas de referencia: RAM por fotograma de las variables del prota, los enemigos y la pantalla actual (como los replays de MAME en Toki)
+- [x] Grabar referencias del original por fotograma: hecho por partes con `trace_prota.py` (996 pasos), `trace_malos.py` (46 salas), `trace_choque.py` (46 salas) y `trace_cambio.py` (51 salas, 84 casos). Los objetos y los puzles se comprueban jugando en consola con el modo dev (decidido el 9-dic)
 - [ ] Explicar los fotogramas sueltos de `check_arkos.py` (byte bajo del tono) y comprobar los efectos (canales B/C en partida)
 
 ## 2. Prototipo 1 (hecho el 5-dic-2026, ver docs/plan-prototipo.md)
@@ -32,7 +32,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] Pantallas **34 y 38** (supertiles a medio tile: desplazar 4 px o tiles mixtos)
 - [x] Objetos de la zona 1 (`statics_data.c`, comprobados contra el original) y la piedra que se deshace (`malos_data.c`)
 - [x] Resto de enemigos de `H Malos.asm` y objetos de las demás zonas (salas 1-54, 6-dic)
-- [ ] Sprites del resto (44 binarios) y máscaras; paletas por zona (`TINTAS_JUEGO*`)
+- [x] Sprites del resto: todos los enemigos portados con sus gráficos (`malos_data` solo deja `UPD_NADA` en `TIPO_NULO`) y Abu (214/214 dibujos). Las máscaras son la tinta 0 transparente. **No hay paletas por zona:** `TINTAS_JUEGO` es la única del juego y `TINTAS_JUEGO1-4` son el fundido (HANDOFF)
 - [x] Tipografía del juego entera (51 glifos) y textos en inglés y castellano (`textos.c`, 7-dic)
 - [x] Música y efectos: AY → FM con el método de OPA (partida 6-dic, menú 7-dic)
 
@@ -46,10 +46,10 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] **Enemigos de las zonas 2-4 comparados con el original (9-dic, `1317790`):** `test_malos` con trazas de 46 salas (1-25 y 30-52 con enemigos), 0 diferencias, comprobado que detecta errores. Solo mide el movimiento con Abu parado
 - [x] **Colisiones Abu ↔ enemigos comparadas con el original (9-dic):** `test_choque` en las 46 salas, 500 fotogramas, rejilla y bordes de cada enemigo, excepción de la sala 13; 0 diferencias y detecta fallos metidos a propósito
 - [x] **Cambios de pantalla comparados con el original (9-dic):** `test_cambio` en 51 salas, 84 casos cada una (saltos en diagonal, caídas, salidas a pared), sala de destino, X/Y y estado de Abu al entrar; 0 diferencias y las siete asignaciones de X/Y de entrada de `prota.c` detectadas con mutaciones. Quedan sin cubrir las salas 27-29 y 55
-- [ ] Zona 2 jugable de verdad (salas 14+): recorrerla jugando en consola
+- [ ] Partida completa jugando en consola con el modo dev (zonas 2-4 recorridas, objetos y puzles). Hecho el 9-dic: cadena final (último objeto, puerta final, bombona) y final real jugando; la intro no vuelve a salir tras apagar o resetear
 - [x] **Menú, fase 1 (7-dic, probado en consola, en `master`)**: presentación KAP/4MHz, título con cursor (sala 0), elegir zona, opciones (idioma, volúmenes, botones, cruceta, colores, MODO MD), SRAM `PRF2`, bucle título → partida
 - [x] **Menú, fase 2 (8-dic, probado en consola, en `master`):** pausa con mapa de la zona (Start o C) y salir al menú
-- [ ] Mapa, si se echa en falta: marcar llaves u objetos
+- [ ] Mapa, si se echa en falta: marcar llaves u objetos (tarea de Cursor preparada y aparcada el 9-dic: a Jaime no le convenció el diseño)
 - [x] **Menú, fase 3 (8-dic, probado en consola, en `master`):** intro (salas 27-29), sola la primera vez y «ver intro»
 - [x] Crédito de la versión de MD en el título y «MD» sobre el logo (título y marcador) (8-dic, `5c721ec`)
 - [x] **Menú, fase 4 (9-dic, probado en consola, `9ec1355`):** final del original (`Final_Trigger`, sala 53 con la puerta abierta, textos sobre fondo negro), OUTTRO sin vidas / ESC y «ver final» desbloqueable (marca en SRAM)
@@ -58,6 +58,8 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 
 - [x] Editor de efectos en la ROM de pruebas, muerte reforzada y niveles afinados en consola (7-dic, `164f44e`)
 - [x] Easter egg (9-dic, probado en consola, `689249d`): el editor de efectos de sonido (`prueba_sonido.c`) se abre en el título con el código Konami (`codigo.c`), usa la tipografía del juego y START vuelve al título
+- [ ] Auditoría de los efectos de sonido: cada `Toca_FX` del original (unos 18 sitios) contra lo que pide el port; en curso con Cursor (`CURSOR_TAREA_6.md`), resuelve la duda «¿los enemigos distintos de la gota suenan?»
+- [ ] Nombre del port en la cabecera de la ROM (hoy «SAMPLE PROGRAM» y «(C)SGDK 2024», se ven en el menú de la EverDrive): ajustarlo en `tools/fix_rom_header.py`, porque `md/src/boot/` está fuera de git
 
 ## 5. Cierre
 - [ ] Permiso de 4MHz → si llega, publicación (itch.io + GitHub); si no, repo privado y como mucho vídeo
