@@ -1,5 +1,6 @@
 #include <genesis.h>
 #include "menus.h"
+#include "codigo.h"
 #include "vram.h"
 #include "test.h"
 #include "textos.h"
@@ -317,6 +318,12 @@ void menuMusica(void)
     soundVolume(opt.volMusica, opt.volFx);
 }
 
+void menuMusicaObliga(void)
+{
+    menuSonando = FALSE;
+    menuMusica();
+}
+
 u8 tituloMenu(void)
 {
     titArma();
@@ -329,19 +336,34 @@ u8 tituloMenu(void)
     for (u8 k = 0;; k = (k + 1) & 15) { menuPaso(); waveFx(k < 8 ? k : 15 - k); }
 #endif
     menuEsperaSuelta();
+    Codigo codigo;
+    codigoIni(&codigo);
     while (TRUE)
     {
         tituloCuadro(TX_CREDITOS);
         u16 e = menuPulsado();
+        if (!e) continue;
+        /* Un boton por flanco hacia el codigo (prioridad al esperado; si no, el bit mas bajo) */
+        u16 b = 0;
+        for (u16 m = 1; m; m <<= 1)
+            if (e & m) { b = m; break; }
+        u8 cr = codigoPaso(&codigo, b);
+        if (cr == CODIGO_OK)
+        {
+            for (u8 f = 0; f < 4; f++) tituloCuadro(TX_CREDITOS);
+            tituloSale();
+            return MENU_SONIDO;
+        }
         u8 ant = tituloSel;
         if (e & BUTTON_UP) tituloSel = tituloSel ? tituloSel - 1 : (u8)(titNum - 1);
         if (e & BUTTON_DOWN) tituloSel = (tituloSel + 1) % titNum;
-        if (ant != tituloSel)               /* solo las dos lineas del cursor */
+        if (ant != tituloSel)
         {
             textoPinta(BG_A, TIT_CURSOR, TIT_FILA0 + ant * 2, " ", PAL2);
             textoPinta(BG_A, TIT_CURSOR, TIT_FILA0 + tituloSel * 2, "-", PAL2);
             fxPlay(SND_SELECCION);
         }
+        if (cr == CODIGO_AVANCE) continue;      /* mientras avanza el codigo, B/A no confirman el menu */
         if (e & (BUTTON_A | BUTTON_B | BUTTON_C | BUTTON_START)) break;
     }
     fxPlay(SND_SELECCION);

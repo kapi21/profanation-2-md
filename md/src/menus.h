@@ -32,8 +32,9 @@ void palEstilo(u16 *dst, const u16 *src);
 
 // Título: la sala 0 del original (con el logo, las dos gotas y los créditos desplazándose) y una lista con cursor en las
 // filas del menú del original. Devuelve lo elegido.
-enum { MENU_JUGAR, MENU_OPCIONES, MENU_INTRO, MENU_FINAL };
+enum { MENU_JUGAR, MENU_OPCIONES, MENU_INTRO, MENU_FINAL, MENU_SONIDO };
 u8 tituloMenu(void);
+void pruebaSonido(void);                    // editor de efectos (easter egg / -DTEST_SONIDO); START vuelve
 bool finalDesbloqueado(void);               // main.c: marca de «final visto» en la SRAM
 void opcionesMenu(void);                    // pantalla de opciones (vuelve al título)
 // Elegir zona (nuevo_menu): sala y posición de salida de la zona elegida; FALSE = B (vuelve al título)
@@ -47,6 +48,7 @@ void outtroShow(void);
 void finalFondo53(void);                    // main.c: la sala 53 con la puerta final abierta y sin el objeto (fondo del final)
 extern u16 textoTileBase;                   // primer tile de la tipografía que usa textoPinta (por defecto FUENTE_TILE)
 void menuMusica(void);                      // la musica del menu, sin reiniciarla si ya suena, y su volumen
+void menuMusicaObliga(void);                // tras pantallas que paran el audio (editor de efectos)
 
 void malosDraw(void);
 void opGuarda(void);                        // main.c: las opciones a la SRAM (bloque PRF2)

@@ -17,7 +17,7 @@
 //   TEST_AUTO        mando simulado: A cada 6 s y derecha el resto (con TEST_VIDAS1: titulo -> partida -> titulo)
 //   TEST_IDIOMA_EN   textos en ingles (sin tocar la SRAM)
 //   TEST_SONG_MENU   la musica del menu en la partida;  TEST_VOL=n  volumen de musica y efectos (0-7)
-//   TEST_SONIDO      pantalla de pruebas de sonido (efectos, musicas y volumen)
+//   TEST_SONIDO      arranca en el editor de efectos (easter egg); START vuelve al titulo
 //   TEST_PAUSA       abre la pausa (mapa) sola a los 2 s de partida;  TEST_PAUSA_CIERRA: y la cierra a los 3 s
 //   TEST_PAUSA_SALIR=n  pausa sola y salir al menu: 1 = se queda en la confirmacion, 2 = si (con TEST_AUTO, desde el titulo)
 //   TEST_LOOP        ejemplo: congela el bucle tras el primer frame (para capturas con capture_blastem.ps1)

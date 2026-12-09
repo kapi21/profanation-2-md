@@ -845,8 +845,9 @@ int main(bool hardReset)
     soundInit();
     soundVolume(opt.volMusica, opt.volFx);
     fxaCarga();
-#ifdef TEST_SONIDO                          /* ROM de pruebas de sonido (prueba_sonido.c): no vuelve */
+#ifdef TEST_SONIDO                          /* ROM de pruebas: arranca en el editor; START sigue al titulo */
     pruebaSonido();
+    menuMusicaObliga();
 #endif
 
 #ifdef TEST_GAME                            /* modos de prueba de la partida: sin presentacion ni titulo */
@@ -878,6 +879,7 @@ int main(bool hardReset)
         if (m == MENU_OPCIONES) { opcionesMenu(); continue; }
         if (m == MENU_INTRO) { introShow(TRUE); continue; }
         if (m == MENU_FINAL) { finalShow(TRUE); continue; }
+        if (m == MENU_SONIDO) { pruebaSonido(); menuMusicaObliga(); continue; }
         variante = vtimer & 3;              /* Inicializa_tramas_aleatorias: Pas_Interrupcion & 3 al pulsar empezar */
         sorteado = TRUE;
         u8 sala, x, y;                      /* sin zonas liberadas: PANTALLA_INICIO, BC = #0008 */

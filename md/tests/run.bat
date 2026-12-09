@@ -51,3 +51,8 @@ gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_final.c ..\src\final.c ..\s
 if errorlevel 1 exit /b 1
 out\test_final.exe
 if errorlevel 1 exit /b 1
+rem Codigo de acceso del easter egg de sonido
+gcc -DHOST_TEST -std=c11 -Wall -Wextra -I..\src test_codigo.c ..\src\codigo.c -o out\test_codigo.exe
+if errorlevel 1 exit /b 1
+out\test_codigo.exe
+if errorlevel 1 exit /b 1
