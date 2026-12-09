@@ -59,7 +59,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] Editor de efectos en la ROM de pruebas, muerte reforzada y niveles afinados en consola (7-dic, `164f44e`)
 - [x] Easter egg (9-dic, probado en consola, `689249d`): el editor de efectos de sonido (`prueba_sonido.c`) se abre en el título con el código Konami (`codigo.c`), usa la tipografía del juego y START vuelve al título
 - [ ] Auditoría de los efectos de sonido: cada `Toca_FX` del original (unos 18 sitios) contra lo que pide el port; en curso con Cursor (`CURSOR_TAREA_6.md`), resuelve la duda «¿los enemigos distintos de la gota suenan?»
-- [ ] Nombre del port en la cabecera de la ROM (hoy «SAMPLE PROGRAM» y «(C)SGDK 2024», se ven en el menú de la EverDrive): ajustarlo en `tools/fix_rom_header.py`, porque `md/src/boot/` está fuera de git
+- [x] Nombre del port en la cabecera de la ROM (9-dic): «PROFANATION 2: ESCAPE FROM ABU SIMBEL» y «(C)KAPI 2026.DEC», escritos por `tools/fix_rom_header.py` tras compilar (`md/src/boot/` está fuera de git); el checksum no cambia (0x16EF)
 
 ## 5. Cierre
 - [ ] Permiso de 4MHz → si llega, publicación (itch.io + GitHub); si no, repo privado y como mucho vídeo
