@@ -42,7 +42,10 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] Primer enemigo: piedras que se deshacen, con el reparto de interrupciones del original (5-dic-2026, `fbedede`)
 - [x] Puzle de la pantalla 13 y cambio de zona a la 14; puzles 2 (sala 26) y 3 (sala 39) (6-dic)
 - [x] Resto de enemigos y trampas por tipo (`H Malos.asm`), teletransportes (objetos 34/35) (6-dic)
-- [ ] Zona 2 jugable de verdad (salas 14+) y enemigos de `muere_por_puzzle` (SPRITE2/3/5, hoy sin efecto)
+- [x] Enemigos de `muere_por_puzzle` (SPRITE2/3/5 reciben `CHECK_ACTIVAR`, `malosActivaPuzzle13`)
+- [x] **Enemigos de las zonas 2-4 comparados con el original (9-dic, `1317790`):** `test_malos` con trazas de 46 salas (1-25 y 30-52 con enemigos), 0 diferencias, comprobado que detecta errores. Solo mide el movimiento con Abu parado
+- [ ] Colisiones Abu ↔ enemigos (`myInt2`, `rectangles_collide`, `no_actives_piedras`) comparadas con el original en las 46 salas
+- [ ] Zona 2 jugable de verdad (salas 14+): recorrerla jugando en consola
 - [x] **Menú, fase 1 (7-dic, probado en consola, en `master`)**: presentación KAP/4MHz, título con cursor (sala 0), elegir zona, opciones (idioma, volúmenes, botones, cruceta, colores, MODO MD), SRAM `PRF2`, bucle título → partida
 - [x] **Menú, fase 2 (8-dic, probado en consola, en `master`):** pausa con mapa de la zona (Start o C) y salir al menú
 - [ ] Mapa, si se echa en falta: marcar llaves u objetos
