@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Python-herramientas-3776AB?logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/Sonido-PSG-8E44AD" alt="Sonido por PSG">
   <img src="https://img.shields.io/badge/Licencia-GPL_v3-blue" alt="Licencia GPL v3">
-  <a href="https://github.com/kapi21/profa-md/releases/tag/final"><img src="https://img.shields.io/badge/Descarga-versi%C3%B3n_final-success?logo=github&logoColor=white" alt="Descarga"></a>
+  <a href="https://github.com/kapi21/profanation-2-md/releases/tag/final"><img src="https://img.shields.io/badge/Descarga-versi%C3%B3n_final-success?logo=github&logoColor=white" alt="Descarga"></a>
 </p>
 
 <p align="center"><img src="docs/img/cover.png" alt="Profanation 2 MD: carátula de 4MHz con el «MD»" width="420"></p>
@@ -40,7 +40,7 @@ Es un proyecto de aficionado, publicado con el permiso de 4MHz. No es un product
 
 Página del juego en itch.io: **[kapitostes.itch.io/profanation-2-md](https://kapitostes.itch.io/profanation-2-md)**
 
-En la [release final](https://github.com/kapi21/profa-md/releases/tag/final):
+En la [release final](https://github.com/kapi21/profanation-2-md/releases/tag/final):
 
 | Archivo | Contenido |
 |---|---|

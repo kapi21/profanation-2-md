@@ -23,7 +23,7 @@ Método del kit (`KAPITOSTES-KIT\LECCIONES.md`): el ASM del original manda; mód
 - [x] ROM 3: marcador fijo con las vidas (PAL2 propia)
 - [x] Modo CPC / modo MD (botón C): controles y paleta suavizada, indicador con la tipografía del juego, recordado en SRAM
 - [x] Cambio de pantalla entre 6 salas conectadas (1, 2, 3, 5, 6, 7)
-- [x] Repo privado https://github.com/kapi21/profa-md
+- [x] Repo privado https://github.com/kapi21/profanation-2-md
 
 ## 3. Extracción de datos (tools/ → md/src/*_data.c, fuera de git)
 - [x] Tiles (2 juegos de 4 KB) y supertiles, pantallas con navegación y durezas (`export_md_room.py`), frames de Abu y paletas (`export_md_abu.py`), marcador y letras (`export_md_marcador.py`)
