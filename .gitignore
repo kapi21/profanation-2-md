@@ -48,3 +48,5 @@ docs/cursor/
 release/
 # Captura del permiso de 4MHz (chat privado): solo local
 docs/permiso/
+# Caratula a tamano completo (13,7 MB): solo local, se regenera con tools/make_cover.py
+itchio/caratula_md.png

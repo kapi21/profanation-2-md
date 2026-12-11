@@ -17,7 +17,7 @@
   <a href="https://github.com/kapi21/profanation-2-md/releases/tag/final"><img src="https://img.shields.io/badge/Download-final_version-success?logo=github&logoColor=white" alt="Download"></a>
 </p>
 
-<p align="center"><img src="docs/img/cover.png" alt="Profanation 2 MD: 4MHz box art with «MD»" width="420"></p>
+<p align="center"><img src="docs/img/cover.png" alt="Profanation 2 MD: 4MHz box art with «MD» and the Kapitostes logo" width="420"></p>
 
 <p align="center">
   <img src="docs/img/screenshot_carga.png" alt="Loading screen with MD" width="400">
