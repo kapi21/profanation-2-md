@@ -43,3 +43,8 @@ itchio/archivos/
 docs/cursor/
 .claude/
 .superpowers/
+
+# ROMs finales y de prueba (se suben a itch.io y a la release de GitHub, no al repo)
+release/
+# Captura del permiso de 4MHz (chat privado): solo local
+docs/permiso/

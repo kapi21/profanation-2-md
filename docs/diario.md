@@ -4,9 +4,17 @@ Diario del port no oficial de *Profanation 2: Escape from Abu Simbel* (4MHz y Lo
 
 **Criterio de redacción:** hechos, decisiones y aprendizajes, en un tono que se pueda compartir. Sin datos personales ni rutas privadas. Todo lo que sale del original se reconoce como tal: el juego, el código, los gráficos y la música son de sus autores.
 
-**Estado de los derechos:** el original no trae licencia. Este proyecto es **personal y privado**: el repositorio es privado, no se distribuye ninguna ROM ni ningún dato extraído del juego, y no se publicará nada sin permiso escrito de 4MHz.
+**Estado de los derechos:** el 11 de diciembre de 2026 4MHz confirmó que *Profanation 2* es GPL y dio permiso para publicar el port respetando esa licencia. El port se publica con GPL v3, con el código fuente.
 
 ---
+
+## 2026-12-11 — Duodécima sesión: el permiso
+
+**Luz verde.** 4MHz contestó: el juego es GPL, como *Operation Alexandra*, y mientras se respeten las condiciones de la licencia no hay problema. La ilustración de portada de Lorena Azpiri también queda autorizada.
+
+**Preparar la publicación.** El port lleva ahora la licencia GPL v3 y un README en español e inglés con capturas, controles, cómo compilar y créditos. El código fuente se empaqueta en un zip que trae los datos ya generados y el código del original, y se comprobó que compila solo y da exactamente la misma ROM. La página de itch.io sigue en borrador, con los dos archivos listos para subir.
+
+**Orden.** Las ROM de prueba antiguas pasaron a una carpeta aparte, y las notas sueltas a `docs/notas/`, sin borrar nada.
 
 ## 2026-12-09 (noche) — Undécima sesión: el sonido del CPC, la carga y el orden
 
