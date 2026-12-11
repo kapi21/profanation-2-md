@@ -24,7 +24,7 @@ _Última sesión: 2026-12-11: **permiso de 4MHz recibido** (el juego es GPL, com
 om.md` y `megalink.exe`.
 
 ## Pendiente / próximos pasos
-**Permiso de 4MHz recibido el 11-dic-2026 (GPL) e ilustración de Lorena Azpiri autorizada.** Archivos para itch.io listos en `itchio/archivos/` (`profanation-2-md.bin` y `profanation-2-md-source.zip`); la página de itch.io ya está creada en borrador (Jaime), solo falta subir esos dos archivos. GitHub: README hecho y release `final` publicada el 11-dic con los dos archivos: https://github.com/kapi21/profanation-2-md/releases/tag/final El repo es público desde el 11-dic-2026.
+**Permiso de 4MHz recibido el 11-dic-2026 (GPL) e ilustración de Lorena Azpiri autorizada.** Archivos para itch.io listos en `itchio/archivos/` (`profanation-2-md.bin` y `profanation-2-md-source.zip`); **página de itch.io publicada el 11-dic** con los dos archivos: https://kapitostes.itch.io/profanation-2-md GitHub: README hecho y release `final` publicada el 11-dic con los dos archivos: https://github.com/kapi21/profanation-2-md/releases/tag/final El repo es público desde el 11-dic-2026.
 - **Regenerar los archivos:** `md\build.bat` → copiar `md\out\rom.bin` a `release\profanation-2-md.bin`; `python tools\make_source_zip.py` → `release\profanation-2-md-source.zip` (lo de git más datos generados, `md/src/boot/` y el código y los discos del original); copiar los dos a `itchio\archivos\`.
 - **Códigos (públicos en el código fuente):** easter egg (editor de efectos de sonido) = código Konami en el título (arriba, arriba, abajo, abajo, izquierda, derecha, izquierda, derecha, B, A; `SECUENCIA` en `codigo.c`). Modo dev = abajo, izquierda, abajo, derecha, arriba, arriba, C, B, A, B, C, START en el título (`SECUENCIA_DEV`).
 
@@ -32,7 +32,7 @@ Código del modo dev verificado en consola por Jaime (9-dic).
 
 **Siguiente:** una partida completa de principio a fin en consola con el modo dev (zonas 2-4 recorridas, objetos y puzles). Jaime decidió el 9-dic dejar la verificación de objetos contra el original para eso, no para pruebas automáticas (`docs/cursor/CURSOR_TAREA_5.md`, sin usar).
 
-- Lo que falta (11-dic): partida completa en consola; subir a itch.io y release en borrador; opcional: mapa con llaves y objetos (aparcado, no convenció el diseño), comparar rasm con WinAPE, fotogramas sueltos de `check_arkos.py`, cartucho OPA+PROFA. Ver `ROADMAP.md`.
+- Lo que falta (11-dic, ya publicado en itch.io y GitHub): partida completa en consola; opcional: mapa con llaves y objetos (aparcado, no convenció el diseño), comparar rasm con WinAPE, fotogramas sueltos de `check_arkos.py`, cartucho OPA+PROFA. Ver `ROADMAP.md`.
 - Publicación (11-dic): itch.io en borrador con textos al día; README de GitHub ES/EN hecho. Skill nueva `cpc-a-megadrive` (en `~/.claude/skills`) con el método y las herramientas de port CPC → MD.
 - Confirmado en consola el 9-dic: la intro no vuelve a salir tras apagar y encender ni tras resetear al menú de la EverDrive; el final real (último objeto, puerta final, bombona) funciona jugando.
 - Trucos del 8-dic: las capturas de BlastEm van de una en una (en paralelo salen vacías) y abren ventanas que Jaime ve (en español: al cerrarlo a la fuerza no guarda opciones). `deploy.bat` falla en «Load game» con la consola apagada.
